@@ -1,0 +1,721 @@
+// Reef Watch Pro shell: header, dial screens and full-size view around the Lite pages (see src/lite/ui.cpp).
+// The Lite pages stay parked just off-screen (they keep updating there). Each dial is an image of its page,
+// refreshed with lv_snapshot and drawn scaled with lv_img. Swipe left/right between dial screens.
+#include "pro_shell.h"
+#include "config.h"
+#include "display.h"
+#include "settings.h"
+#include "reef_actions.h"
+#include "routines.h"
+void uiSetupText(const String& l1, const String& l2, const String& l3);   // src/lite/ui.cpp (Pro)
+#include "controls.h"
+#include "eventlog.h"
+#include "history.h"
+#include <WiFi.h>
+#include <time.h>
+
+LV_FONT_DECLARE(font_bc24);
+LV_FONT_DECLARE(font_bc17);
+
+#define HEX(h) lv_color_hex(h)
+static const lv_color_t C_BG = HEX(0x0E1013), C_TEXT = HEX(0xF3F1EE), C_SUB = HEX(0xC9C5BE), C_LBL = HEX(0x9A9FA8);
+static const lv_color_t C_OK = HEX(0x3DDC97), C_WARN = HEX(0xFFB020), C_ALARM = HEX(0xFF4D4F), C_PRO = HEX(0x2EC4B6);
+static const lv_color_t C_DOT = HEX(0x4A4E56);
+
+// ---- layout ----------------------------------------------------------------
+#ifndef PRO_COLS
+  #define PRO_COLS 3
+  #define PRO_ROWS 2
+#endif
+static constexpr int HDR = 30, PAGE = 240, PARK_X = PRO_W + 20, MAXP = 16, MAXS = 4;
+static constexpr int PER_SCREEN = PRO_COLS * PRO_ROWS;
+// UiPage order: 0 Home, 1 Temp, 2 pH, 3 Sal, 4 ORP, 5 ATO, 6 Dose, 7 Dose2, 8 Mat, 9 Run, 10 Power, 11 Lights, 12 Flow, 13 System
+static const uint8_t ORDER1[] = { 1, 2, 3, 4, 6, 10, 11, 12 };    // screen 1
+static const uint8_t ORDER2[] = { 9, 5, 8, 7, 13 };                // screen 2: pumps, ATO, ReefMat, (Dose 2), system
+static const char* PAGE_NAME[] = { "Overview", "Temperature", "pH", "Salinity", "ORP", "ReefATO+", "ReefDose",
+                                   "ReefDose 2", "ReefMat", "Pumps \xC2\xB7 ReefRun", "Power \xC2\xB7 ReefControl Power",
+                                   "Lights \xC2\xB7 ReefLED", "Flow \xC2\xB7 ReefWave", "System" };
+
+static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev;
+static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
+static lv_obj_t *evBtn, *evBtnTxt, *evBox;      // System view: Event log button and the list it shows
+static bool s_evView = false;
+static uint32_t s_evFilled = 0;
+// graph view (probe, power, ATO and dosing dials)
+static lv_obj_t *grBox, *grChart, *grRange[3], *grRangeTxt[3], *grY[3], *grX[2], *grStat;
+static lv_chart_series_t* grSer[8];
+static int s_grRange = 24, s_grPage = -1;
+static bool s_grView = false;
+static uint32_t s_grFilled = 0;
+static lv_obj_t* dotsUi[MAXS];
+static lv_obj_t* const* s_pages = nullptr;
+static int s_count = 0, s_open = -1, s_screen = 0, s_screens = 1, s_rr = 0, s_alertScreen = -1;
+static int8_t s_scr[MAXP];                       // screen each page is on (-1 = not shown)
+static lv_obj_t* s_img[MAXP];
+static lv_img_dsc_t s_dsc[MAXP];
+static uint8_t* s_buf[MAXP];
+static uint16_t s_zoom = 256;
+static bool s_swiped = false;
+
+static lv_obj_t* mkLabel(lv_obj_t* p, const lv_font_t* f, lv_color_t c, const char* t = "") {
+  lv_obj_t* l = lv_label_create(p);
+  lv_obj_set_style_text_font(l, f, 0); lv_obj_set_style_text_color(l, c, 0); lv_label_set_text(l, t);
+  return l;
+}
+static void setTxt(lv_obj_t* l, const String& s) { if (strcmp(lv_label_get_text(l), s.c_str())) lv_label_set_text(l, s.c_str()); }
+static String upper(String s) { s.toUpperCase(); return s; }
+
+static void closeFull();
+
+// ---- controls (full-size view, right-hand side) --------------------------------
+// Up to 6 rows per page (see controls.cpp). Each row: name, state line and a pill button that has to
+// be held (2 s, heater 5 s); the row fills up while it is held.
+static constexpr int PG_SYS_ = 13, ROW_X = 420, ROW_W = 350, ROW_H = 54, ROW_Y0 = 64, ROW_GAP = 8;
+struct RowUi { lv_obj_t *box, *fill, *name, *state, *pill, *pillTxt, *minus, *plus, *val, *chk, *chkBox, *chkMark; };
+static RowUi s_row[CTL_MAX];
+static CtlRow s_rows[CTL_MAX];
+static int s_nRows = 0, s_holdRow = -1;
+static bool s_fired = false;
+static uint32_t s_holdStart = 0;
+static lv_obj_t* actMsg;
+static const ReefState* s_lastState = nullptr;
+
+static lv_color_t toneCol(Tone t) {
+  switch (t) { case Tone::Off: return C_WARN; case Tone::On: return C_OK; case Tone::Info: return HEX(0x5B8CFF);
+               case Tone::Warn: return C_WARN; case Tone::Danger: return C_ALARM; default: return HEX(0x4A4E56); }
+}
+static void drawRow(int i) {
+  RowUi& u = s_row[i]; const CtlRow& r = s_rows[i];
+  setTxt(u.name, r.name); setTxt(u.state, r.state); setTxt(u.pillTxt, r.btn);
+  // row shape: plain, with - amount + (narrow name, narrow pill), or with a tick box before the name
+  bool step = r.kind == 1, chk = r.kind == 2;
+  int nx = chk ? 50 : 14, nw = step ? 112 : ROW_W - 120 - (chk ? 36 : 0);
+  lv_obj_set_pos(u.name, nx, 2); lv_obj_set_width(u.name, nw);
+  lv_obj_set_pos(u.state, nx, 31); lv_obj_set_width(u.state, step ? 112 : nw);
+  lv_obj_set_width(u.pill, step ? 70 : 92); lv_obj_align(u.pill, LV_ALIGN_RIGHT_MID, -10, 0);
+  if (r.btn.length()) lv_obj_clear_flag(u.pill, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(u.pill, LV_OBJ_FLAG_HIDDEN);
+  for (lv_obj_t* o : {u.minus, u.plus, u.val}) { if (step) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); }
+  if (chk) lv_obj_clear_flag(u.chk, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(u.chk, LV_OBJ_FLAG_HIDDEN);
+  if (step) setTxt(u.val, r.value);
+  if (chk) {
+    lv_obj_set_style_bg_opa(u.chkBox, r.checked ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    if (r.checked) lv_obj_clear_flag(u.chkMark, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(u.chkMark, LV_OBJ_FLAG_HIDDEN);
+  }
+  lv_obj_set_style_text_color(u.state, r.caution ? C_WARN : C_LBL, 0);
+  lv_color_t c = r.enabled ? toneCol(r.tone) : HEX(0x4A4E56);
+  lv_obj_set_style_border_color(u.pill, c, 0);
+  lv_obj_set_style_text_color(u.pillTxt, c, 0);
+  lv_obj_set_style_bg_color(u.fill, lv_color_mix(c, HEX(0x1D2026), 90), 0);
+  if (i != s_holdRow) lv_obj_set_width(u.fill, 0);
+}
+static void refreshRows() {
+  if (s_open < 0 || !s_lastState) return;
+  s_nRows = controlsRows(s_open, *s_lastState, s_rows);
+  for (int i = 0; i < CTL_MAX; i++) {
+    if (i < s_nRows && !s_evView && !s_grView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
+    else lv_obj_add_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN);
+  }
+}
+static void rowEvt(lv_event_t* e) {
+  int i = (int)(intptr_t)lv_event_get_user_data(e);
+  lv_event_code_t code = lv_event_get_code(e);
+  if (i >= s_nRows) return;
+  const CtlRow& r = s_rows[i];
+  if (code == LV_EVENT_PRESSED) {
+    if (!r.enabled || actionStatus().state == ActionState::Sending) return;
+    s_holdRow = i; s_fired = false; s_holdStart = millis();
+    setTxt(s_row[i].state, "Keep holding \xC2\xB7 release to cancel");
+  } else if (code == LV_EVENT_PRESSING && s_holdRow == i && !s_fired) {
+    uint32_t t = millis() - s_holdStart;
+    lv_obj_set_width(s_row[i].fill, (lv_coord_t)min<uint32_t>(ROW_W, ROW_W * t / r.holdMs));
+    if (t >= r.holdMs) {
+      s_fired = true;
+      bool ok = controlsFire(r.key);
+      setTxt(s_row[i].state, ok ? String("Sending...") : "Not sent: " + controlsLastError());
+    }
+  } else if ((code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) && s_holdRow == i) {
+    s_holdRow = -1;
+    lv_obj_set_width(s_row[i].fill, 0);
+    if (!s_fired) drawRow(i);
+  }
+}
+// ---- event log view (System dial): newest first, scrolls ----------------------------------------
+static void evFillPro() {
+  lv_obj_clean(evBox);
+  std::vector<EvEntry> v = evRecent(40);
+  if (v.empty()) { lv_obj_t* l = mkLabel(evBox, &font_bc17, C_LBL, "Nothing logged yet"); (void)l; }
+  for (const EvEntry& e : v) {
+    lv_obj_t* r = lv_obj_create(evBox);
+    lv_obj_remove_style_all(r);
+    lv_obj_set_size(r, ROW_W - 8, LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_ver(r, 5, 0);
+    lv_obj_set_style_border_side(r, LV_BORDER_SIDE_BOTTOM, 0);
+    lv_obj_set_style_border_width(r, 1, 0); lv_obj_set_style_border_color(r, HEX(0x2A2D33), 0);
+    lv_obj_clear_flag(r, LV_OBJ_FLAG_CLICKABLE); lv_obj_add_flag(r, LV_OBJ_FLAG_EVENT_BUBBLE);
+    String top = evTimeText(e.t); if (e.dev.length()) top += "  \xC2\xB7  " + e.dev; if (e.src) top += "  \xC2\xB7  Reef Watch";
+    lv_obj_t* a = mkLabel(r, &font_bc17, C_LBL, top.c_str()); lv_obj_set_pos(a, 4, 0);
+    String txt = e.text; if (e.count > 1) txt += "  (x" + String(e.count) + ")";
+    lv_obj_t* b = mkLabel(r, &font_bc17, C_TEXT, txt.c_str());
+    bool alarm = e.type == EV_ALERT && e.text.startsWith("ALARM"), warn = e.type == EV_ALERT || e.text.indexOf("switched off") >= 0 || e.text.indexOf("FAILED") >= 0;
+    lv_obj_set_style_text_color(b, alarm ? C_ALARM : warn ? C_WARN : e.type == EV_CLEAR ? C_OK : C_TEXT, 0);
+    lv_obj_set_width(b, ROW_W - 16); lv_label_set_long_mode(b, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(b, 4, 22);
+  }
+  s_evFilled = millis();
+}
+static void evSetView(bool on) {
+  s_evView = on;
+  setTxt(evBtnTxt, on ? "Controls" : "Event log");
+  if (on) { lv_obj_clear_flag(evBox, LV_OBJ_FLAG_HIDDEN); evFillPro(); lv_obj_scroll_to_y(evBox, 0, LV_ANIM_OFF);
+            setTxt(actMsg, ""); setTxt(fvNote, "Newest first \xC2\xB7 scroll for more \xC2\xB7 full log on the settings page"); }
+  else    { lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN); setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back"); }
+  refreshRows();
+}
+
+// ---- graph view: the dial's history next to it -------------------------------------------------------
+static int grMetric(int p) {                    // page -> line metric, -1 = daily bars, -2 = no graph
+  switch (p) { case 1: return HM_TEMP; case 2: return HM_PH; case 3: return HM_SAL; case 4: return HM_ORP; case 10: return HM_POWER;
+               case 5: case 6: case 7: return -1; default: return -2; }
+}
+static const uint32_t HEAD_COL[8] = {0x3FC1E8, 0x62D26F, 0xC86BD6, 0xFF5A6E, 0xF2C14E, 0x9B8CFF, 0xFF7A59, 0xB6E35A};
+static String fmtF(float v, int dp) { return isnan(v) ? String("--") : String(v, dp); }
+static void grFill() {
+  int p = s_grPage, m = grMetric(p);
+  for (int i = 0; i < 8; i++) if (grSer[i]) { lv_chart_remove_series(grChart, grSer[i]); grSer[i] = nullptr; }
+  for (int i = 0; i < 3; i++) {
+    bool on = (m >= 0 && ((i == 0 && s_grRange == 24) || (i == 1 && s_grRange == 168) || (i == 2 && s_grRange == 720)));
+    lv_obj_set_style_bg_opa(grRange[i], on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    lv_obj_set_style_text_color(grRangeTxt[i], on ? HEX(0x0B1012) : C_LBL, 0);
+    if (m >= 0) lv_obj_clear_flag(grRange[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(grRange[i], LV_OBJ_FLAG_HIDDEN);
+  }
+  float lo = INFINITY, hi = -INFINITY; double sum = 0; int cnt = 0;
+  int dp = 0; float k = 1;
+  std::vector<HistSeries> sets; std::vector<uint32_t> cols;
+  if (m >= 0) {
+    sets.push_back(histSeries((HistMetric)m, s_grRange, 120));
+    static const uint32_t MC[5] = {0xFF7A59, 0x9B8CFF, 0x3FC1E8, 0xB6E35A, 0xF2C14E};
+    cols.push_back(MC[m]); dp = histDecimals((HistMetric)m);
+    lv_chart_set_type(grChart, LV_CHART_TYPE_LINE);
+  } else {
+    lv_chart_set_type(grChart, LV_CHART_TYPE_BAR);
+    if (p == 5) { HistSeries a = histDaily(0, 14); for (float& v : a.v) v /= 1000.f; sets.push_back(a); cols.push_back(0x5B8CFF); dp = 1; }
+    else { int base = p == 7 ? 5 : 1; const DoseState& ds = p == 7 ? s_lastState->dose2 : s_lastState->dose;
+           for (int h = 0; h < 4; h++) if (ds.heads[h].present) { sets.push_back(histDaily(base + h, 14)); cols.push_back(HEAD_COL[(base - 1) + h]); }
+           dp = 1; }
+  }
+  for (auto& hs : sets) for (float v : hs.v) if (!isnan(v)) { lo = min(lo, v); hi = max(hi, v); sum += v; cnt++; }
+  if (!cnt) { lo = 0; hi = 1; }
+  if (m < 0) lo = 0;
+  float minSpan = 4 * powf(10, -dp);                        // e.g. 0.004 SG, 0.4 C: small wobbles stay small
+  if (hi - lo < minSpan) { if (m >= 0) { float c = (hi + lo) / 2; lo = c - minSpan / 2; hi = c + minSpan / 2; } else hi = lo + minSpan; }
+  float pad = (hi - lo) * 0.1f; if (m >= 0) lo -= pad; hi += pad;
+  k = powf(10, dp + 1);                                     // chart works in whole numbers
+  int n = sets.empty() ? 0 : sets[0].v.size();
+  lv_chart_set_point_count(grChart, max(n, 2));
+  lv_chart_set_range(grChart, LV_CHART_AXIS_PRIMARY_Y, (lv_coord_t)floorf(lo * k), (lv_coord_t)ceilf(hi * k));
+  for (size_t si = 0; si < sets.size() && si < 8; si++) {
+    grSer[si] = lv_chart_add_series(grChart, lv_color_hex(cols[si]), LV_CHART_AXIS_PRIMARY_Y);
+    for (int i = 0; i < n; i++) { float v = sets[si].v[i]; grSer[si]->y_points[i] = isnan(v) ? LV_CHART_POINT_NONE : (lv_coord_t)lroundf(v * k); }
+  }
+  lv_chart_refresh(grChart);
+  for (int i = 0; i < 3; i++) setTxt(grY[i], fmtF(hi - (hi - lo) * i / 2, dp));
+  if (m >= 0) { setTxt(grX[0], s_grRange == 24 ? "24 h ago" : s_grRange == 168 ? "7 days ago" : "30 days ago"); setTxt(grX[1], "now"); }
+  else { setTxt(grX[0], "14 days ago"); setTxt(grX[1], "today"); }
+  String st;
+  if (m >= 0) st = cnt ? "min " + fmtF(lo + pad, dp) + "  \xC2\xB7  avg " + fmtF(sum / cnt, dp) + "  \xC2\xB7  max " + fmtF(hi - pad, dp) + "  " + histUnit((HistMetric)m) : String("No readings yet - the graph fills as readings come in");
+  else if (p == 5) st = cnt ? "Top-up per day (litres)  \xC2\xB7  avg " + fmtF(sum / cnt, 1) + " L" : String("No data yet - one bar is added each day");
+  else { st = "Dosed per day (ml): "; const DoseState& ds = p == 7 ? s_lastState->dose2 : s_lastState->dose; bool f = true;
+         int base = p == 7 ? 4 : 0; char hx[8];
+         for (int h = 0; h < 4; h++) if (ds.heads[h].present) { snprintf(hx, sizeof hx, "%06X", (unsigned)HEAD_COL[base + h]);
+           st += String(f ? "" : "  ") + "#" + hx + " " + (ds.heads[h].name.length() ? ds.heads[h].name : "Head " + String(h + 1)) + "#"; f = false; } }
+  setTxt(grStat, st);
+  s_grFilled = millis();
+}
+static void grSetView(bool on) {
+  s_grView = on;
+  setTxt(evBtnTxt, on ? "Controls" : "Graph");
+  if (on) { s_grPage = s_open; lv_obj_clear_flag(grBox, LV_OBJ_FLAG_HIDDEN); grFill(); setTxt(actMsg, "");
+            setTxt(fvNote, grMetric(s_open) >= 0 ? "Tap 24 h / 7 days / 30 days \xC2\xB7 more on the settings page (Graphs)" : "Last 14 days \xC2\xB7 30 days on the settings page (Graphs)"); }
+  else    { lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN); setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back"); }
+  refreshRows();
+}
+static void grRangeEvt(lv_event_t* e) { int i = (int)(intptr_t)lv_event_get_user_data(e); s_grRange = i == 0 ? 24 : i == 1 ? 168 : 720; grFill(); }
+static void grBuild(lv_obj_t* parent) {
+  grBox = lv_obj_create(parent);
+  lv_obj_remove_style_all(grBox);
+  lv_obj_set_size(grBox, ROW_W, 372); lv_obj_set_pos(grBox, ROW_X, ROW_Y0);
+  lv_obj_clear_flag(grBox, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(grBox, LV_OBJ_FLAG_CLICKABLE);              // taps on the graph don't close the view
+  static const char* RT[3] = {"24 h", "7 days", "30 days"};
+  for (int i = 0; i < 3; i++) {
+    grRange[i] = lv_obj_create(grBox);
+    lv_obj_remove_style_all(grRange[i]);
+    lv_obj_set_size(grRange[i], 100, 32); lv_obj_set_pos(grRange[i], 8 + i * 112, 0);
+    lv_obj_set_style_radius(grRange[i], 16, 0);
+    lv_obj_set_style_bg_color(grRange[i], C_OK, 0);
+    lv_obj_set_style_border_width(grRange[i], 1, 0); lv_obj_set_style_border_color(grRange[i], HEX(0x2A2D33), 0);
+    lv_obj_add_flag(grRange[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(grRange[i], grRangeEvt, LV_EVENT_CLICKED, (void*)(intptr_t)i);
+    grRangeTxt[i] = mkLabel(grRange[i], &font_bc17, C_LBL, RT[i]); lv_obj_center(grRangeTxt[i]);
+  }
+  grChart = lv_chart_create(grBox);
+  lv_obj_set_size(grChart, ROW_W - 60, 250); lv_obj_set_pos(grChart, 56, 48);
+  lv_obj_set_style_bg_opa(grChart, LV_OPA_TRANSP, 0);
+  lv_obj_set_style_border_width(grChart, 0, 0);
+  lv_obj_set_style_pad_all(grChart, 0, 0);
+  lv_obj_set_style_line_color(grChart, HEX(0x2A2D33), LV_PART_MAIN);
+  lv_obj_set_style_line_width(grChart, 2, LV_PART_ITEMS);
+  lv_obj_set_style_size(grChart, 0, LV_PART_INDICATOR);       // no dots on the line
+  lv_obj_set_style_pad_column(grChart, 4, LV_PART_MAIN);     // gap between days
+  lv_obj_set_style_pad_column(grChart, 0, LV_PART_ITEMS);    // bars of one day side by side
+  lv_chart_set_div_line_count(grChart, 3, 0);
+  lv_obj_clear_flag(grChart, LV_OBJ_FLAG_CLICKABLE);
+  for (int i = 0; i < 8; i++) grSer[i] = nullptr;
+  for (int i = 0; i < 3; i++) { grY[i] = mkLabel(grBox, &font_bc17, C_LBL, ""); lv_obj_set_pos(grY[i], 0, 48 + i * 125 - (i ? (i == 2 ? 20 : 10) : 0)); }
+  grX[0] = mkLabel(grBox, &font_bc17, C_LBL, ""); lv_obj_set_pos(grX[0], 56, 302);
+  grX[1] = mkLabel(grBox, &font_bc17, C_LBL, ""); lv_obj_align(grX[1], LV_ALIGN_TOP_RIGHT, -4, 302);
+  grStat = mkLabel(grBox, &font_bc17, C_TEXT, ""); lv_obj_set_width(grStat, ROW_W - 8);
+  lv_label_set_long_mode(grStat, LV_LABEL_LONG_WRAP); lv_obj_set_pos(grStat, 4, 330);
+  lv_label_set_recolor(grStat, true);
+  lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
+}
+static void evBtnEvt(lv_event_t*) { if (s_open == PG_SYS_) evSetView(!s_evView); else grSetView(!s_grView); }
+
+// - / + and the tick box: change the amount / ratio on the Pro itself, no hold needed
+static void stepEvt(lv_event_t* e) {
+  int v = (int)(intptr_t)lv_event_get_user_data(e); int i = v / 10, dir = (v % 10) ? 1 : -1;
+  if (i >= s_nRows || s_holdRow >= 0) return;
+  controlsStep(s_rows[i].key, dir); refreshRows();
+}
+static void chkEvt(lv_event_t* e) {
+  int i = (int)(intptr_t)lv_event_get_user_data(e);
+  if (i >= s_nRows || s_holdRow >= 0) return;
+  controlsToggle(s_rows[i].key); refreshRows();
+}
+static lv_obj_t* mkStepBtn(lv_obj_t* box, int x, const char* txt, int ud) {
+  lv_obj_t* b = lv_obj_create(box);
+  lv_obj_remove_style_all(b);
+  lv_obj_set_size(b, 34, 34);
+  lv_obj_set_pos(b, x, (ROW_H - 34) / 2);
+  lv_obj_set_style_radius(b, 17, 0);
+  lv_obj_set_style_bg_color(b, HEX(0x2A2D33), 0);
+  lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+  lv_obj_set_style_bg_color(b, HEX(0x3A3E46), LV_STATE_PRESSED);
+  lv_obj_set_ext_click_area(b, 6);
+  lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(b, stepEvt, LV_EVENT_CLICKED, (void*)(intptr_t)ud);
+  lv_obj_t* l = mkLabel(b, &font_bc24, C_TEXT, txt); lv_obj_center(l);
+  return b;
+}
+static void buildActions(lv_obj_t* parent) {
+  for (int i = 0; i < CTL_MAX; i++) {
+    RowUi& u = s_row[i];
+    u.box = lv_obj_create(parent);
+    lv_obj_remove_style_all(u.box);
+    lv_obj_set_size(u.box, ROW_W, ROW_H);
+    lv_obj_set_pos(u.box, ROW_X, ROW_Y0 + i * (ROW_H + ROW_GAP));
+    lv_obj_set_style_radius(u.box, 10, 0);
+    lv_obj_set_style_bg_color(u.box, HEX(0x1D2026), 0);
+    lv_obj_set_style_bg_opa(u.box, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(u.box, 1, 0);
+    lv_obj_set_style_border_color(u.box, HEX(0x2A2D33), 0);
+    lv_obj_set_style_clip_corner(u.box, true, 0);
+    lv_obj_clear_flag(u.box, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(u.box, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(u.box, rowEvt, LV_EVENT_ALL, (void*)(intptr_t)i);
+    u.fill = lv_obj_create(u.box);
+    lv_obj_remove_style_all(u.fill);
+    lv_obj_set_size(u.fill, 0, ROW_H);
+    lv_obj_set_style_bg_opa(u.fill, LV_OPA_COVER, 0);
+    lv_obj_clear_flag(u.fill, LV_OBJ_FLAG_CLICKABLE);
+    u.name = mkLabel(u.box, &font_bc24, C_TEXT, "");
+    lv_obj_set_width(u.name, ROW_W - 120);           // stops short of the button
+    lv_label_set_long_mode(u.name, LV_LABEL_LONG_DOT);
+    lv_obj_set_pos(u.name, 14, 2);
+    u.state = mkLabel(u.box, &font_bc17, C_LBL, "");
+    lv_obj_set_width(u.state, ROW_W - 120);          // stops short of the button
+    lv_label_set_long_mode(u.state, LV_LABEL_LONG_DOT);
+    lv_obj_set_pos(u.state, 14, 31);
+    u.pill = lv_obj_create(u.box);
+    lv_obj_remove_style_all(u.pill);
+    lv_obj_set_size(u.pill, 92, 30);
+    lv_obj_align(u.pill, LV_ALIGN_RIGHT_MID, -10, 0);
+    lv_obj_set_style_radius(u.pill, 15, 0);
+    lv_obj_set_style_border_width(u.pill, 2, 0);
+    lv_obj_clear_flag(u.pill, LV_OBJ_FLAG_CLICKABLE);
+    u.pillTxt = mkLabel(u.pill, &font_bc17, C_SUB, "");
+    lv_obj_center(u.pillTxt);
+    // amount row: [-] 1.5 ml [+] between the name and the pill
+    u.minus = mkStepBtn(u.box, 128, "-", i * 10 + 0);
+    u.val = mkLabel(u.box, &font_bc17, C_TEXT, "");
+    lv_obj_set_width(u.val, 58); lv_obj_set_style_text_align(u.val, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(u.val, 164, (ROW_H - 20) / 2);
+    u.plus = mkStepBtn(u.box, 224, "+", i * 10 + 1);
+    // tick box row: a tap area over the left side with the box in it
+    u.chk = lv_obj_create(u.box);
+    lv_obj_remove_style_all(u.chk);
+    lv_obj_set_size(u.chk, 200, ROW_H); lv_obj_set_pos(u.chk, 0, 0);
+    lv_obj_add_flag(u.chk, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(u.chk, chkEvt, LV_EVENT_CLICKED, (void*)(intptr_t)i);
+    u.chkBox = lv_obj_create(u.chk);
+    lv_obj_remove_style_all(u.chkBox);
+    lv_obj_set_size(u.chkBox, 26, 26); lv_obj_set_pos(u.chkBox, 14, (ROW_H - 26) / 2);
+    lv_obj_set_style_radius(u.chkBox, 6, 0);
+    lv_obj_set_style_border_width(u.chkBox, 2, 0);
+    lv_obj_set_style_border_color(u.chkBox, C_OK, 0);
+    lv_obj_set_style_bg_color(u.chkBox, C_OK, 0);
+    lv_obj_clear_flag(u.chkBox, LV_OBJ_FLAG_CLICKABLE);
+    u.chkMark = mkLabel(u.chkBox, &lv_font_montserrat_16, HEX(0x0B1012), LV_SYMBOL_OK);   // built-in LVGL symbol font has the tick
+    lv_obj_center(u.chkMark);
+    for (lv_obj_t* o : {u.minus, u.plus, u.val, u.chk}) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(u.box, LV_OBJ_FLAG_HIDDEN);
+  }
+  actMsg = mkLabel(parent, &font_bc17, C_LBL, "");
+  lv_obj_set_width(actMsg, ROW_W);
+  lv_label_set_long_mode(actMsg, LV_LABEL_LONG_WRAP);
+  lv_obj_set_pos(actMsg, ROW_X, ROW_Y0 + 2 * (ROW_H + ROW_GAP));
+}
+static void showScreen(int sc);
+
+static void snap(int p) {
+  if (!s_buf[p] || !s_pages) return;
+  uint32_t sz = lv_snapshot_buf_size_needed(s_pages[p], LV_IMG_CF_TRUE_COLOR_ALPHA);
+  if (lv_snapshot_take_to_buf(s_pages[p], LV_IMG_CF_TRUE_COLOR_ALPHA, &s_dsc[p], s_buf[p], sz) == LV_RES_OK) {
+    lv_img_cache_invalidate_src(&s_dsc[p]);
+    lv_img_set_src(s_img[p], &s_dsc[p]);
+    lv_obj_invalidate(s_img[p]);
+  }
+}
+
+// ---- touch -----------------------------------------------------------------
+static void backdropEvt(lv_event_t*) { closeFull(); }
+static void pressEvt(lv_event_t*) { s_swiped = false; }
+static void gestureEvt(lv_event_t*) {
+  if (s_open >= 0) return;
+  lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_get_act());
+  if (d == LV_DIR_LEFT && s_screen < s_screens - 1)  { s_swiped = true; showScreen(s_screen + 1); }
+  else if (d == LV_DIR_RIGHT && s_screen > 0)        { s_swiped = true; showScreen(s_screen - 1); }
+}
+static void openFull(int p);
+static void tapEvt(lv_event_t* e) {
+  if (s_swiped) return;                              // the finger was swiping, not tapping
+  int p = (int)(intptr_t)lv_event_get_user_data(e);
+  if (s_open < 0) openFull(p);
+}
+static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen); }
+
+// Alerts as the Pro shows them: Coral feeding hides the alerts it causes on purpose and adds its own
+const std::vector<Alert>& proAlerts(const std::vector<Alert>& in, Level& overall) {
+  static std::vector<Alert> v;
+  RoutineStatus r = routineStatus();
+  if (!r.active && !r.starting) return in;
+  v = in;
+  routinesFilterAlerts(v);
+  Level o = Level::Ok;
+  for (const Alert& a : v) if (a.level > o) o = a.level;
+  overall = o;
+  return v;
+}
+
+lv_obj_t* proShellInit(lv_obj_t* scr) {
+  routinesStart();                                   // resumes a routine that was running before a restart
+  controlsStart();                                   // and manual doses that were waiting
+  lv_obj_set_style_bg_color(scr, C_BG, 0);
+  lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+
+  lv_obj_t* t1 = mkLabel(scr, &font_bc24, C_TEXT, "REEF WATCH");
+  lv_obj_set_pos(t1, 14, 3);
+  lv_obj_t* t2 = mkLabel(scr, &font_bc24, C_PRO, "PRO");
+  lv_obj_align_to(t2, t1, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
+  hdrTime = mkLabel(scr, &font_bc17, C_LBL, "");
+  lv_obj_align_to(hdrTime, t2, LV_ALIGN_OUT_RIGHT_BOTTOM, 12, -2);
+
+  hdrDev = mkLabel(scr, &font_bc17, C_SUB, "");
+  lv_obj_align(hdrDev, LV_ALIGN_TOP_RIGHT, -14, 6);
+
+  grid = lv_obj_create(scr);
+  lv_obj_remove_style_all(grid);
+  lv_obj_set_size(grid, PRO_W, PRO_H);
+  lv_obj_set_pos(grid, 0, 0);
+  lv_obj_clear_flag(grid, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(grid, LV_OBJ_FLAG_CLICKABLE);              // so swipes on empty space count too
+  lv_obj_clear_flag(grid, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  lv_obj_add_event_cb(grid, gestureEvt, LV_EVENT_GESTURE, nullptr);
+  lv_obj_add_event_cb(grid, pressEvt, LV_EVENT_PRESSED, nullptr);
+
+  // status banner (on top of the grid so it can be tapped)
+  pill = lv_obj_create(scr);
+  lv_obj_remove_style_all(pill);
+  lv_obj_set_size(pill, LV_SIZE_CONTENT, 22);
+  lv_obj_set_style_pad_hor(pill, 12, 0);
+  lv_obj_set_style_radius(pill, 11, 0);
+  lv_obj_set_style_bg_opa(pill, LV_OPA_COVER, 0);
+  lv_obj_set_style_border_width(pill, 1, 0);
+  lv_obj_set_flex_flow(pill, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(pill, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(pill, 7, 0);
+  lv_obj_align(pill, LV_ALIGN_TOP_MID, 40, 4);
+  lv_obj_clear_flag(pill, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(pill, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(pill, 10);
+  lv_obj_add_event_cb(pill, pillEvt, LV_EVENT_CLICKED, nullptr);
+  pillDot = lv_obj_create(pill);
+  lv_obj_remove_style_all(pillDot);
+  lv_obj_set_size(pillDot, 8, 8);
+  lv_obj_set_style_radius(pillDot, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_opa(pillDot, LV_OPA_COVER, 0);
+  pillTxt = mkLabel(pill, &font_bc17, C_OK, "STARTING");
+  lv_obj_set_style_text_letter_space(pillTxt, 2, 0);
+
+  // screen dots along the bottom
+  for (int i = 0; i < MAXS; i++) {
+    dotsUi[i] = lv_obj_create(scr);
+    lv_obj_remove_style_all(dotsUi[i]);
+    lv_obj_set_size(dotsUi[i], 8, 8);
+    lv_obj_set_style_radius(dotsUi[i], LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(dotsUi[i], LV_OPA_COVER, 0);
+    lv_obj_clear_flag(dotsUi[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN);
+  }
+
+  // full-size view: dark backdrop over everything, live page on the left, info on the right
+  backdrop = lv_obj_create(scr);
+  lv_obj_remove_style_all(backdrop);
+  lv_obj_set_size(backdrop, PRO_W, PRO_H);
+  lv_obj_set_style_bg_color(backdrop, C_BG, 0);
+  lv_obj_set_style_bg_opa(backdrop, LV_OPA_COVER, 0);
+  lv_obj_add_flag(backdrop, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_clear_flag(backdrop, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_event_cb(backdrop, backdropEvt, LV_EVENT_CLICKED, nullptr);
+  fvTitle = mkLabel(backdrop, &font_bc24, C_TEXT, "");
+  lv_obj_set_pos(fvTitle, 420, 24);
+  fvNote = mkLabel(backdrop, &font_bc17, C_LBL, "");
+  lv_obj_set_pos(fvNote, ROW_X, 448);
+  buildActions(backdrop);
+  evBox = lv_obj_create(backdrop);
+  lv_obj_remove_style_all(evBox);
+  lv_obj_set_size(evBox, ROW_W, 372); lv_obj_set_pos(evBox, ROW_X, ROW_Y0);
+  lv_obj_set_flex_flow(evBox, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_scroll_dir(evBox, LV_DIR_VER);
+  lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
+  grBuild(backdrop);
+  evBtn = lv_obj_create(backdrop);
+  lv_obj_remove_style_all(evBtn);
+  lv_obj_set_size(evBtn, 104, 30); lv_obj_set_pos(evBtn, 620, 22);
+  lv_obj_set_style_radius(evBtn, 15, 0);
+  lv_obj_set_style_border_width(evBtn, 2, 0); lv_obj_set_style_border_color(evBtn, HEX(0x5B8CFF), 0);
+  lv_obj_add_flag(evBtn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(evBtn, evBtnEvt, LV_EVENT_CLICKED, nullptr);
+  evBtnTxt = mkLabel(evBtn, &font_bc17, HEX(0x5B8CFF), "Event log"); lv_obj_center(evBtnTxt);
+  lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
+  fvClose = mkLabel(backdrop, &font_bc24, C_SUB, "X");
+  lv_obj_align(fvClose, LV_ALIGN_TOP_RIGHT, -24, 20);
+  lv_obj_add_flag(backdrop, LV_OBJ_FLAG_HIDDEN);
+  return grid;
+}
+
+static void placeDots() {
+  for (int i = 0; i < MAXS; i++) {
+    bool on = s_screens > 1 && i < s_screens;
+    if (!on) { lv_obj_add_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN); continue; }
+    lv_obj_clear_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_align(dotsUi[i], LV_ALIGN_BOTTOM_MID, (i * 2 - (s_screens - 1)) * 9, -4);
+    lv_obj_set_style_bg_color(dotsUi[i], i == s_screen ? C_TEXT : C_DOT, 0);
+  }
+}
+
+static void showScreen(int sc) {
+  s_screen = constrain(sc, 0, s_screens - 1);
+  for (int p = 0; p < s_count; p++) {
+    if (!s_img[p]) continue;
+    bool vis = s_scr[p] == s_screen;
+    if (vis) { lv_obj_clear_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); snap(p); }
+    else lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN);
+  }
+  placeDots();
+}
+
+void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
+  s_pages = pages; s_count = min(count, MAXP);
+  for (int p = 0; p < MAXP; p++) s_scr[p] = -1;
+  // screen 1 list first, then screen 2; a screen that overflows spills onto the next one
+  int sc = 0, slot = 0, slotOf[MAXP];
+  auto place = [&](const uint8_t* list, int n, int startScreen) {
+    if (sc < startScreen) { sc = startScreen; slot = 0; }
+    for (int i = 0; i < n; i++) {
+      int p = list[i];
+      if (p >= s_count || !((mask >> p) & 1)) continue;
+      if (slot >= PER_SCREEN) { sc++; slot = 0; }
+      s_scr[p] = sc; slotOf[p] = slot++;
+    }
+  };
+  place(ORDER1, sizeof ORDER1, 0);
+  bool any1 = false; for (uint8_t p : ORDER1) if (p < s_count && s_scr[p] >= 0) any1 = true;
+  // screen 2 list starts a new screen, unless screen 1 already spilled over (then it fills up the spill screen)
+  place(ORDER2, sizeof ORDER2, (any1 && sc == 0) ? 1 : sc);
+  s_screens = max(1, sc + 1);
+
+  int cw = PRO_W / PRO_COLS, ch = (PRO_H - HDR - 10) / PRO_ROWS;
+  int d = min(min(cw, ch) - 2, PAGE);
+  s_zoom = (uint16_t)(d * 256 / PAGE);
+  for (int p = 0; p < s_count; p++) {
+    if (p != s_open) lv_obj_set_pos(pages[p], PARK_X, 0);
+    if (s_scr[p] < 0) { if (s_img[p]) lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); continue; }
+    if (!s_img[p]) {
+      s_buf[p] = (uint8_t*)ps_malloc(PAGE * PAGE * LV_IMG_PX_SIZE_ALPHA_BYTE);
+      s_img[p] = lv_img_create(grid);
+      lv_img_set_pivot(s_img[p], PAGE / 2, PAGE / 2);
+      lv_img_set_antialias(s_img[p], true);
+      lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_GESTURE_BUBBLE);
+      lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_EVENT_BUBBLE);
+      lv_obj_add_event_cb(s_img[p], tapEvt, LV_EVENT_CLICKED, (void*)(intptr_t)p);
+    }
+    int k = slotOf[p];
+    int cx = (k % PRO_COLS) * cw + cw / 2, cy = HDR + (k / PRO_COLS) * ch + ch / 2;
+    lv_obj_set_size(s_img[p], PAGE, PAGE);
+    lv_obj_set_pos(s_img[p], cx - PAGE / 2, cy - PAGE / 2);
+    lv_img_set_zoom(s_img[p], s_zoom);
+  }
+  showScreen(s_screen);
+}
+
+// full-size view: the live page itself, at its own size, on the left of a dark backdrop
+static void openFull(int p) {
+  if (!s_pages || p < 0 || p >= s_count) return;
+  s_open = p;
+  s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
+  s_grView = false; lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
+  setTxt(evBtnTxt, p == PG_SYS_ ? "Event log" : "Graph");
+  if (p == PG_SYS_ || grMetric(p) != -2) lv_obj_clear_flag(evBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
+  setTxt(fvTitle, upper(PAGE_NAME[p < 14 ? p : 0]));
+  s_holdRow = -1;
+  refreshRows();
+  setTxt(actMsg, "");
+  setTxt(fvNote, s_nRows ? "Hold a button to confirm \xC2\xB7 tap outside to go back" : "Nothing to switch here \xC2\xB7 tap to go back");
+  lv_obj_clear_flag(backdrop, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_move_foreground(backdrop);
+  lv_obj_t* t = s_pages[p];
+  lv_obj_set_parent(t, backdrop);
+  lv_obj_set_pos(t, 200 - PAGE / 2, HDR + (PRO_H - HDR) / 2 - PAGE / 2);
+}
+static void closeFull() {
+  if (s_open < 0) return;
+  lv_obj_t* t = s_pages[s_open];
+  lv_obj_set_parent(t, grid);
+  lv_obj_set_pos(t, PARK_X, 0);
+  lv_obj_add_flag(backdrop, LV_OBJ_FLAG_HIDDEN);
+  int p = s_open; s_open = -1;
+  snap(p);
+}
+void proAttachTap(lv_obj_t* page, int index) { (void)page; (void)index; }
+int proOpenPage() { return s_open; }
+
+void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alerts) {
+  if (s_open >= 0 && millis() - displayLastTouchMs() > UI_RETURN_HOME_MS) closeFull();   // back to the dials after a minute
+  // refresh 4 dial images of the screen on show each second
+  if (s_pages && s_open < 0) for (int done = 0, tries = 0; done < 4 && tries < s_count; tries++) {
+    s_rr = (s_rr + 1) % s_count;
+    if (s_scr[s_rr] == s_screen) { snap(s_rr); done++; }
+  }
+  // controls in the full-size view
+  s_lastState = &s;
+  if (s_open >= 0 && s_holdRow < 0) refreshRows();
+  if (s_grView && s_open >= 0) {                  // graph: refresh every 30 s
+    if (millis() - s_grFilled > 30000) grFill();
+  } else if (s_open == PG_SYS_ && s_evView) {     // event list: refresh every 5 s
+    if (millis() - s_evFilled > 5000 && lv_obj_get_scroll_y(evBox) < 5) evFillPro();
+  } else if (s_open == PG_SYS_) {                 // routine progress under the buttons
+    RoutineStatus r = routineStatus();
+    String m = r.active ? (r.test ? String("TEST RUN\n") : String("")) + r.items
+                        : (s_nRows <= 4 ? String("The return pump always comes back first; every other item waits its own time after it is running.\nRoutines are edited on the settings page.") : String(""));
+    if (r.problem.length()) m = r.problem + "\n" + m;
+    setTxt(actMsg, m);
+    lv_obj_set_style_text_color(actMsg, r.fault ? C_ALARM : C_LBL, 0);
+    lv_obj_set_pos(actMsg, ROW_X, ROW_Y0 + max(s_nRows, 1) * (ROW_H + ROW_GAP) + 4);   // always below the buttons
+  } else if (s_open >= 0) setTxt(actMsg, "");
+  struct tm tmv;
+  if (getLocalTime(&tmv, 0)) {
+    char a[8], m[8], b[40]; strftime(a, sizeof a, "%a", &tmv); strftime(m, sizeof m, "%b", &tmv);
+    snprintf(b, sizeof b, "%s %d %s \xC2\xB7 %02d:%02d", a, tmv.tm_mday, m, tmv.tm_hour, tmv.tm_min);
+    setTxt(hdrTime, b);
+  }
+  // banner: worst alert; if it is on another screen, say so (tap the banner to go there)
+  lv_color_t pc = overall == Level::Alarm ? C_ALARM : overall == Level::Warn ? C_WARN : C_OK;
+  String pt = "ALL PARAMETERS OK";
+  s_alertScreen = -1;
+  if (!alerts.empty()) {
+    const Alert& a = alerts[0];
+    pt = upper(a.text);
+    int pg = (a.page < MAXP) ? a.page : 0;
+    s_alertScreen = s_scr[pg];
+    if (s_alertScreen >= 0 && s_alertScreen != s_screen) pt += "  \xC2\xB7  SEE SCREEN " + String(s_alertScreen + 1);
+    else if (alerts.size() > 1) pt += "  +" + String((int)alerts.size() - 1);
+  }
+  // nothing wrong but something was switched off from the Pro: say so, so it isn't forgotten
+  String offList = controlsOffList(s);
+  if (alerts.empty() && offList.length()) { pt = "SWITCHED OFF: " + upper(offList); pc = C_WARN; }
+  setTxt(pillTxt, pt);
+  lv_obj_set_style_text_color(pillTxt, pc, 0);
+  lv_obj_set_style_bg_color(pillDot, pc, 0);
+  lv_obj_set_style_border_color(pill, pc, 0);
+  lv_obj_set_style_bg_color(pill, lv_color_mix(pc, C_BG, 40), 0);
+  // the other screen's dot turns amber/red while something there needs you
+  for (int i = 0; i < s_screens && i < MAXS; i++) {
+    Level worst = Level::Ok;
+    for (const Alert& a : alerts) if (a.page < MAXP && s_scr[a.page] == i && a.level > worst) worst = a.level;
+    lv_color_t dc = i == s_screen ? C_TEXT : C_DOT;
+    if (i != s_screen && worst == Level::Warn) dc = C_WARN;
+    if (i != s_screen && worst == Level::Alarm) dc = C_ALARM;
+    lv_obj_set_style_bg_color(dotsUi[i], dc, 0);
+  }
+  const DeviceMeta* devs[] = { &s.control, &s.ato, &s.dose, &s.dose2, &s.mat, &s.run, &s.power,
+                               &s.led[0], &s.led[1], &s.wave[0], &s.wave[1] };
+  int on = 0, nc = 0;
+  for (auto* d : devs) if (d->configured) { nc++; if (d->online) on++; }
+  setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE    ") : s.internet == 3 ? "REEFBEAT: " + String(s.cloudOffCount()) + " OFFLINE    " : String(""))
+                 + String(on) + "/" + String(nc) + " devices");
+  lv_obj_set_style_text_color(hdrDev, on < nc || s.internet >= 2 ? C_WARN : C_SUB, 0);
+}
+
+// Auto-rotate between dial screens (Seconds per page on the settings page, 20 s by default).
+// A touch pauses it for a minute. Something that needs you holds the screen it is on.
+void proAutoTick(const std::vector<Alert>& alerts) {
+  static uint32_t last = 0;
+  uint32_t now = millis();
+  if (s_open >= 0 || now - displayLastTouchMs() < UI_RETURN_HOME_MS || s_screens < 2) { last = now; return; }
+  Level top = Level::Unknown;
+  for (const Alert& a : alerts) if (a.pause && a.page < MAXP && s_scr[a.page] >= 0 && a.level > top) top = a.level;
+  bool want[MAXS] = {false}; int nWant = 0;
+  if (top != Level::Unknown) {
+    for (const Alert& a : alerts) if (a.pause && a.level == top && a.page < MAXP && s_scr[a.page] >= 0 && !want[s_scr[a.page]]) { want[s_scr[a.page]] = true; nWant++; }
+  } else if (g_settings.autoRotate) {
+    for (int i = 0; i < s_screens; i++) want[i] = true;
+    nWant = s_screens;
+  } else return;
+  uint32_t dwell = (uint32_t)max<int>(3, g_settings.rotateSec) * 1000UL;
+  if (!want[s_screen]) { for (int i = 0; i < s_screens; i++) if (want[i]) { showScreen(i); break; } last = now; return; }
+  if (nWant > 1 && now - last >= dwell) {
+    for (int k = 1; k <= s_screens; k++) { int i = (s_screen + k) % s_screens; if (want[i]) { showScreen(i); break; } }
+    last = now;
+  }
+}
+
+// While new firmware is written to flash the 7" panel's picture breaks up, so turn the backlight off.
+static bool s_dark = false;
+void proSetupHook(bool show, const String& l1) {
+  if (show && l1.startsWith("Updating firmware")) {
+    if (!s_dark) {
+      // 20 s warning first, then the backlight goes off until the board restarts
+      for (int left = 20; left > 0; left--) {
+        uiSetupText("Updating firmware", "screen goes dark in " + String(left) + " s", "do not unplug\nback in about a minute");   // two lines: one was too wide for the round panel
+        uint32_t t = millis();
+        while (millis() - t < 1000) { lv_timer_handler(); delay(20); }
+      }
+      displaySetBrightness(0); s_dark = true;
+    }
+    return;
+  }
+  if (s_dark && l1.startsWith("Update installed")) return;      // stay dark through the restart
+  if (s_dark) { displaySetBrightness(255); s_dark = false; }
+}

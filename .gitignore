@@ -1,0 +1,9 @@
+.pio/
+.vscode/
+*.elf
+*.map
+__pycache__/
+*.zip
+# prebuilt firmware lives in GitHub releases (and docs/install for the browser installer)
+*.bin
+!docs/install/*.bin
