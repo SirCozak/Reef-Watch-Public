@@ -1353,7 +1353,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     // Moonlight view only once EVERY online light has finished its (staggered) sunset:
     // all of them must have white+blue at 0, and at least one must have the moon channel on.
     // At sunrise the first light to come on flips the page back to day.
-    bool anyOnline = false, allDark = true, anyMoon = false;
+    bool anyOnline = false, allDark = true, anyMoon = false, anyPhase = false;
     for (int i = 0; i < 2; i++) {
       const LedState& l = s.led[i];
       if (!l.online) continue;
@@ -1361,8 +1361,13 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       bool dayOn = (!isnan(l.white) && l.white > 0) || (!isnan(l.blue) && l.blue > 0);
       if (dayOn) allDark = false;
       if (l.moonlight()) anyMoon = true;
+      if (l.mode == "auto" && l.moonName.length()) anyPhase = true;   // running its schedule, moon phase on
     }
-    bool night = (anyOnline && allDark && anyMoon) || uiPreviewMoonlight;
+    // Night look: every light dark and either moonlight on, or (after the moonlight hours, or at new moon,
+    // when the moon channel is 0) a light running its own schedule with moon phase on. Lights switched
+    // off or set to manual keep the day look (and show SWITCHED OFF), so they never pass for night.
+    bool night = (anyOnline && allDark && (anyMoon || anyPhase)) || uiPreviewMoonlight;
+    if (night && !L->moonlight() && !L->moonName.length()) for (int i = 0; i < 2; i++) if (s.led[i].online && s.led[i].moonName.length()) { L = &s.led[i]; break; }
     if (night && !L->moonlight()) for (int i = 0; i < 2; i++) if (s.led[i].online && s.led[i].moonlight()) { L = &s.led[i]; break; }
     static int wasNight = -1;
     if ((int)night != wasNight) {                 // switch the page between day and moonlight looks
@@ -1393,11 +1398,13 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     };
     setTxt(gLed.line1, row(0)); setTxt(ledL2, row(1));
     if (night) {
-      pageTitleText[P_LED] = "LIGHTS" + String(DOT) + "MOONLIGHT";
+      bool moonOn = false; for (int i = 0; i < 2; i++) if (s.led[i].online && s.led[i].moonlight()) moonOn = true;
+      pageTitleText[P_LED] = "LIGHTS" + String(DOT) + (moonOn ? "MOONLIGHT" : "NIGHT");
       pageTitleColor[P_LED] = C_MOONP;
       show(cloudIcon, false); show(cloudLbl, false); show(gLed.gap, true);
       gaugeValue(gLed, (int)(constrain(L->moon * 10.f, 0.f, 100.f) * 10), C_MOONP);   // moonlight tops out at 10%: 10% = full arc
-      setTxt(gLed.value, "Moonlight");
+      bool newMoon = !(L->moon > 0) && L->moonPct >= 0 && L->moonPct <= 2;   // moon channel off: nothing to light
+      setTxt(gLed.value, moonOn ? "Moonlight" : newMoon ? "New moon" : "Night");   // moonlight hours over: just night
       // moon drawn to the lights' own phase: illumination % + waxing/waning from the phase name
       int pct = L->moonPct >= 0 ? L->moonPct : 50;
       String nm = L->moonName; nm.toLowerCase();

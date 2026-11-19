@@ -6,7 +6,7 @@ Version 1.0.10 · 10 November 2026
 
 Reef Watch Pro is a 7-inch touch display that shows your Red Sea ReefBeat aquarium at a glance and lets you control it, even when ReefBeat or the internet is down. It talks directly to your devices over your home Wi-Fi: no cloud login, no app, no Home Assistant.
 
-This manual covers Reef Watch Pro firmware **1.0.24**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
+This manual covers Reef Watch Pro firmware **1.0.25**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
 
 **What it works with:** ReefControl (Pro), ReefControl Power, ReefRun with return pump and skimmer, ReefATO+, ReefDose (up to two), ReefMat, ReefLED G2 (up to two) and ReefWave (up to two). Devices you don't have are simply left out.
 
@@ -44,7 +44,7 @@ The dashboard shows six round dials per screen on two screens; each dial is the 
 | 1 | Temperature, pH, Salinity, ORP, Dosing, Power |
 | 2 | Lights, Flow, Pumps, ATO, ReefMat, System |
 
-A second ReefDose, if you have one, adds its own dial. Pages unticked on the settings page are left out and the rest move up.
+From your lights' sunset to their sunrise the Lights dial shows a night look with tonight's moon phase: *Moonlight* while the moon channel is on, then *Night*, or *New moon* at new moon. It follows the lights' own schedule; lights switched off show SWITCHED OFF instead. A second ReefDose, if you have one, adds its own dial. Pages unticked on the settings page are left out and the rest move up.
 
 **Moving between screens:** swipe left or right. The dots at the bottom show which screen you're on.
 

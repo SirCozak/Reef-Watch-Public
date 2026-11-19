@@ -6,7 +6,7 @@ Version 2.0.7 · 10 November 2026
 
 Reef Watch Lite is a 1.28-inch round touch display that shows your Red Sea ReefBeat aquarium at a glance, without opening the app. It reads your devices directly over your home Wi-Fi: no cloud account, subscription or internet connection is needed, and nothing leaves your network.
 
-This manual covers firmware version 2.0.25. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
+This manual covers firmware version 2.0.26. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
 
 It cycles through one page per subject (temperature, pH, salinity, ORP, top-off, dosing, filter roll, pumps, power, lights, flow and system health). It stops on a page only when something needs your attention.
 
@@ -117,7 +117,7 @@ Each page has its own colour, and its ring gives the main reading at a glance. A
 | <img src="images/p8.png" alt="Pumps page" width="160"> | **9 · Pumps.** Return pump (left half of the ring) and skimmer (right half) speed in %, running state and temperature, and whether overskim protection is on. |
 | <img src="images/p9.png" alt="Power page" width="160"> | **10 · Power.** Total watts now, 24-hour average and daily energy, the sockets that are on with their watts, and how many are idle. |
 | <img src="images/p10.png" alt="Lights page by day" width="160"> | **11 · Lights (day).** Colour temperature in large figures, the running program, each light’s intensity and temperature, and the program’s cloud level. The ring shows intensity, tinted to the lights’ live colour temperature. |
-| <img src="images/p10moon.png" alt="Lights page in moonlight" width="160"> | **11 · Lights (moonlight).** After both lights finish their sunset: a night view with tonight’s moon phase drawn to scale, each light’s moonlight level and the phase name. |
+| <img src="images/p10moon.png" alt="Lights page in moonlight" width="160"> | **11 · Lights (night).** From the lights’ sunset to their sunrise: a night view with tonight’s moon phase drawn to scale, each light’s moonlight level and the phase name (Moonlight, Night or New moon). |
 | <img src="images/p11.png" alt="Flow page" width="160"> | **12 · Flow.** Current wave program, its forward (green, clockwise) and reverse (red, anticlockwise) run times as a split ring, forward/reverse strength, both pumps’ mode and the next program change. |
 | <img src="images/p12.png" alt="System page" width="160"> | **13 · System.** The firmware version sits under the title. Below the number of devices online (one ring segment per device, red if offline) are Reef Watch’s IP address and Wi-Fi signal, then **MEM** (free fast memory, which Wi-Fi relies on; amber below 40K; replaced by the list of offline devices in red if any are offline), then **UPTIME**, the time since restart. Hold for 10 seconds for the Reset menu. |
 
@@ -128,7 +128,7 @@ The probe pages show a rolling 24-hour average worked out by Reef Watch from eve
 ### Lights page
 
 - **Day:** the ring follows the lights’ actual colour temperature as it ramps through the day, from warm white at 10,000 K through ice and sky blue to blue-violet at 23,000 K. It updates every minute. An icon shows the cloud level of the running program: none, light, medium or heavy.
-- **Moonlight:** once every light has finished its sunset (including staggered sunsets) and the moon channel is on, the page switches to a night view. It shows a starry background and a moon drawn to the phase your lights are running, with the phase name. The purple ring shows moonlight brightness, with 10% (the ReefLED maximum) as a full ring. It switches back as soon as the first light starts its sunrise.
+- **Night:** once every light has finished its sunset (including staggered sunsets), the page switches to a night view with a starry background, a moon drawn to the phase your lights are running and the phase name. While the moon channel is on it reads **Moonlight**, and the purple ring shows moonlight brightness, with 10% (the ReefLED maximum) as a full ring. After the moonlight hours it reads **Night**, and at new moon (moonlight 0%) **New moon**. It follows your lights' own schedule in ReefBeat and switches back as soon as the first light starts its sunrise. Lights switched off or set to manual keep the day view and show SWITCHED OFF.
 
 ### Flow page
 

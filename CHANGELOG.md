@@ -5,6 +5,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.25 — 19 Nov 2026
+- **Lights at night:** the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows *Moonlight* as before; after the moonlight hours it shows *Night* with tonight's moon phase, and at new moon (moonlight 0%) *New moon*. Lights switched off or set to manual keep the day look with *SWITCHED OFF*, so they're never taken for night.
+
 ## Pro 1.0.24 — 18 Nov 2026
 - Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
 
@@ -161,6 +164,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.26 — 19 Nov 2026
+- **Lights at night:** the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows *Moonlight* as before; after the moonlight hours it shows *Night* with tonight's moon phase, and at new moon (moonlight 0%) *New moon*. Lights switched off or set to manual keep the day look with *SWITCHED OFF*, so they're never taken for night.
 
 ## 2.0.25 — 18 Nov 2026
 - Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
