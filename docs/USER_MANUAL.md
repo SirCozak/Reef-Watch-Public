@@ -6,7 +6,7 @@ Version 2.0.7 · 10 November 2026
 
 Reef Watch Lite is a 1.28-inch round touch display that shows your Red Sea ReefBeat aquarium at a glance, without opening the app. It reads your devices directly over your home Wi-Fi: no cloud account, subscription or internet connection is needed, and nothing leaves your network.
 
-This manual covers firmware version 2.0.26. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
+This manual covers firmware version 2.0.27. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
 
 It cycles through one page per subject (temperature, pH, salinity, ORP, top-off, dosing, filter roll, pumps, power, lights, flow and system health). It stops on a page only when something needs your attention.
 
@@ -113,7 +113,7 @@ Each page has its own colour, and its ring gives the main reading at a glance. A
 | <img src="images/p4.png" alt="ORP page" width="160"> | **5 · ORP.** Oxidation-reduction potential in mV with its 24-hour average and target range. |
 | <img src="images/p5.png" alt="ATO page" width="160"> | **6 · ATO.** Days of top-off water left; the ring shows the reservoir left as a share of the reservoir size set on the settings page (full ring = just refilled), a tank icon showing the water level, litres left in the reservoir and litres used today. Just after the reservoir is reset the ReefATO+ has no days figure for a while; the page then shows **estimated days**, worked out from Reef Watch's own record: its daily top-up totals for up to 14 days, or the ATO's last daily average (which Reef Watch keeps), or today's top-up so far. The **AVG** line above TODAY shows the daily average used. |
 | <img src="images/p6.png" alt="Dosing page" width="160"> | **7 · Dosing.** One row per head, named as in ReefBeat: a bar and figures for ml dosed today against the daily target, and days of supplement left. The ring shows what's left in each bottle out of its full size, each bar growing from the side of the ring (top bars upwards, bottom bars downwards): Part 1 top left, Part 2 top right, Part 3 bottom left, Part 4 bottom right. Set each bottle's full size on the settings page (Dosing card); the Red Sea 4-part Large kit is the default (2000 / 2000 / 1000 / 1000 ml). Red Sea Part 1–4 supplements show in their bottle colours; you can choose your own colours and short labels instead on the settings page. A second ReefDose gets its own identical page, titled REEFDOSE 2 (off unless you add it). |
-| <img src="images/p7.png" alt="ReefMat page" width="160"> | **8 · ReefMat.** Days of fleece left; the ring shows the roll left as a share of a new roll (length set on the settings page, 35 m for a ReefMat 1200), metres of roll left and fleece used today. |
+| <img src="images/p7.png" alt="ReefMat page" width="160"> | **8 · ReefMat.** Days of fleece left; the ring shows the roll left as a share of a new roll, metres of roll left and fleece used today. The ReefMat's own roll counter is an estimate, so when it reaches 0 while the ReefMat is still running the page shows *COUNTER AT 0* and how far past it you are, in amber (*NEARLY FINISHED*). Only when the ReefMat itself reports the roll has run out does it turn red (*ROLL FINISHED*). At that moment Reef Watch records how much the roll really gave and uses that length for the next roll's estimates; until then it uses the roll length on the settings page (35 m for a ReefMat 1200). |
 | <img src="images/p8.png" alt="Pumps page" width="160"> | **9 · Pumps.** Return pump (left half of the ring) and skimmer (right half) speed in %, running state and temperature, and whether overskim protection is on. |
 | <img src="images/p9.png" alt="Power page" width="160"> | **10 · Power.** Total watts now, 24-hour average and daily energy, the sockets that are on with their watts, and how many are idle. |
 | <img src="images/p10.png" alt="Lights page by day" width="160"> | **11 · Lights (day).** Colour temperature in large figures, the running program, each light’s intensity and temperature, and the program’s cloud level. The ring shows intensity, tinted to the lights’ live colour temperature. |
@@ -150,13 +150,13 @@ Reef Watch only interrupts the rotation for problems you need to fix. Everything
 - Return pump or skimmer stopped, or a pump missing
 - A dosing container empty
 - ATO reservoir empty, or an ATO fault
-- ReefMat fleece roll finished, or the ReefMat jammed
+- ReefMat fleece roll finished (as reported by the ReefMat), or the ReefMat jammed
 
 ### Shown, but the display keeps rotating
 
 - Readings outside the **desired** range but still within the acceptable range (for example pH dipping overnight)
 - Skimmer overskim protection active (the skimmer slows itself down to prevent overflow)
-- Low supplies: ATO water, dosing containers or fleece running low (thresholds on the settings page)
+- Low supplies: ATO water, dosing containers or fleece running low (thresholds on the settings page), and *Fleece nearly finished* when the roll counter reaches 0
 - A device offline, or not in auto mode
 - Probe calibration due
 
@@ -261,7 +261,7 @@ Everything is configured from a web page built into Reef Watch: open **http://re
 | Warnings & maintenance | pH / Salinity probe last calibrated | — | Set automatically; edit if needed |
 | Warnings & maintenance | Dose warn below (days) | 7 | Amber warning when a container runs low |
 | Warnings & maintenance | Fleece warn below (days) | 5 | Amber warning when the ReefMat roll runs low |
-| Warnings & maintenance | ReefMat new roll length (m) | 35 | Full scale of the ReefMat ring (ReefMat 1200: 35 m) |
+| Warnings & maintenance | ReefMat new roll length (m) | 35 | Full scale of the ReefMat ring (ReefMat 1200: 35 m) until a roll has run out; after that Reef Watch uses the length your last roll really gave, shown under the box |
 | Display | Auto-rotate pages | 1 (on) | 0 = stay on the page you choose |
 | Display | Seconds per page | 10 | 3 to 120 |
 | Display | Brightness | 200 | 5 to 255 |

@@ -65,6 +65,7 @@ void settingsLoad() {
   s.doseWarnDays   = prefs.getInt("doseWarn", s.doseWarnDays);
   s.matWarnDays    = prefs.getInt("matWarn", s.matWarnDays);
   s.matRollM       = prefs.getFloat("matRoll", s.matRollM);
+  s.matRealM       = prefs.getFloat("matReal", NAN);
   s.autoRotate      = prefs.getBool("rot", s.autoRotate);
 #ifdef REEF_PRO
   #define ROT_KEY "rotSp"     // Pro: own key, default 20 s per screen
@@ -124,7 +125,7 @@ void settingsSave() {
   prefs.putInt("calDays2", s.calDays);
   prefs.putULong("calPh", s.calPh); prefs.putULong("calSal", s.calSal); prefs.putULong("calOrp", s.calOrp);
   prefs.putInt("atoRes", s.atoReservoirMl); prefs.putInt("atoWarn", s.atoWarnDays);
-  prefs.putInt("doseWarn", s.doseWarnDays); prefs.putInt("matWarn", s.matWarnDays); prefs.putFloat("matRoll", s.matRollM);
+  prefs.putInt("doseWarn", s.doseWarnDays); prefs.putInt("matWarn", s.matWarnDays); prefs.putFloat("matRoll", s.matRollM); prefs.putFloat("matReal", s.matRealM);
   prefs.putBool("rot", s.autoRotate); prefs.putUChar(ROT_KEY, s.rotateSec);
   prefs.putUChar("bri", s.brightness);  prefs.putUChar("nbri", s.nightBrightness);
   prefs.putChar("nStart", s.nightStart); prefs.putChar("nEnd", s.nightEnd);

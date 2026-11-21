@@ -17,6 +17,7 @@
 #include "avg24.h"
 #include "settings.h"
 #include "config.h"
+#include "eventlog.h"
 #include <WiFi.h>
 #include <time.h>
 #include <HTTPClient.h>
@@ -364,7 +365,30 @@ static void pollMat() {
     m.advancing  = d["is_advancing"] | false;
     JsonObjectConst mat = d["material"];
     if (!mat.isNull()) { m.matName = str(mat["name"]); m.matDiameter = num(mat["external_diameter"]); m.matThickness = num(mat["thickness"]); }
+    float tu = num(d["total_usage"]); m.totalUsedM = isnan(tu) ? NAN : tu / 100.f;
+    String rlv = m.rollLevel, md = m.mode; rlv.toLowerCase(); md.toLowerCase();
+    m.finished = rlv.indexOf("end") >= 0 || rlv.indexOf("empty") >= 0 || rlv.indexOf("finish") >= 0
+              || md.indexOf("end") >= 0 || md.indexOf("empty") >= 0 || md.indexOf("finish") >= 0;
+    float real = g_settings.matRealM;
+    m.learned = !isnan(real) && real > 5 && !isnan(m.totalUsedM);
+    if (m.learned) {
+      m.estRemainingM = max(0.f, real - m.totalUsedM);
+      m.estDaysLeft = (!isnan(m.dailyAvgCm) && m.dailyAvgCm > 0) ? m.estRemainingM * 100.f / m.dailyAvgCm : m.daysLeft;
+    } else { m.estRemainingM = m.rollRemainingM; m.estDaysLeft = m.daysLeft; }
+    m.nearlyEmpty = !m.finished && !isnan(m.estRemainingM) && m.estRemainingM <= 0.05f;
+    float expect = m.learned ? real : g_settings.matRollM;
+    m.overrunM = (!isnan(m.totalUsedM) && expect > 0) ? max(0.f, m.totalUsedM - expect) : 0;
   }, &ctx);
+  // The ReefMat reported the roll has run out: remember what this roll actually gave, for future estimates
+  if (ok) {
+    static bool wasFinished = false;
+    MatState now; reefStateUpdate([](ReefState& s, void* p) { *(MatState*)p = s.mat; }, &now);
+    if (now.finished && !wasFinished && !isnan(now.totalUsedM) && now.totalUsedM >= 5 && now.totalUsedM <= 200) {
+      settingsLock(); g_settings.matRealM = now.totalUsedM; settingsSave(); settingsUnlock();
+      evLog(EV_DEVICE, "ReefMat", "roll ran out after " + String(now.totalUsedM, 1) + " m - future estimates use this length", 0, true);
+    }
+    wasFinished = now.finished;
+  }
 }
 
 // --------------------------------------------------------------- ReefRun --

@@ -124,7 +124,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <div><label>Probe calibration interval (days)</label><input name="calDays" type="number" min="7" max="365"></div>
 <div><label>pH probe last calibrated</label><input name="calPh" type="date"></div>
 <div><label>Salinity probe last calibrated</label><input name="calSal" type="date"></div>
-<div><label>Dose warn below (days)</label><input name="doseWarnDays" type="number"></div><div><label>Fleece warn below (days)</label><input name="matWarnDays" type="number"></div><div><label>ReefMat new roll length (m) <small>(ReefMat 1200: 35)</small></label><input name="matRollM" type="number" step="0.5" min="1" max="200"></div>
+<div><label>Dose warn below (days)</label><input name="doseWarnDays" type="number"></div><div><label>Fleece warn below (days)</label><input name="matWarnDays" type="number"></div><div><label>ReefMat new roll length (m) <small>(ReefMat 1200: 35)</small></label><input name="matRollM" type="number" step="0.5" min="1" max="200"><small id="matRealInfo"></small></div>
 </div></div>
 
 <div class="card"><h2>Display</h2><div class="row">
@@ -270,6 +270,8 @@ static void settingsToJson(JsonDocument& d) {
                                         char b[12]; strftime(b, sizeof b, "%Y-%m-%d", &tmv); return String(b); };
   d["calPh"] = ymd(s.calPh); d["calSal"] = ymd(s.calSal); d["calOrp"] = ymd(s.calOrp);
   d["doseWarnDays"] = s.doseWarnDays; d["matWarnDays"] = s.matWarnDays; d["matRollM"] = s.matRollM;
+  d["matRealInfo"] = isnan(s.matRealM) ? String("Not measured yet: when a roll runs out, Reef Watch records how much it really gave and uses that for the days and metres left.")
+                   : "Your last roll gave " + String(s.matRealM, 1) + " m; days and metres left use this.";
   d["autoRotate"] = s.autoRotate ? 1 : 0; d["rotateSec"] = s.rotateSec;
   d["brightness"] = s.brightness; d["nightBrightness"] = s.nightBrightness;
   d["nightStart"] = s.nightStart; d["nightEnd"] = s.nightEnd;
@@ -613,7 +615,7 @@ static void handleState() {
   putNum(v, "avg24_orp_mv", s.control.avgOrp); putNum(v, "avg24_hours", s.control.avgHours);
   putNum(v, "ato_volume_left_ml", s.ato.volumeLeftMl); putNum(v, "ato_days_left", s.ato.daysLeft); { float avg = histAtoRateMl(s.ato); putNum(v, "ato_days_estimate", (isnan(s.ato.daysLeft) && !isnan(s.ato.volumeLeftMl) && avg > 50) ? s.ato.volumeLeftMl / avg : NAN); }
   putNum(v, "ato_today_ml", s.ato.todayMl); v["ato_mode"] = s.ato.mode; v["ato_water_level"] = s.ato.waterLevel;
-  putNum(v, "mat_roll_m", s.mat.rollRemainingM); putNum(v, "mat_days_left", s.mat.daysLeft);
+  putNum(v, "mat_roll_m", s.mat.rollRemainingM); putNum(v, "mat_days_left", s.mat.daysLeft); putNum(v, "mat_roll_est_m", s.mat.estRemainingM); putNum(v, "mat_days_est", s.mat.estDaysLeft); putNum(v, "mat_used_m", s.mat.totalUsedM); putNum(v, "mat_overrun_m", s.mat.overrunM); v["mat_finished"] = s.mat.finished; v["mat_nearly_empty"] = s.mat.nearlyEmpty;
   JsonArray heads = v["dose_heads"].to<JsonArray>();
   for (int i = 0; i < s.dose.headCount && i < 4; i++) {
     JsonObject h = heads.add<JsonObject>(); h["name"] = s.dose.heads[i].name;

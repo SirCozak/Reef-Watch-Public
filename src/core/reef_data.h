@@ -100,6 +100,15 @@ struct MatState : DeviceMeta {
   // roll fitted, from /dashboard "material" (sent back as-is by New roll on Reef Watch Pro)
   String matName;                    // e.g. "35 Meter"
   float  matDiameter = NAN, matThickness = NAN;
+  // Roll end. The ReefMat's remaining_length is an estimate (rolls vary, some is used when fitting);
+  // only the ReefMat's own status (roll_level / mode "end", "empty", "finish") means the roll has run out.
+  float  totalUsedM    = NAN;        // used since this roll was fitted (total_usage, cm -> m)
+  float  estRemainingM = NAN;        // left: from your last real roll length if known, else the ReefMat's figure
+  float  estDaysLeft   = NAN;
+  float  overrunM      = 0;          // used beyond the expected roll length (counter at 0 and still running)
+  bool   finished      = false;      // the ReefMat itself reports the roll has run out
+  bool   nearlyEmpty   = false;      // the estimate is at 0 but the ReefMat is still running
+  bool   learned       = false;      // estimates use your measured roll length
 };
 
 // ReefRun (return pump + skimmer controller)

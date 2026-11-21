@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.26 — 21 Nov 2026
+- **ReefMat roll end:** the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber *Fleece nearly finished* warning that doesn't stop the page rotation; the dial shows *COUNTER AT 0* and how far past it the roll has gone. The red *Fleece roll finished* alarm now comes only from the ReefMat itself reporting the roll has run out.
+- **Learns your roll length:** when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
+
 ## Pro 1.0.25 — 19 Nov 2026
 - **Lights at night:** the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows *Moonlight* as before; after the moonlight hours it shows *Night* with tonight's moon phase, and at new moon (moonlight 0%) *New moon*. Lights switched off or set to manual keep the day look with *SWITCHED OFF*, so they're never taken for night.
 
@@ -164,6 +168,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.27 — 21 Nov 2026
+- **ReefMat roll end:** the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber *Fleece nearly finished* warning that doesn't stop the page rotation; the dial shows *COUNTER AT 0* and how far past it the roll has gone. The red *Fleece roll finished* alarm now comes only from the ReefMat itself reporting the roll has run out.
+- **Learns your roll length:** when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
 
 ## 2.0.26 — 19 Nov 2026
 - **Lights at night:** the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows *Moonlight* as before; after the moonlight hours it shows *Night* with tonight's moon phase, and at new moon (moonlight 0%) *New moon*. Lights switched off or set to manual keep the day look with *SWITCHED OFF*, so they're never taken for night.

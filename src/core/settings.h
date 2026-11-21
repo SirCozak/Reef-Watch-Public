@@ -37,6 +37,7 @@ struct Settings {
   int atoWarnDays    = 3;      // warn when ATO reservoir < N days
   int doseWarnDays   = 7;      // warn when any dosing container < N days
   int matWarnDays    = 5;      // warn when fleece roll < N days
+  float matRealM     = NAN;    // what your last roll actually gave (m), measured when the ReefMat reported it ran out
   float matRollM     = 35.f;   // length of a new ReefMat roll (m): ReefMat 1200 = 35 m; the dial ring is roll left / this
 
   bool    autoRotate = true;   // cycle through pages when nobody is touching the screen

@@ -205,13 +205,14 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     if (stale(mt)) add(out, Level::Warn, "ReefMat offline");
     // Running low is NOT an alert (the page shows it in amber); only a finished roll or a
     // jam/fault takes over the screen.
-    String m = mt.mode, rl = mt.rollLevel;
-    bool finished = (!isnan(mt.rollRemainingM) && mt.rollRemainingM <= 0.05f)
-                 || rl.indexOf("empty") >= 0 || rl.indexOf("end") >= 0 || m.indexOf("empty") >= 0 || m.indexOf("end") >= 0;
+    // The roll counter reaching 0 is only an estimate: a warning. The alarm is the ReefMat's own end-of-roll report.
+    String m = mt.mode;
+    bool finished = mt.finished;
     bool jammed   = m.indexOf("jam") >= 0 || m.indexOf("stuck") >= 0 || m.indexOf("error") >= 0 || m.indexOf("fault") >= 0
                  || m.indexOf("block") >= 0 || m.indexOf("motor") >= 0;
     if (!stale(mt) && m == "off") add(out, Level::Warn, "ReefMat switched off");
     if (finished)    add(out, Level::Alarm, "Fleece roll finished");
+    else if (mt.nearlyEmpty && !stale(mt)) add(out, Level::Warn, "Fleece nearly finished");
     else if (jammed) add(out, Level::Alarm, "ReefMat jammed: " + m);
     (void)cfg.matWarnDays;
   }
