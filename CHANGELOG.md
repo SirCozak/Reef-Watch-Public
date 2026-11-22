@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.27 — 21 Nov 2026
+- **ReefMat jam at the end of the roll:** a jam once 90 % or more of the expected roll has been used now reads *ReefMat jammed – the roll may have run out* (dial: *ROLL MAY BE OUT*), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
+- **Roll length recorded at the roll change:** when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.
+
 ## Pro 1.0.26 — 21 Nov 2026
 - **ReefMat roll end:** the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber *Fleece nearly finished* warning that doesn't stop the page rotation; the dial shows *COUNTER AT 0* and how far past it the roll has gone. The red *Fleece roll finished* alarm now comes only from the ReefMat itself reporting the roll has run out.
 - **Learns your roll length:** when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
@@ -168,6 +172,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.28 — 21 Nov 2026
+- **ReefMat jam at the end of the roll:** a jam once 90 % or more of the expected roll has been used now reads *ReefMat jammed – the roll may have run out* (dial: *ROLL MAY BE OUT*), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
+- **Roll length recorded at the roll change:** when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.
 
 ## 2.0.27 — 21 Nov 2026
 - **ReefMat roll end:** the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber *Fleece nearly finished* warning that doesn't stop the page rotation; the dial shows *COUNTER AT 0* and how far past it the roll has gone. The red *Fleece roll finished* alarm now comes only from the ReefMat itself reporting the roll has run out.

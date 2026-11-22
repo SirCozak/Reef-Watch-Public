@@ -369,6 +369,8 @@ static void pollMat() {
     String rlv = m.rollLevel, md = m.mode; rlv.toLowerCase(); md.toLowerCase();
     m.finished = rlv.indexOf("end") >= 0 || rlv.indexOf("empty") >= 0 || rlv.indexOf("finish") >= 0
               || md.indexOf("end") >= 0 || md.indexOf("empty") >= 0 || md.indexOf("finish") >= 0;
+    m.jammed = !m.finished && (md.indexOf("jam") >= 0 || md.indexOf("stuck") >= 0 || md.indexOf("error") >= 0
+              || md.indexOf("fault") >= 0 || md.indexOf("block") >= 0 || md.indexOf("motor") >= 0);
     float real = g_settings.matRealM;
     m.learned = !isnan(real) && real > 5 && !isnan(m.totalUsedM);
     if (m.learned) {
@@ -378,14 +380,34 @@ static void pollMat() {
     m.nearlyEmpty = !m.finished && !isnan(m.estRemainingM) && m.estRemainingM <= 0.05f;
     float expect = m.learned ? real : g_settings.matRollM;
     m.overrunM = (!isnan(m.totalUsedM) && expect > 0) ? max(0.f, m.totalUsedM - expect) : 0;
+    m.nearEnd = !isnan(m.totalUsedM) && expect > 0 && m.totalUsedM >= 0.9f * expect;
   }, &ctx);
-  // The ReefMat reported the roll has run out: remember what this roll actually gave, for future estimates
+  // Learning the real roll length.
+  //  - The ReefMat reports "end of roll": record what the roll gave straight away.
+  //  - It stops at the end of the roll (end of roll, or a jam with 90 % or more used): note how far it got
+  //    (kept in flash). When a new roll is fitted (usage drops back), that roll's final length is recorded.
+  //  - A jam earlier on, or a roll swapped while still feeding normally, records nothing.
   if (ok) {
     static bool wasFinished = false;
+    static float lastUsed = NAN;
     MatState now; reefStateUpdate([](ReefState& s, void* p) { *(MatState*)p = s.mat; }, &now);
-    if (now.finished && !wasFinished && !isnan(now.totalUsedM) && now.totalUsedM >= 5 && now.totalUsedM <= 200) {
-      settingsLock(); g_settings.matRealM = now.totalUsedM; settingsSave(); settingsUnlock();
-      evLog(EV_DEVICE, "ReefMat", "roll ran out after " + String(now.totalUsedM, 1) + " m - future estimates use this length", 0, true);
+    float used = now.totalUsedM;
+    if (!isnan(used)) {
+      float end = g_settings.matEndM;
+      if (!isnan(end) && used < end - 5.f) {                       // a new roll was fitted
+        float len = max(end, isnan(lastUsed) ? end : lastUsed);
+        bool same = !isnan(g_settings.matRealM) && fabsf(g_settings.matRealM - len) < 0.05f;
+        settingsLock(); if (len >= 5 && len <= 200) g_settings.matRealM = len; g_settings.matEndM = NAN; settingsSave(); settingsUnlock();
+        if (!same && len >= 5 && len <= 200)
+          evLog(EV_DEVICE, "ReefMat", "new roll fitted - the last roll gave " + String(len, 1) + " m; estimates use this length", 0, true);
+      } else if ((now.finished || (now.jammed && now.nearEnd)) && used >= 5 && used <= 200 && (isnan(end) || used > end + 0.05f)) {
+        settingsLock(); g_settings.matEndM = used; settingsSave(); settingsUnlock();   // stopped at the end of the roll
+      }
+      if (now.finished && !wasFinished && used >= 5 && used <= 200) {
+        settingsLock(); g_settings.matRealM = used; settingsSave(); settingsUnlock();
+        evLog(EV_DEVICE, "ReefMat", "roll ran out after " + String(used, 1) + " m - future estimates use this length", 0, true);
+      }
+      lastUsed = used;
     }
     wasFinished = now.finished;
   }

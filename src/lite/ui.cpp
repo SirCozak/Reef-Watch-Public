@@ -1257,7 +1257,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
   const MatState& m = s.mat;
   if (m.configured && m.online && !isnan(m.estDaysLeft)) {
     // red only when the ReefMat itself says the roll has run out; the counter at 0 is amber (an estimate)
-    Level l = m.finished ? Level::Alarm : (m.nearlyEmpty || m.estDaysLeft < cfg.matWarnDays) ? Level::Warn : Level::Ok;
+    Level l = (m.finished || m.jammed) ? Level::Alarm : (m.nearlyEmpty || m.estDaysLeft < cfg.matWarnDays) ? Level::Warn : Level::Ok;
     // ring: roll left as a share of a new roll (your measured roll length if known, else the settings page length)
     float full = m.learned ? cfg.matRealM : cfg.matRollM;
     gaugeValue(gMat, !isnan(m.estRemainingM) && full > 0 ? frac1000(m.estRemainingM, 0, full) : frac1000(m.estDaysLeft, 0, 60), levelColor(l, C_MAT));
@@ -1266,7 +1266,8 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     setTxt(gMat.line2, m.nearlyEmpty ? (m.overrunM >= 0.05f ? "COUNTER AT 0" + String(DOT) + "+" + fmt(m.overrunM, 1) + " M PAST" : String("COUNTER AT 0"))
                                      : fmt(m.estRemainingM, 1) + " M OF ROLL LEFT");
     bool fault = m.mode.length() && m.mode != "auto";
-    setTxt(gMat.gap, m.finished ? String("ROLL FINISHED") : fault ? upper(m.mode) : m.nearlyEmpty ? String("NEARLY FINISHED") : fmt(m.todayCm, 0) + " CM TODAY");
+    setTxt(gMat.gap, m.finished ? String("ROLL FINISHED") : (m.jammed && m.nearEnd) ? String("ROLL MAY BE OUT")
+                   : fault ? upper(m.mode) : m.nearlyEmpty ? String("NEARLY FINISHED") : fmt(m.todayCm, 0) + " CM TODAY");
     setCol(gMat.gap, (m.finished || fault) ? C_ALARM : m.nearlyEmpty ? C_WARN : C_LBL);
   } else {
     gaugeValue(gMat, 0, C_MAT); setTxt(gMat.value, "--");

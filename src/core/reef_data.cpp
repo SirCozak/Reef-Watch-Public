@@ -213,7 +213,7 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     if (!stale(mt) && m == "off") add(out, Level::Warn, "ReefMat switched off");
     if (finished)    add(out, Level::Alarm, "Fleece roll finished");
     else if (mt.nearlyEmpty && !stale(mt)) add(out, Level::Warn, "Fleece nearly finished");
-    else if (jammed) add(out, Level::Alarm, "ReefMat jammed: " + m);
+    else if (jammed) add(out, Level::Alarm, mt.nearEnd ? String("ReefMat jammed - the roll may have run out") : "ReefMat jammed: " + m);
     (void)cfg.matWarnDays;
   }
 

@@ -109,6 +109,8 @@ struct MatState : DeviceMeta {
   bool   finished      = false;      // the ReefMat itself reports the roll has run out
   bool   nearlyEmpty   = false;      // the estimate is at 0 but the ReefMat is still running
   bool   learned       = false;      // estimates use your measured roll length
+  bool   jammed        = false;      // the ReefMat reports a jam / blockage / motor fault
+  bool   nearEnd       = false;      // 90 % or more of the expected roll used: a jam now probably means the roll ran out
 };
 
 // ReefRun (return pump + skimmer controller)
