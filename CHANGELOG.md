@@ -5,6 +5,11 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.28 — 2 Dec 2026
+- **Heating and cooling on the temperature dial:** a flame and *HEATING* while the heater is on, a snowflake and *COOLING* while the cooling fans (or a chiller) are on – taken from the ReefControl Power sockets named heater / cooling, fan or chiller.
+- **Screen buttons instead of swiping:** round arrow buttons at the left and right edges change dial screen; swiping no longer does (it was slow and often opened a dial by mistake). Auto-rotate is unchanged.
+- **Only the round dial opens it:** taps in the empty corners around a dial no longer open it.
+
 ## Pro 1.0.27 — 21 Nov 2026
 - **ReefMat jam at the end of the roll:** a jam once 90 % or more of the expected roll has been used now reads *ReefMat jammed – the roll may have run out* (dial: *ROLL MAY BE OUT*), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
 - **Roll length recorded at the roll change:** when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.
@@ -172,6 +177,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.29 — 2 Dec 2026
+- **Heating and cooling on the temperature dial:** a flame and *HEATING* while the heater is on, a snowflake and *COOLING* while the cooling fans (or a chiller) are on – taken from the ReefControl Power sockets named heater / cooling, fan or chiller.
 
 ## 2.0.28 — 21 Nov 2026
 - **ReefMat jam at the end of the roll:** a jam once 90 % or more of the expected roll has been used now reads *ReefMat jammed – the roll may have run out* (dial: *ROLL MAY BE OUT*), since the ReefMat sometimes jams at the end of a roll instead of reporting it.

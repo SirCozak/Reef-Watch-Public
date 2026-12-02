@@ -6,7 +6,7 @@ Version 2.0.7 · 10 November 2026
 
 Reef Watch Lite is a 1.28-inch round touch display that shows your Red Sea ReefBeat aquarium at a glance, without opening the app. It reads your devices directly over your home Wi-Fi: no cloud account, subscription or internet connection is needed, and nothing leaves your network.
 
-This manual covers firmware version 2.0.28. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
+This manual covers firmware version 2.0.29. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
 
 It cycles through one page per subject (temperature, pH, salinity, ORP, top-off, dosing, filter roll, pumps, power, lights, flow and system health). It stops on a page only when something needs your attention.
 
@@ -107,7 +107,7 @@ Each page has its own colour, and its ring gives the main reading at a glance. A
 | Screen | What it shows |
 | --- | --- |
 | <img src="images/p0.png" alt="Home page" width="160"> | **1 · Home.** Date and time, water temperature in large figures, pH and salinity underneath, and ORP at the bottom. The dotted ring turns amber or red if anything needs attention, and the most important alert replaces the ORP line. |
-| <img src="images/p1.png" alt="Temperature page" width="160"> | **2 · Temperature.** Reading in °C on a scale, with your target band shaded on the ring and a white marker at the current value. Below: 24-hour average and target range. If the main probe is switched off or faulty, the next temperature source takes over and the title reads BACKUP SENSOR, with the source shown next to the average (see Temperature source). |
+| <img src="images/p1.png" alt="Temperature page" width="160"> | **2 · Temperature.** Reading in °C on a scale, with your target band shaded on the ring and a white marker at the current value. Below: 24-hour average and target range. At the bottom, a flame and HEATING while the heater is on, or a snowflake and COOLING while the cooling fans or a chiller are on (from the ReefControl Power sockets named heater, cooling, fan or chiller). If the main probe is switched off or faulty, the next temperature source takes over and the title reads BACKUP SENSOR, with the source shown next to the average (see Temperature source). |
 | <img src="images/p2.png" alt="pH page" width="160"> | **3 · pH.** Same layout as Temperature, plus the days until the pH probe calibration is due. |
 | <img src="images/p3.png" alt="Salinity page" width="160"> | **4 · Salinity.** Specific gravity to 4 decimal places (never rounded up) or ppt, with the ppt equivalent, 24-hour average, target range and calibration countdown. |
 | <img src="images/p4.png" alt="ORP page" width="160"> | **5 · ORP.** Oxidation-reduction potential in mV with its 24-hour average and target range. |

@@ -1,6 +1,6 @@
 // Reef Watch Pro shell: header, dial screens and full-size view around the Lite pages (see src/lite/ui.cpp).
 // The Lite pages stay parked just off-screen (they keep updating there). Each dial is an image of its page,
-// refreshed with lv_snapshot and drawn scaled with lv_img. Swipe left/right between dial screens.
+// refreshed with lv_snapshot and drawn scaled with lv_img. The round buttons at the screen edges change dial screen (no swiping).
 #include "pro_shell.h"
 #include "config.h"
 #include "display.h"
@@ -48,6 +48,7 @@ static int s_grRange = 24, s_grPage = -1;
 static bool s_grView = false;
 static uint32_t s_grFilled = 0;
 static lv_obj_t* dotsUi[MAXS];
+static lv_obj_t* navBtn[2];                          // screen buttons: [0] previous (left edge), [1] next (right edge)
 static lv_obj_t* const* s_pages = nullptr;
 static int s_count = 0, s_open = -1, s_screen = 0, s_screens = 1, s_rr = 0, s_alertScreen = -1;
 static int8_t s_scr[MAXP];                       // screen each page is on (-1 = not shown)
@@ -390,17 +391,29 @@ static void snap(int p) {
 // ---- touch -----------------------------------------------------------------
 static void backdropEvt(lv_event_t*) { closeFull(); }
 static void pressEvt(lv_event_t*) { s_swiped = false; }
-static void gestureEvt(lv_event_t*) {
-  if (s_open >= 0) return;
-  lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_get_act());
-  if (d == LV_DIR_LEFT && s_screen < s_screens - 1)  { s_swiped = true; showScreen(s_screen + 1); }
-  else if (d == LV_DIR_RIGHT && s_screen > 0)        { s_swiped = true; showScreen(s_screen - 1); }
-}
+// Swiping no longer changes screen (the screen buttons do). A swipe still counts as "not a tap", so a
+// finger dragged across a dial doesn't open it.
+static void gestureEvt(lv_event_t*) { s_swiped = true; }
 static void openFull(int p);
-static void tapEvt(lv_event_t* e) {
-  if (s_swiped) return;                              // the finger was swiping, not tapping
-  int p = (int)(intptr_t)lv_event_get_user_data(e);
-  if (s_open < 0) openFull(p);
+static void tapEvt(lv_event_t*) {
+  if (s_swiped || s_open >= 0) return;               // the finger was swiping, not tapping
+  // Only the round dial itself opens: find the visible dial whose circle holds the tap (the dial images
+  // are square, so their corners - and where neighbouring squares overlap - don't count).
+  lv_point_t pt; lv_indev_get_point(lv_indev_get_act(), &pt);
+  int r = PAGE / 2 * s_zoom / 256;
+  for (int p = 0; p < s_count; p++) {
+    if (!s_img[p] || s_scr[p] != s_screen) continue;
+    lv_area_t a; lv_obj_get_coords(s_img[p], &a);
+    int dx = pt.x - (a.x1 + a.x2) / 2, dy = pt.y - (a.y1 + a.y2) / 2;
+    if (dx * dx + dy * dy <= r * r) { openFull(p); return; }
+  }
+}
+static void navEvt(lv_event_t* e) {
+  if (s_open >= 0) return;
+  int dir = (int)(intptr_t)lv_event_get_user_data(e);
+  int to = s_screen + dir;
+  if (to < 0 || to >= s_screens) return;
+  showScreen(to);
 }
 static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen); }
 
@@ -438,7 +451,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_set_size(grid, PRO_W, PRO_H);
   lv_obj_set_pos(grid, 0, 0);
   lv_obj_clear_flag(grid, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_flag(grid, LV_OBJ_FLAG_CLICKABLE);              // so swipes on empty space count too
+  lv_obj_add_flag(grid, LV_OBJ_FLAG_CLICKABLE);              // a drag on empty space is ignored too
   lv_obj_clear_flag(grid, LV_OBJ_FLAG_GESTURE_BUBBLE);
   lv_obj_add_event_cb(grid, gestureEvt, LV_EVENT_GESTURE, nullptr);
   lv_obj_add_event_cb(grid, pressEvt, LV_EVENT_PRESSED, nullptr);
@@ -476,6 +489,30 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
     lv_obj_set_style_bg_opa(dotsUi[i], LV_OPA_COVER, 0);
     lv_obj_clear_flag(dotsUi[i], LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN);
+  }
+
+  // screen buttons: round, at the left and right edges between the two rows of dials, in the gap the
+  // round dials leave there (48 px, clear of the dials' circles; created after the dial grid so they take the tap)
+  for (int i = 0; i < 2; i++) {
+    lv_obj_t* b = lv_obj_create(scr);
+    lv_obj_remove_style_all(b);
+    lv_obj_set_size(b, 48, 48);
+    lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(b, HEX(0x1B1F25), 0); lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(b, HEX(0x2A3038), LV_STATE_PRESSED);
+    lv_obj_set_style_border_width(b, 2, 0); lv_obj_set_style_border_color(b, C_PRO, 0);
+    lv_obj_align(b, i ? LV_ALIGN_RIGHT_MID : LV_ALIGN_LEFT_MID, i ? -6 : 6, HDR / 2 - 5);   // y 250: centred between the two rows of dials
+    lv_obj_clear_flag(b, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(b, 8);
+    lv_obj_add_event_cb(b, navEvt, LV_EVENT_CLICKED, (void*)(intptr_t)(i ? 1 : -1));
+    static lv_point_t chev[2][3] = {{{29, 13}, {18, 24}, {29, 35}}, {{19, 13}, {30, 24}, {19, 35}}};   // < and >
+    lv_obj_t* l = lv_line_create(b);
+    lv_line_set_points(l, chev[i], 3);
+    lv_obj_set_style_line_width(l, 4, 0); lv_obj_set_style_line_rounded(l, true, 0);
+    lv_obj_set_style_line_color(l, C_PRO, 0);
+    lv_obj_set_pos(l, 0, 0);
+    navBtn[i] = b;
   }
 
   // full-size view: dark backdrop over everything, live page on the left, info on the right
@@ -521,6 +558,15 @@ static void placeDots() {
     lv_obj_clear_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN);
     lv_obj_align(dotsUi[i], LV_ALIGN_BOTTOM_MID, (i * 2 - (s_screens - 1)) * 9, -4);
     lv_obj_set_style_bg_color(dotsUi[i], i == s_screen ? C_TEXT : C_DOT, 0);
+  }
+  // screen buttons: only with more than one screen; the one with nowhere to go is dimmed and does nothing
+  for (int i = 0; i < 2; i++) {
+    if (!navBtn[i]) continue;
+    if (s_screens < 2) { lv_obj_add_flag(navBtn[i], LV_OBJ_FLAG_HIDDEN); continue; }
+    lv_obj_clear_flag(navBtn[i], LV_OBJ_FLAG_HIDDEN);
+    bool can = i ? s_screen < s_screens - 1 : s_screen > 0;
+    lv_obj_set_style_opa(navBtn[i], can ? LV_OPA_COVER : LV_OPA_30, 0);
+    if (can) lv_obj_add_flag(navBtn[i], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(navBtn[i], LV_OBJ_FLAG_CLICKABLE);
   }
 }
 

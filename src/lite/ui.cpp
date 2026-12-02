@@ -383,6 +383,54 @@ static void drawCloudIcon(lv_obj_t* box, int kind) {
   }
 }
 
+// Heating / cooling icons for the temperature dial: drawn into small canvases, 4x4 anti-aliased.
+static constexpr int HC_W = 16, HC_H = 18;
+static constexpr size_t HC_BUF_N = LV_CANVAS_BUF_SIZE_TRUE_COLOR_ALPHA(HC_W, HC_H) / sizeof(lv_color_t) + 1;
+static lv_color_t *flameBuf = nullptr, *snowBuf = nullptr;
+static float segDist(float px, float py, float ax, float ay, float bx, float by) {
+  float dx = bx - ax, dy = by - ay, t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy);
+  t = t < 0 ? 0 : t > 1 ? 1 : t; float qx = ax + t * dx - px, qy = ay + t * dy - py; return sqrtf(qx * qx + qy * qy);
+}
+// flame: a teardrop (round base, pointed tip) with a lighter inner core
+static bool inDrop(float x, float y, float cx, float cy, float r, float tipY) {
+  if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) return true;
+  if (y < tipY || y > cy) return false;
+  float f = (y - tipY) / (cy - tipY);                 // 0 at the tip, 1 at the circle's centre line
+  float half = r * powf(f, 0.75f);
+  return fabsf(x - (cx + (1 - f) * 1.2f)) <= half;     // tip leans slightly right
+}
+static void drawHeatIcon(lv_obj_t* cv, bool flame) {
+  for (int py = 0; py < HC_H; py++) for (int px = 0; px < HC_W; px++) {
+    int outer = 0, inner = 0;
+    for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) {
+      float x = px + (sx + .5f) / 4, y = py + (sy + .5f) / 4;
+      if (flame) {
+        if (inDrop(x, y, 8, 12.2f, 5.6f, 0.6f)) outer++;
+        if (inDrop(x, y, 8.3f, 14.0f, 2.9f, 7.5f)) inner++;
+      } else {
+        float cx = 8, cy = 9, R = 7.6f; bool on = false;
+        for (int k = 0; k < 3 && !on; k++) {          // three arms through the centre, each with a small V at both ends
+          float a = k * 1.0472f + 1.5708f, ux = cosf(a), uy = sinf(a);
+          if (segDist(x, y, cx - ux * R, cy - uy * R, cx + ux * R, cy + uy * R) < 0.85f) on = true;
+          for (int e = -1; e <= 1 && !on; e += 2) {
+            float bx = cx + e * ux * R * 0.6f, by = cy + e * uy * R * 0.6f;
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+              float va = a + (e > 0 ? 0 : 3.1416f) + sgn * 0.75f;
+              if (segDist(x, y, bx, by, bx + cosf(va) * 3.0f, by + sinf(va) * 3.0f) < 0.75f) on = true;
+            }
+          }
+        }
+        if (on) outer++;
+      }
+    }
+    lv_color_t c = flame ? (inner > 8 ? HEX(0xFFD34D) : HEX(0xFF6A2B)) : HEX(0x7FD3FF);
+    lv_canvas_set_px_color(cv, px, py, c);
+    lv_canvas_set_px_opa(cv, px, py, (lv_opa_t)(255 * outer / 16));
+  }
+  lv_obj_invalidate(cv);
+}
+static lv_obj_t *heatIcon, *coolIcon, *heatLbl;      // temperature dial: heater / cooling running
+
 // ---------------------------------------------------------------- build ----
 // ---- Reset menu: hold the System page for 10 s -------------------------------------
 // 1 menu, 2 confirm password reset, 3 confirm factory reset, 4 password done, 5 erasing
@@ -698,6 +746,16 @@ void uiInit() {
 
   // 2-5 Probe gauges
   mkGauge(gTemp, P_TEMP, C_TEMP, "TEMPERATURE \xC2\xB0" "C", true, true, 14);
+  for (int k = 0; k < 2; k++) {                       // flame (heating) / snowflake (cooling), in the gap row
+    lv_obj_t* cv = lv_canvas_create(tiles[P_TEMP]);
+    lv_color_t*& buf = k ? snowBuf : flameBuf;
+    if (!buf) buf = (lv_color_t*)psAlloc(HC_BUF_N * sizeof(lv_color_t));
+    lv_canvas_set_buffer(cv, buf, HC_W, HC_H, LV_IMG_CF_TRUE_COLOR_ALPHA);
+    drawHeatIcon(cv, k == 0);
+    show(cv, false);
+    (k ? coolIcon : heatIcon) = cv;
+  }
+  heatLbl = mkLbl(tiles[P_TEMP], &font_inter10, C_LBL, 213, "");
   lv_obj_set_width(pageTitle[P_TEMP], 140);    // room for alert titles such as "BACKUP SENSOR"
   lv_obj_align(pageTitle[P_TEMP], LV_ALIGN_CENTER, 0, 64 - 120);
   mkGauge(gPh,   P_PH,   C_PH,   "PH", true, true, 14);
@@ -1139,6 +1197,29 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
                : c.tempSource == "ato" ? String(DOT) + "ATO sensor" : c.tempSource == "power" ? String(DOT) + "Power probe"
                : String(DOT) + "pH probe";
     probe(gTemp, c.temp, PK_TEMP, 1, c.avgTemp, src);
+    // Heating / cooling running: a ReefControl Power socket named heater / cooling (fans, chiller) that is on
+    bool heating = false, cooling = false;
+    if (s.power.online) for (int i = 0; i < 8; i++) {
+      const PowerSocket& so = s.power.sockets[i];
+      if (!so.present || !so.isOn()) continue;
+      String n = so.name; n.toLowerCase();
+      if (n.indexOf("heat") >= 0) heating = true;
+      else if (n.indexOf("cool") >= 0 || n.indexOf("fan") >= 0 || n.indexOf("chill") >= 0) cooling = true;
+    }
+    static int lastHc = -1;
+    int hc = (heating ? 1 : 0) | (cooling ? 2 : 0);
+    if (hc != lastHc) {
+      lastHc = hc;
+      String t = heating && cooling ? "HEATING  COOLING" : heating ? "HEATING" : cooling ? "COOLING" : "";
+      setTxt(heatLbl, t); setCol(heatLbl, heating && !cooling ? HEX(0xFF8A4C) : cooling && !heating ? HEX(0x7FD3FF) : C_LBL);
+      show(heatIcon, heating); show(coolIcon, cooling); show(heatLbl, hc != 0);
+      lv_point_t sz; lv_txt_get_size(&sz, t.c_str(), &font_inter10, 1, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      int icons = (heating ? HC_W + 4 : 0) + (cooling ? HC_W + 4 : 0);
+      int total = icons + sz.x, x0 = -total / 2, x = x0;
+      if (heating) { lv_obj_align(heatIcon, LV_ALIGN_CENTER, x + HC_W / 2, 211 - 120); x += HC_W + 4; }
+      if (cooling) { lv_obj_align(coolIcon, LV_ALIGN_CENTER, x + HC_W / 2, 211 - 120); x += HC_W + 4; }
+      lv_obj_align(heatLbl, LV_ALIGN_CENTER, x + sz.x / 2, 213 - 120);
+    }
   }
   probe(gPh,   c.ph,   PK_PH,   2, c.avgPh, "");
   lv_obj_set_style_text_font(gSal.value, cfg.salSG ? &font_bc60 : &font_bc72, 0);   // 4-decimal SG needs a little less width
