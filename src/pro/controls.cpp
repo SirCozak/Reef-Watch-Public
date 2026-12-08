@@ -50,7 +50,7 @@ static String w(float v) { return isnan(v) ? String("") : String(DOT) + String((
 
 // The last rows built, so a fire can find what the key refers to
 struct Target { String key, ip, name, mode, prevMode; int kind = 0, num = 0; bool off = false; };
-enum { K_SOCKET = 1, K_PUMP, K_DEV, K_ATO_RESUME, K_SKIM_RESUME, K_ROUTINE, K_PROBE, K_RETURN_ON, K_MAT_RESUME, K_MAT_ADVANCE, K_MAT_NEWROLL, K_ATO_REFILL, K_DOSE_HEAD, K_DOSE_ALL };
+enum { K_SOCKET = 1, K_PUMP, K_DEV, K_ATO_RESUME, K_SKIM_RESUME, K_ROUTINE, K_PROBE, K_RETURN_ON, K_MAT_RESUME, K_MAT_ADVANCE, K_MAT_NEWROLL, K_ATO_REFILL, K_DOSE_HEAD, K_DOSE_ALL, K_DOSE_KIT };
 // Every button seen on any control page, by key. It used to hold 16 and silently dropped any further
 // buttons, so after visiting a few pages a button (e.g. Reservoir refilled) could not be found and the
 // screen said "Could not send - check Wi-Fi". Now large enough for every page, and if it ever fills the
@@ -287,6 +287,124 @@ static void doseResumeTask(void*) {
 }
 void controlsStart() { xTaskCreatePinnedToCore(doseResumeTask, "doseresume", 4096, nullptr, 1, nullptr, 0); }
 
+// ---- Refill (ReefDose on the Red Sea 4-part program) ------------------------------------------------
+// Sets each head's "container volume" (what the ReefDose counts down) to a full bottle. Pack sizes are
+// Red Sea's Complete Reef Care 4-part packs. The Large pack's Part 2 is two 2 L bottles used one at a
+// time, so the Large kit sets Part 2 to 2 L and "Part 2 bottle" is for when the second one goes on.
+// Sticking: on a 4-part program the ReefDose keeps the parts in ratio, so changing Part 1 can rescale
+// the others (Part 1 set to 2 L put Part 2 at 4 L). Part 1 is set first, then the others, then all four
+// are read back and any part that moved is set again (up to 3 rounds). Parts a refill doesn't cover are
+// put back to what they were before. Each head's settings are read, only container_volume is changed and
+// the rest sent back as it was (the same way as the Home Assistant ReefBeat integration).
+struct DoseKit { const char* name; const char* sub; int ml[4]; };
+static const DoseKit KITS[4] = {
+  {"Small kit",     "0.5 \xC2\xB7 1 \xC2\xB7 0.25 \xC2\xB7 0.25 L",            {500, 1000, 250, 250}},
+  {"Medium kit",    "1 \xC2\xB7 2 \xC2\xB7 0.5 \xC2\xB7 0.5 L",                {1000, 2000, 500, 500}},
+  {"Large kit",     "2 \xC2\xB7 2 \xC2\xB7 1 \xC2\xB7 1 L  (first Part 2 bottle)", {2000, 2000, 1000, 1000}},
+  {"Part 2 bottle", "Second 2 L bottle \xC2\xB7 Part 2 only",                  {-1, 2000, -1, -1}},
+};
+static bool s_refill = false;
+static String s_refillWhy;                        // why the last refill didn't go through (for the row)
+void controlsSetRefill(bool on) { s_refill = on; }
+bool controlsRefill() { return s_refill; }
+static bool fourPart(const DoseState& d) {
+  if (!d.configured || !d.bundled) return false;
+  for (int h = 0; h < 4; h++) if (!d.heads[h].present) return false;
+  return true;
+}
+bool controlsHasRefill(int page, const ReefState& s) {
+  return (page == PG_DOSE && fourPart(s.dose)) || (page == PG_DOSE2 && fourPart(s.dose2));
+}
+static bool doseReadLevels(const String& ip, float out[4]) {
+  bool all = true;
+  for (int h = 0; h < 4; h++) {
+    out[h] = NAN; int c = 0;
+    String b = reefHttpGet(ip, "/head/" + String(h + 1) + "/settings", c, 6000);
+    JsonDocument d;
+    if (c != 200 || deserializeJson(d, b) || !d["container_volume"].is<float>()) { all = false; continue; }
+    out[h] = d["container_volume"].as<float>();
+  }
+  return all;
+}
+static int dosePutLevel(const String& ip, int h, int ml, bool bundled) {
+  int c = 0;
+  String path = "/head/" + String(h + 1) + "/settings";
+  String b = reefHttpGet(ip, path, c, 6000);
+  if (c != 200) return c ? c : -1;
+  JsonDocument d;
+  if (deserializeJson(d, b) || !d.is<JsonObject>()) return -2;
+  d["container_volume"] = ml;
+  if (bundled) { d.remove("supplement"); d.remove("is_food_head"); d.remove("food_delay"); }   // as the app does
+  String out; serializeJson(d, out);
+  return rwPut(ip, path, out);
+}
+static bool doseRefillRun(int w, int kit, int& code) {
+  const char* dev = w ? "ReefDose 2" : "ReefDose";
+  String ip = doseIp(w);
+  bool bundled;
+  { static ReefState& st = *psNew<ReefState>(); reefStateCopyInto(st); bundled = (w ? st.dose2 : st.dose).bundled; }
+  float before[4], now[4];
+  if (!doseReadLevels(ip, before)) { code = -1; s_refillWhy = "Couldn't read the ReefDose - try again"; return false; }
+  int want[4];
+  for (int h = 0; h < 4; h++) want[h] = KITS[kit].ml[h] >= 0 ? KITS[kit].ml[h] : (int)lroundf(before[h]);
+  bool todo[4]; for (int h = 0; h < 4; h++) todo[h] = KITS[kit].ml[h] >= 0;
+  bool good = false;
+  for (int round = 0; round < 4 && !good; round++) {
+    for (int h = 0; h < 4; h++) {                          // Part 1 first, then 2, 3, 4
+      if (!todo[h]) continue;
+      code = dosePutLevel(ip, h, want[h], bundled);
+      if (code < 200 || code >= 300) { s_refillWhy = "Part " + String(h + 1) + " not accepted (device replied " + String(code) + ")"; return false; }
+      vTaskDelay(pdMS_TO_TICKS(600));
+    }
+    vTaskDelay(pdMS_TO_TICKS(2500));                       // let the ReefDose settle, then check every part
+    if (!doseReadLevels(ip, now)) { code = -1; s_refillWhy = "Couldn't read the ReefDose back - check it"; return false; }
+    good = true;
+    for (int h = 0; h < 4; h++) { todo[h] = fabsf(now[h] - want[h]) > 1.0f; if (todo[h]) good = false; }
+    if (!good) {
+      String moved; for (int h = 0; h < 4; h++) if (todo[h]) moved += " P" + String(h + 1) + "=" + String((int)lroundf(now[h]));
+      Serial.printf("[refill] round %d: still wrong:%s\n", round + 1, moved.c_str());
+      if (round == 3) { int h = 0; while (h < 3 && !todo[h]) h++;
+        s_refillWhy = "Didn't stick \xC2\xB7 Part " + String(h + 1) + " is " + String((int)lroundf(now[h])) + " ml - try again"; }
+    }
+  }
+  if (!good) { code = -3; evLog(EV_DOSE, dev, String(KITS[kit].name) + " refill didn't stick - check the levels in ReefBeat", 1, true); return false; }
+  code = 200;
+  settingsLock();                                          // the dial ring starts full again
+  for (int h = 0; h < 4; h++) if (KITS[kit].ml[h] > 0) g_settings.doseBottleMl[w * 4 + h] = KITS[kit].ml[h];
+  settingsSave();
+  settingsUnlock();
+  struct L { int w; float v[4]; } l{w, {now[0], now[1], now[2], now[3]}};
+  reefStateUpdate([](ReefState& s, void* p) { L* x = (L*)p; DoseState& d = x->w ? s.dose2 : s.dose;
+    for (int h = 0; h < 4; h++) d.heads[h].containerMl = x->v[h]; }, &l);
+  evLog(EV_DOSE, dev, String("refilled: ") + KITS[kit].name + " - " + String((int)now[0]) + " / " + String((int)now[1]) + " / " +
+        String((int)now[2]) + " / " + String((int)now[3]) + " ml", 1);
+  return true;
+}
+static void doseRefillRows(CtlRow* out, int& n, int w, const DoseState& d) {
+  String key = w ? "dev:dose2" : "dev:dose";
+  if (n < CTL_MAX) {                                        // what's in the bottles now
+    CtlRow& r = out[n++];
+    r.key = "dleft" + String(w); r.name = "Left now";
+    String v; for (int h = 0; h < 4; h++) v += (h ? String(DOT) : String("")) + (isnan(d.heads[h].containerMl) ? String("--") : String((int)lroundf(d.heads[h].containerMl)));
+    r.state = d.online ? "Part 1-4:  " + v + " ml" : String("Offline");
+  }
+  bool locked = routineLocks(key), dosing = s_q.active && s_q.which == w;
+  const ActionStatus& a = actionStatus();
+  for (int k = 0; k < 4 && n < CTL_MAX; k++) {
+    CtlRow& r = out[n++];
+    r.key = "drefill" + String(w) + String(k); r.name = KITS[k].name; r.btn = "Hold 2 s"; r.holdMs = 2000;
+    r.enabled = d.online && fourPart(d) && !locked && !dosing;
+    r.tone = r.enabled ? Tone::Warn : Tone::Disabled;
+    r.state = !d.online ? String("Offline") : locked ? String("Routine running") : dosing ? String("Manual dose in progress") : String(KITS[k].sub);
+    if (a.key == r.key && millis() - a.finishedMs < 60000) {
+      if (a.state == ActionState::Done) { r.state = k == 3 ? String("Done") + DOT + "Part 2 set to 2 L" : String("Done") + DOT + "all 4 parts set to full"; r.good = true; }
+      else if (a.state == ActionState::Failed && s_refillWhy.length()) { r.state = s_refillWhy; r.caution = true; }
+    }
+    Target t; t.key = r.key; t.kind = K_DOSE_KIT; t.num = w * 10 + k; addTgt(t);
+    if (a.state == ActionState::Sending || (a.state == ActionState::Failed && s_refillWhy.isEmpty())) applyResult(r);
+  }
+}
+
 static void doseRows(CtlRow* out, int& n, int w, const DoseState& d, const String& ip) {
   const char* key = w ? "dev:dose2" : "dev:dose";
   deviceRow(out, n, key, w ? "ReefDose 2" : "ReefDose", d, d.mode, ip);
@@ -513,8 +631,8 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
       }
       break;
     }
-    case PG_DOSE:  doseRows(out, n, 0, s.dose,  g_settings.ipDose);  break;
-    case PG_DOSE2: doseRows(out, n, 1, s.dose2, g_settings.ipDose2); break;
+    case PG_DOSE:  if (s_refill && fourPart(s.dose))  doseRefillRows(out, n, 0, s.dose);  else doseRows(out, n, 0, s.dose,  g_settings.ipDose);  break;
+    case PG_DOSE2: if (s_refill && fourPart(s.dose2)) doseRefillRows(out, n, 1, s.dose2); else doseRows(out, n, 1, s.dose2, g_settings.ipDose2); break;
     case PG_MAT: {
       const MatState& m = s.mat;
       deviceRow(out, n, "dev:mat", "ReefMat", m, m.mode, g_settings.ipMat);
@@ -624,6 +742,12 @@ static bool fireTarget(const Target& t) {
       int w = t.num; float all[4];
       for (int h = 0; h < 4; h++) all[h] = s_daily[w][h] > 0 || !s_md[w].ratio ? s_md[w].ml[h] : 0;
       return doseQueueStart(w, all);
+    }
+    case K_DOSE_KIT: {
+      int w = t.num / 10, k = t.num % 10; if (k < 0 || k > 3) return false;
+      if (s_q.active && s_q.which == w) { s_fireErr = "Wait for the manual dose to finish"; return false; }
+      s_refillWhy = "";
+      return actionRun(t.key, String(w ? "ReefDose 2 " : "ReefDose ") + KITS[k].name + " refill", [w, k](int& c) { return doseRefillRun(w, k, c); });
     }
     case K_ATO_REFILL: {
       int ml = t.num; if (ml <= 0) return false;

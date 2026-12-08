@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.29 — 8 Dec 2026
+- **Refill on the Dosing dial:** with a Red Sea 4-part program, a new **Refill** button (next to Graph) shows the bottle levels and one button per pack size – *Small kit* (0.5 / 1 / 0.25 / 0.25 L), *Medium kit* (1 / 2 / 0.5 / 0.5 L) and *Large kit* (2 / 2 / 1 / 1 L: the Large pack's Part 2 is two 2 L bottles used one at a time) – plus *Part 2 bottle* for when the second 2 L Part 2 bottle goes on. Hold 2 s to reset the ReefDose's volume left; the dial's bottle sizes are updated too, so its ring starts full.
+- **The levels stick:** on a 4-part program the ReefDose keeps the parts in ratio, so setting Part 1 could push Part 2 to 4 L. Reef Watch sets Part 1 first, then the others, reads all four back and sets again any part that moved; parts a refill doesn't cover (Part 2 bottle) are put back as they were. If a level still won't stay, the button says which part and the event log records it.
+
 ## Pro 1.0.28 — 2 Dec 2026
 - **Heating and cooling on the temperature dial:** a flame and *HEATING* while the heater is on, a snowflake and *COOLING* while the cooling fans (or a chiller) are on – taken from the ReefControl Power sockets named heater / cooling, fan or chiller.
 - **Screen buttons instead of swiping:** round arrow buttons at the left and right edges change dial screen; swiping no longer does (it was slow and often opened a dial by mistake). Auto-rotate is unchanged.

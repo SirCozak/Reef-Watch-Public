@@ -39,6 +39,7 @@ static const char* PAGE_NAME[] = { "Overview", "Temperature", "pH", "Salinity", 
 static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev;
 static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
 static lv_obj_t *evBtn, *evBtnTxt, *evBox;      // System view: Event log button and the list it shows
+static lv_obj_t *refBtn;                        // ReefDose view: Refill button (4-part kits)
 static bool s_evView = false;
 static uint32_t s_evFilled = 0;
 // graph view (probe, power, ATO and dosing dials)
@@ -102,7 +103,7 @@ static void drawRow(int i) {
     lv_obj_set_style_bg_opa(u.chkBox, r.checked ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     if (r.checked) lv_obj_clear_flag(u.chkMark, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(u.chkMark, LV_OBJ_FLAG_HIDDEN);
   }
-  lv_obj_set_style_text_color(u.state, r.caution ? C_WARN : C_LBL, 0);
+  lv_obj_set_style_text_color(u.state, r.caution ? C_WARN : r.good ? C_OK : C_LBL, 0);
   lv_color_t c = r.enabled ? toneCol(r.tone) : HEX(0x4A4E56);
   lv_obj_set_style_border_color(u.pill, c, 0);
   lv_obj_set_style_text_color(u.pillTxt, c, 0);
@@ -280,7 +281,23 @@ static void grBuild(lv_obj_t* parent) {
   lv_label_set_recolor(grStat, true);
   lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
 }
-static void evBtnEvt(lv_event_t*) { if (s_open == PG_SYS_) evSetView(!s_evView); else grSetView(!s_grView); }
+// Refill (ReefDose on the 4-part program): the kit rows replace the dose rows, the Graph button becomes Back
+static void refShow() {
+  bool has = s_open >= 0 && s_lastState && controlsHasRefill(s_open, *s_lastState) && !s_grView && !controlsRefill();
+  if (has) lv_obj_clear_flag(refBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(refBtn, LV_OBJ_FLAG_HIDDEN);
+}
+static void refSetView(bool on) {
+  controlsSetRefill(on);
+  setTxt(fvTitle, on ? String("REFILL") : upper(PAGE_NAME[s_open < 14 ? s_open : 0]));
+  setTxt(evBtnTxt, on ? "Back" : "Graph");
+  setTxt(actMsg, ""); setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back");
+  refShow(); refreshRows();
+}
+static void refBtnEvt(lv_event_t*) { if (s_holdRow < 0) refSetView(true); }
+static void evBtnEvt(lv_event_t*) {
+  if (controlsRefill()) { refSetView(false); return; }
+  if (s_open == PG_SYS_) evSetView(!s_evView); else { grSetView(!s_grView); refShow(); }
+}
 
 // - / + and the tick box: change the amount / ratio on the Pro itself, no hold needed
 static void stepEvt(lv_event_t* e) {
@@ -545,6 +562,15 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_add_event_cb(evBtn, evBtnEvt, LV_EVENT_CLICKED, nullptr);
   evBtnTxt = mkLabel(evBtn, &font_bc17, HEX(0x5B8CFF), "Event log"); lv_obj_center(evBtnTxt);
   lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
+  refBtn = lv_obj_create(backdrop);                 // left of Graph, in amber like the other refill buttons
+  lv_obj_remove_style_all(refBtn);
+  lv_obj_set_size(refBtn, 88, 30); lv_obj_set_pos(refBtn, 520, 22);
+  lv_obj_set_style_radius(refBtn, 15, 0);
+  lv_obj_set_style_border_width(refBtn, 2, 0); lv_obj_set_style_border_color(refBtn, C_WARN, 0);
+  lv_obj_add_flag(refBtn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(refBtn, refBtnEvt, LV_EVENT_CLICKED, nullptr);
+  { lv_obj_t* t = mkLabel(refBtn, &font_bc17, C_WARN, "Refill"); lv_obj_center(t); }
+  lv_obj_add_flag(refBtn, LV_OBJ_FLAG_HIDDEN);
   fvClose = mkLabel(backdrop, &font_bc24, C_SUB, "X");
   lv_obj_align(fvClose, LV_ALIGN_TOP_RIGHT, -24, 20);
   lv_obj_add_flag(backdrop, LV_OBJ_FLAG_HIDDEN);
@@ -630,12 +656,14 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
 static void openFull(int p) {
   if (!s_pages || p < 0 || p >= s_count) return;
   s_open = p;
+  controlsSetRefill(false);
   s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
   s_grView = false; lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
   setTxt(evBtnTxt, p == PG_SYS_ ? "Event log" : "Graph");
   if (p == PG_SYS_ || grMetric(p) != -2) lv_obj_clear_flag(evBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
   setTxt(fvTitle, upper(PAGE_NAME[p < 14 ? p : 0]));
   s_holdRow = -1;
+  refShow();
   refreshRows();
   setTxt(actMsg, "");
   setTxt(fvNote, s_nRows ? "Hold a button to confirm \xC2\xB7 tap outside to go back" : "Nothing to switch here \xC2\xB7 tap to go back");
@@ -652,6 +680,7 @@ static void closeFull() {
   lv_obj_set_pos(t, PARK_X, 0);
   lv_obj_add_flag(backdrop, LV_OBJ_FLAG_HIDDEN);
   int p = s_open; s_open = -1;
+  controlsSetRefill(false); lv_obj_add_flag(refBtn, LV_OBJ_FLAG_HIDDEN);
   snap(p);
 }
 void proAttachTap(lv_obj_t* page, int index) { (void)page; (void)index; }

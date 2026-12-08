@@ -6,7 +6,7 @@ Version 1.0.10 · 10 November 2026
 
 Reef Watch Pro is a 7-inch touch display that shows your Red Sea ReefBeat aquarium at a glance and lets you control it, even when ReefBeat or the internet is down. It talks directly to your devices over your home Wi-Fi: no cloud login, no app, no Home Assistant.
 
-This manual covers Reef Watch Pro firmware **1.0.28**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
+This manual covers Reef Watch Pro firmware **1.0.29**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
 
 **What it works with:** ReefControl (Pro), ReefControl Power, ReefRun with return pump and skimmer, ReefATO+, ReefDose (up to two), ReefMat, ReefLED G2 (up to two) and ReefWave (up to two). Devices you don't have are simply left out.
 
@@ -71,7 +71,7 @@ Tap any dial (on the round dial itself) to open it full size with its controls b
 | --- | --- |
 | Temperature | Disable / Enable the pH/Temp and Salinity/Temp probes |
 | pH, Salinity, ORP | Disable / Enable that probe |
-| Dosing | ReefDose on/off, manual dose per part (− / +, then hold Dose), Keep in ratio (4-part program only: dose Part 1, the rest follow), Dose all |
+| Dosing | ReefDose on/off, manual dose per part (− / +, then hold Dose), Keep in ratio (4-part program only: dose Part 1, the rest follow), Dose all, Refill (4-part program: Small / Medium / Large kit, Part 2 bottle) |
 | Power | Every ReefControl Power socket on/off, named as in ReefBeat |
 | Lights | Each ReefLED on/off |
 | Flow | Each ReefWave on/off |
@@ -93,6 +93,8 @@ If a button can't send its command, the row says why, for example *Not sent: Ano
 **Dosing dial ring:** The ring shows what's left in each bottle out of its full size, each bar growing from the side of the ring (top bars upwards, bottom bars downwards): Part 1 top left, Part 2 top right, Part 3 bottom left, Part 4 bottom right. Set each bottle's full size on the settings page (Dosing card); the Red Sea 4-part Large kit is the default (2000 / 2000 / 1000 / 1000 ml).
 
 **Manual doses** are set on the Dosing dial. Each part has − and + to choose its amount (0.5 ml steps up to 2 ml, then 1 ml), and the amounts are remembered. A manual dose can never be more than that part's daily dose. If the ReefDose runs a Red Sea 4-part program, a **Keep in ratio** tick box appears (ticked by default): set the amount on Part 1 and hold its **Dose** – the other parts are queued automatically in the same ratio as their daily doses (Parts 2–4 show their amount and "follows Part 1"). Untick it, or with any other program, to dose each part on its own with its **Dose** button, or all of them with **Dose all**. A part the ReefDose has already dosed or queued manually itself is skipped, so nothing is doubled.
+
+**Refill** (4-part program only): when you put new bottles on, tap **Refill** at the top of the Dosing dial (next to Graph). The top line shows what the ReefDose thinks is left in Parts 1–4. Hold the button for your pack size for 2 seconds: **Small kit** sets 0.5 / 1 / 0.25 / 0.25 L, **Medium kit** 1 / 2 / 0.5 / 0.5 L and **Large kit** 2 / 2 / 1 / 1 L. The Large pack's Part 2 comes as two 2 L bottles used one after the other, so Large kit sets Part 2 to 2 L; when the first Part 2 bottle runs out and you put the second one on, hold **Part 2 bottle**, which sets Part 2 to 2 L and leaves the other parts alone. The bottle sizes on the settings page are updated to match, so the ring on the Dosing dial starts full. On a 4-part program the ReefDose keeps the parts in ratio and may rescale the others when one changes (setting Part 1 to 2 L in the app can put Part 2 at 4 L), so Reef Watch Pro sets Part 1 first, then the others, reads all four back and sets again any that moved; when it's done the button's line turns green. If a level still won't stay, the line says which part and what it reads – check it in the ReefBeat app. **Back** returns to the dosing controls.
 
 **Manual doses never disturb the schedule.** Before each one, Reef Watch Pro reads the ReefDose's list of upcoming scheduled doses and waits for a gap at least 10 minutes from any scheduled dose and from the previous manual dose, so two parts never meet in the tank and every scheduled dose still happens on time. While it waits, Part 1 shows "Sent", the next part shows when it is due and the rest "Queued", and the button becomes **Cancel**. If the schedule cannot be read, it waits and tries again rather than guessing. With a busy schedule only about one gap an hour is free, so Dose all for four parts can take three to four hours. Waiting doses are saved: if Reef Watch Pro restarts (power cut or firmware update) it carries on with the parts still to go, and a part that has already gone in is never sent twice.
 

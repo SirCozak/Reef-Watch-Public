@@ -13,6 +13,7 @@ struct CtlRow {
   Tone     tone = Tone::Disabled;
   bool     enabled = false;
   bool     caution = false;   // state line in amber
+  bool     good = false;      // state line in green (e.g. a refill that has just gone through)
   uint16_t holdMs = 2000;
   uint8_t  kind = 0;          // 0 = plain row, 1 = with - value + (manual dose amount), 2 = with a tick box
   String   value;             // kind 1: the amount shown between - and +
@@ -31,5 +32,9 @@ bool controlsFire(const String& key);
 void controlsStart();                      // boot: carry on with manual doses that were waiting
 void controlsStep(const String& key, int dir);
 void controlsToggle(const String& key);
+// ReefDose dial: the Refill view (Red Sea 4-part kits) instead of the dose rows
+bool controlsHasRefill(int page, const ReefState& s);   // this page offers Refill (a ReefDose on the 4-part program)
+void controlsSetRefill(bool on);
+bool controlsRefill();
 // Things switched off from the Pro (for the banner): "UV Steriliser, Return pump"
 String controlsOffList(const ReefState& s);
