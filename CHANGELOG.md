@@ -5,6 +5,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.33 — 13 Dec 2026
+- **Short rows centred:** a screen with fewer than six dials centres its bottom row – screen 1 with five dials shows three on top and ORP and ReefDose centred below (the second ReefDose fills the gap when it is set up).
+
 ## Pro 1.0.32 — 13 Dec 2026
 - **Room for a second ReefDose:** screen 1 is now the water dials – temperature, pH, salinity, ORP, ReefDose and ReefDose 2 (when set up) – and screen 2 the equipment – power, lights, flow, pumps, ATO and ReefMat.
 - **SYSTEM button:** the System dial has left the grid. The device count at the top right is now a **SYSTEM · 11/11** button (amber if a device is offline) that opens the System view: routines, event log, firmware version, VPN and memory.

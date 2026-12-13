@@ -677,6 +677,8 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
   place(ORDER2, sizeof ORDER2, (any1 && sc == 0) ? 1 : sc);
   s_screens = max(1, sc + 1);
 
+  int perScr[MAXS] = {0};
+  for (int p = 0; p < s_count; p++) if (s_scr[p] >= 0 && s_scr[p] < MAXS) perScr[s_scr[p]]++;
   int cw = PRO_W / PRO_COLS, ch = (PRO_H - HDR - 10) / PRO_ROWS;
   int d = min(min(cw, ch) - 2, PAGE);
   s_zoom = (uint16_t)(d * 256 / PAGE);
@@ -693,8 +695,11 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
       lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_EVENT_BUBBLE);
       lv_obj_add_event_cb(s_img[p], tapEvt, LV_EVENT_CLICKED, (void*)(intptr_t)p);
     }
-    int k = slotOf[p];
-    int cx = (k % PRO_COLS) * cw + cw / 2, cy = HDR + (k / PRO_COLS) * ch + ch / 2;
+    // a short row (e.g. five dials: three on top, two below) is centred; three or fewer sit mid-screen
+    int k = slotOf[p], n = perScr[s_scr[p]];
+    int row = k / PRO_COLS, col = k % PRO_COLS, inRow = min(PRO_COLS, n - row * PRO_COLS);
+    int cx = PRO_W / 2 + (2 * col - (inRow - 1)) * cw / 2;
+    int cy = n <= PRO_COLS ? HDR + (PRO_H - HDR - 10) / 2 : HDR + row * ch + ch / 2;
     lv_obj_set_size(s_img[p], PAGE, PAGE);
     s_hx[p] = cx - PAGE / 2; s_hy[p] = cy - PAGE / 2;
     lv_obj_set_pos(s_img[p], s_hx[p], s_hy[p]);
