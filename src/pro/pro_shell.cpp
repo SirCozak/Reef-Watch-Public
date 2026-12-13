@@ -30,13 +30,15 @@ static const lv_color_t C_DOT = HEX(0x4A4E56);
 static constexpr int HDR = 30, PAGE = 240, PARK_X = PRO_W + 20, MAXP = 16, MAXS = 4;
 static constexpr int PER_SCREEN = PRO_COLS * PRO_ROWS;
 // UiPage order: 0 Home, 1 Temp, 2 pH, 3 Sal, 4 ORP, 5 ATO, 6 Dose, 7 Dose2, 8 Mat, 9 Run, 10 Power, 11 Lights, 12 Flow, 13 System
-static const uint8_t ORDER1[] = { 1, 2, 3, 4, 6, 10, 11, 12 };    // screen 1
-static const uint8_t ORDER2[] = { 9, 5, 8, 7, 13 };                // screen 2: pumps, ATO, ReefMat, (Dose 2), system
+// Screen 1 = water (probes and dosing), screen 2 = equipment. The System dial isn't in the grid: the
+// SYSTEM button at the top right opens its view (routines, event log, version).
+static const uint8_t ORDER1[] = { 1, 2, 3, 4, 6, 7 };              // temp, pH, salinity, ORP, ReefDose, (ReefDose 2)
+static const uint8_t ORDER2[] = { 10, 11, 12, 9, 5, 8 };           // power, lights, flow, pumps, ATO, ReefMat
 static const char* PAGE_NAME[] = { "Overview", "Temperature", "pH", "Salinity", "ORP", "ReefATO+", "ReefDose",
                                    "ReefDose 2", "ReefMat", "Pumps \xC2\xB7 ReefRun", "Power \xC2\xB7 ReefControl Power",
                                    "Lights \xC2\xB7 ReefLED", "Flow \xC2\xB7 ReefWave", "System" };
 
-static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev;
+static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev, *sysBtn;
 static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
 static lv_obj_t *evBtn, *evBtnTxt, *evBox;      // System view: Event log button and the list it shows
 static lv_obj_t *refBtn;                        // ReefDose view: Refill button (4-part kits)
@@ -442,6 +444,7 @@ static void navEvt(lv_event_t* e) {
   if (to < 0 || to >= totalScreens()) return;
   showScreen(to);
 }
+static void sysBtnEvt(lv_event_t*) { if (s_open < 0 && s_pages && PG_SYS_ < s_count) openFull(PG_SYS_); }
 static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen); }
 
 // Alerts as the Pro shows them: Coral feeding hides the alerts it causes on purpose and adds its own
@@ -470,8 +473,6 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   hdrTime = mkLabel(scr, &font_bc17, C_LBL, "");
   lv_obj_align_to(hdrTime, t2, LV_ALIGN_OUT_RIGHT_BOTTOM, 12, -2);
 
-  hdrDev = mkLabel(scr, &font_bc17, C_SUB, "");
-  lv_obj_align(hdrDev, LV_ALIGN_TOP_RIGHT, -14, 6);
 
   grid = lv_obj_create(scr);
   lv_obj_remove_style_all(grid);
@@ -506,6 +507,25 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_set_style_bg_opa(pillDot, LV_OPA_COVER, 0);
   pillTxt = mkLabel(pill, &font_bc17, C_OK, "STARTING");
   lv_obj_set_style_text_letter_space(pillTxt, 2, 0);
+
+  // SYSTEM button, top right (the System dial left the grid): device count, tap for the System view
+  sysBtn = lv_obj_create(scr);
+  lv_obj_remove_style_all(sysBtn);
+  lv_obj_set_size(sysBtn, LV_SIZE_CONTENT, 24);
+  lv_obj_set_style_pad_left(sysBtn, 12, 0); lv_obj_set_style_pad_right(sysBtn, 9, 0);
+  lv_obj_set_style_radius(sysBtn, 12, 0);
+  lv_obj_set_style_border_width(sysBtn, 2, 0); lv_obj_set_style_border_color(sysBtn, C_PRO, 0);
+  lv_obj_set_style_bg_color(sysBtn, HEX(0x2A3038), LV_STATE_PRESSED); lv_obj_set_style_bg_opa(sysBtn, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_set_flex_flow(sysBtn, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(sysBtn, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(sysBtn, 6, 0);
+  lv_obj_align(sysBtn, LV_ALIGN_TOP_RIGHT, -8, 3);
+  lv_obj_clear_flag(sysBtn, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(sysBtn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(sysBtn, 8);
+  lv_obj_add_event_cb(sysBtn, sysBtnEvt, LV_EVENT_CLICKED, nullptr);
+  hdrDev = mkLabel(sysBtn, &font_bc17, C_SUB, "SYSTEM");
+  mkLabel(sysBtn, &font_bc17, C_PRO, ">");
 
   // screen dots along the bottom
   for (int i = 0; i < MAXS; i++) {
@@ -808,8 +828,8 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
                                &s.led[0], &s.led[1], &s.wave[0], &s.wave[1] };
   int on = 0, nc = 0;
   for (auto* d : devs) if (d->configured) { nc++; if (d->online) on++; }
-  setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE    ") : s.internet == 3 ? "REEFBEAT: " + String(s.cloudOffCount()) + " OFFLINE    " : String(""))
-                 + String(on) + "/" + String(nc) + " devices");
+  setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE  \xC2\xB7  ") : s.internet == 3 ? "REEFBEAT: " + String(s.cloudOffCount()) + " OFFLINE  \xC2\xB7  " : String(""))
+                 + "SYSTEM  \xC2\xB7  " + String(on) + "/" + String(nc));
   lv_obj_set_style_text_color(hdrDev, on < nc || s.internet >= 2 ? C_WARN : C_SUB, 0);
 }
 

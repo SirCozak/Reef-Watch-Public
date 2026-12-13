@@ -6,7 +6,7 @@ Version 1.0.10 · 10 November 2026
 
 Reef Watch Pro is a 7-inch touch display that shows your Red Sea ReefBeat aquarium at a glance and lets you control it, even when ReefBeat or the internet is down. It talks directly to your devices over your home Wi-Fi: no cloud login, no app, no Home Assistant.
 
-This manual covers Reef Watch Pro firmware **1.0.31**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
+This manual covers Reef Watch Pro firmware **1.0.32**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
 
 **What it works with:** ReefControl (Pro), ReefControl Power, ReefRun with return pump and skimmer, ReefATO+, ReefDose (up to two), ReefMat, ReefLED G2 (up to two) and ReefWave (up to two). Devices you don't have are simply left out.
 
@@ -25,26 +25,26 @@ Setup takes about five minutes: power it on, give it your Wi-Fi, then let it fin
 1. **Power it on.** Plug a USB-C power supply into either USB-C port. The screen shows a Wi-Fi setup panel the first time.
 2. **Join the setup network.** On your phone, join the Wi-Fi network **ReefWatchPro-Setup** (password `reefsetup`). The settings page usually opens by itself; if not, browse to `http://192.168.4.1`.
 3. **Enter your home Wi-Fi** name and password and press **Save settings**. Reef Watch Pro connects and the setup network disappears.
-4. **Open the settings page** from any device on your Wi-Fi: `http://reefwatchpro.local/`. If `.local` addresses don't work on your network, use the IP address shown on the System dial.
+4. **Open the settings page** from any device on your Wi-Fi: `http://reefwatchpro.local/`. If `.local` addresses don't work on your network, use the IP address shown in the System view (tap **SYSTEM** at the top right).
 5. **Find your devices.** Press **Scan network for devices**, then copy each device's address into its box and press **Save settings**. Devices you don't have stay blank.
 6. **Reserve the addresses.** In your router, give each Red Sea device and the Reef Watch Pro a fixed (reserved) address, so they never change.
 
 Within a minute the dials fill with live readings. Probe target ranges come from the ReefBeat app automatically.
 
-**If Wi-Fi drops:** Reef Watch Pro tries to reconnect every 30 seconds. After 10 minutes without Wi-Fi it restarts itself, just as unplugging it would; routines and waiting manual doses carry on after the restart. If it stays connected but no device has answered for 2 minutes, it rejoins the Wi-Fi, and restarts if that doesn't help. The System dial shows the firmware version under its title and, below the IP address, **MEM** – the unit's free fast memory, which Wi-Fi relies on – and **UPTIME**, the time since restart. MEM is normally above 150K; amber below 40K means something is wrong, and a warning is added to the event log.
+**If Wi-Fi drops:** Reef Watch Pro tries to reconnect every 30 seconds. After 10 minutes without Wi-Fi it restarts itself, just as unplugging it would; routines and waiting manual doses carry on after the restart. If it stays connected but no device has answered for 2 minutes, it rejoins the Wi-Fi, and restarts if that doesn't help. The System view shows the firmware version under its title and, below the IP address, **MEM** – the unit's free fast memory, which Wi-Fi relies on – and **UPTIME**, the time since restart. MEM is normally above 150K; amber below 40K means something is wrong, and a warning is added to the event log.
 
 **Pages you don't need:** untick them under **Pages** on the settings page and their dials disappear.
 
 ## The dashboard
 
-The dashboard shows six round dials per screen on two screens; each dial is the same page as on Reef Watch Lite, so the two always match.
+The dashboard shows up to six round dials per screen on two screens; each dial is the same page as on Reef Watch Lite, so the two always match.
 
 | Screen | Dials |
 | --- | --- |
-| 1 | Temperature, pH, Salinity, ORP, Dosing, Power |
-| 2 | Lights, Flow, Pumps, ATO, ReefMat, System |
+| 1 | Temperature, pH, Salinity, ORP, Dosing, Dosing 2 (with a second ReefDose) |
+| 2 | Power, Lights, Flow, Pumps, ATO, ReefMat |
 
-The Temperature dial shows a flame and HEATING while the heater is on, and a snowflake and COOLING while the cooling fans are on. From your lights' sunset to their sunrise the Lights dial shows a night look with tonight's moon phase: *Moonlight* while the moon channel is on, then *Night*, or *New moon* at new moon. It follows the lights' own schedule; lights switched off show SWITCHED OFF instead. A second ReefDose, if you have one, adds its own dial. Pages unticked on the settings page are left out and the rest move up.
+The Temperature dial shows a flame and HEATING while the heater is on, and a snowflake and COOLING while the cooling fans are on. From your lights' sunset to their sunrise the Lights dial shows a night look with tonight's moon phase: *Moonlight* while the moon channel is on, then *Night*, or *New moon* at new moon. It follows the lights' own schedule; lights switched off show SWITCHED OFF instead. A second ReefDose, if you have one, adds its own dial next to the first. The System view – routines, event log, firmware version – opens from the **SYSTEM** button at the top right, which also shows how many devices are online (amber if any aren't). Pages unticked on the settings page are left out and the rest move up.
 
 **Moving between screens:** tap the round arrow buttons at the left and right edges of the screen (‹ goes back, › goes forward; the one with nowhere to go is dimmed). The dots at the bottom show which screen you're on. Swiping doesn't change screen, so a finger dragged across a dial never opens it by mistake.
 
@@ -103,7 +103,7 @@ If a button can't send its command, the row says why, for example *Not sent: Ano
 
 ## Routines
 
-Routines switch a group of equipment off with one button and bring it back in a safe order; tap the **System** dial to find them.
+Routines switch a group of equipment off with one button and bring it back in a safe order; tap **SYSTEM** at the top right to find them.
 
 **One rule, always:** the return pump comes back first. Every other item waits its own number of minutes after the return pump has been confirmed running. This stops the sump overflowing and the skimmer flooding while the water level settles.
 
@@ -112,7 +112,7 @@ Routines switch a group of equipment off with one button and bring it back in a 
 **Ending it:**
 
 - **Timed** routines (such as Coral feeding) end by themselves. *End now* ends one early.
-- **Countdowns:** while a routine runs, the System dial shows its name and a countdown for each item (items that come back together share one), for example *Return pump 12:34* and *Skimmer, UV, Ozone 27:34*. A routine without a timer, such as Water change, shows how long it has been running. Ending a routine early brings the return pump back straight away; the other items still wait their minutes after it is running.
+- **Countdowns:** while a routine runs, the System view shows its name and a countdown for each item (items that come back together share one), for example *Return pump 12:34* and *Skimmer, UV, Ozone 27:34*. A routine without a timer, such as Water change, shows how long it has been running. Ending a routine early brings the return pump back straight away; the other items still wait their minutes after it is running.
 - **Until Finished** routines stay off until you hold **Finished** (with the return pump) or **Resume** (without it).
 - While a routine runs, the System view shows it alone with a line per item: what's off and when it comes back.
 
@@ -138,7 +138,7 @@ These are the routines Reef Watch Pro starts with. You can change them, rename t
 Routines are edited in a browser at `http://reefwatchpro.local/routines`, or with **Edit routines** on the settings page.
 
 1. **Pick a routine** from the buttons at the top, or press **+ New routine** (up to six).
-2. **Name it.** The name is what its button says on the System dial.
+2. **Name it.** The name is what its button says in the System view.
 3. **Tick the items** it should switch off. Every Power socket (by its ReefBeat name), both ReefRun pumps and every Red Sea device are listed.
 4. **Set "Off for"** for each item: *Until Finished*, or a number of minutes.
 5. **Set "Back on after the return pump"** for each item: how many minutes after the return pump is confirmed running it comes back. 0 means straight away with the return pump. The return pump itself always comes back first.
@@ -174,7 +174,7 @@ Reef Watch Pro can be used somewhere else and still show and control your tank. 
 1. **On the router:** switch on the WireGuard server and add a client for the Pro (its own client, separate from a Reef Watch Lite). Switch on the pre-shared key if the router offers it; the router creates it for you. Export (download) the client's config file.
 2. **Second Wi-Fi:** on the settings page, under **Wi-Fi**, enter the other place's network as the **second network**. The first network is treated as home.
 3. **VPN:** in the **VPN** section, tick **Use the VPN when away from home**, open the config file in a text editor and paste all of it into the box. Fill in **Router port** only if it differs from the one in the config. Press **Save settings**.
-4. **Check:** the status line under the box shows *on home Wi-Fi - not needed* at home. Away from home it shows *connected*, and the System dial reads **VPN HOME**.
+4. **Check:** the status line under the box shows *on home Wi-Fi - not needed* at home. Away from home it shows *connected*, and the System view reads **VPN HOME**.
 
 The VPN is only used when the Pro is not on your home Wi-Fi. If the tunnel can't connect, the status line says why and the Pro tries again every minute; connections and disconnections are in the event log. Controls, routines and manual doses work through the VPN, but they need it to stay connected: keep the Pro at home if you rely on routines.
 
@@ -194,7 +194,7 @@ To restore, choose the file under **Restore from a backup file** and press **Res
 
 ## ReefBeat cloud status
 
-Each Red Sea device reports whether it is connected to the ReefBeat cloud, and Reef Watch Pro asks every one of them every couple of minutes. When some are not connected (for example during ReefBeat maintenance), the top bar shows how many in amber, such as **REEFBEAT: 4 OFFLINE**, and so does the System dial (or the device's name, if it fits: **REEFBEAT OFF: WAVE 1**). When none are connected they show **REEFBEAT OFFLINE** and **REEFBEAT CLOUD OFFLINE**. The event log names the devices that dropped off and when they came back. A device only counts as off after two readings in a row, so a brief blip doesn't raise a warning. This only affects the ReefBeat app – Reef Watch Pro always talks to your devices directly, so everything on it keeps working.
+Each Red Sea device reports whether it is connected to the ReefBeat cloud, and Reef Watch Pro asks every one of them every couple of minutes. When some are not connected (for example during ReefBeat maintenance), the top bar shows how many in amber, such as **REEFBEAT: 4 OFFLINE**, and so does the System view (or the device's name, if it fits: **REEFBEAT OFF: WAVE 1**). When none are connected they show **REEFBEAT OFFLINE** and **REEFBEAT CLOUD OFFLINE**. The event log names the devices that dropped off and when they came back. A device only counts as off after two readings in a row, so a brief blip doesn't raise a warning. This only affects the ReefBeat app – Reef Watch Pro always talks to your devices directly, so everything on it keeps working.
 
 ## Graphs
 
@@ -211,7 +211,7 @@ Reef Watch Pro keeps a log of everything that happens to your devices, so you ca
 
 - **What it records:** every device switched on or off or changing mode; devices going offline and coming back; pumps paused and running; Power sockets switched; probes disabled or enabled; alerts starting and clearing; every command the Pro sends and whether it worked; routine steps; and manual doses.
 - **Who did it:** entries caused by the Pro are tagged *Reef Watch*. A change the Pro did not make, for example something switched off in the ReefBeat app, says *(not from Reef Watch)*.
-- **On the screen:** open the **System** dial and press **Event log** for the latest 40 entries (scroll for more). Press **Controls** to go back.
+- **On the screen:** tap **SYSTEM** at the top right and press **Event log** for the latest 40 entries (scroll for more). Press **Controls** to go back.
 - **On the settings page:** **Open event log** shows the last 30 days, with filters by type and device and a **Download CSV** button for a spreadsheet.
 - **It can't fill up:** the log never uses more than 256 KB of the unit's storage. When it is full the oldest half is dropped, and nothing older than 30 days is shown. The same event repeated within 10 minutes is counted (for example *offline (x3)*) instead of logged again. Restarts and updates keep the log; a factory reset clears it.
 
@@ -253,7 +253,7 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 
 **Brightness on the Pro:** the 7-inch backlight is on or off only. Any brightness above 0 means on; a night brightness of 0 turns the screen off during the night hours, and a touch wakes it.
 
-**Resetting:** hold the System dial's full-size page for 10 seconds for *Reset password* (update password back to `reefota`, settings page password removed) or *Factory reset* (erases all settings, including Wi-Fi, and starts setup again; your routines are kept).
+**Resetting:** open **SYSTEM** and hold the dial on the left for 10 seconds for *Reset password* (update password back to `reefota`, settings page password removed) or *Factory reset* (erases all settings, including Wi-Fi, and starts setup again; your routines are kept).
 
 ## Troubleshooting and FAQ
 
@@ -262,10 +262,10 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 | A dial says *offline* | Check the device works in the ReefBeat app, then check its address on the settings page. If your router gave it a new address, update it there and reserve it in your router. |
 | A button stays grey | It isn't available right now; its second line says why (for example *return pump must be on first*, or a routine is running). |
 | A control says *Didn't work* | The device didn't accept the command. Check it is online and try again. The number shown is the device's reply, useful if you report it. |
-| Something is off and I don't know why | Look at the dial's title: *OFF BY REEF WATCH* (amber) means the Pro or a routine did it; *OFF UNEXPECTEDLY* (red) means something else did (the ReefBeat app or cloud, or the device). The event log says when. A running routine shows on the System dial. |
+| Something is off and I don't know why | Look at the dial's title: *OFF BY REEF WATCH* (amber) means the Pro or a routine did it; *OFF UNEXPECTEDLY* (red) means something else did (the ReefBeat app or cloud, or the device). The event log says when. A running routine shows on the System view. |
 | The screen went dark | An update is installing (it comes back by itself), or night brightness is 0 and it's night (touch to wake). |
 | *Update failed – back on the previous version* | The new firmware didn't start properly, so Reef Watch Pro went back to the old one. Nothing is lost; try the update again or report it. |
-| Forgotten the update password | Hold the System dial's full-size page for 10 seconds and choose *Reset password*. |
+| Forgotten the update password | Open **SYSTEM** and hold the dial on the left for 10 seconds and choose *Reset password*. |
 
 **Does it change my ReefBeat settings?** No. It only reads your devices and switches them off and on when you ask. Programs, schedules and ranges stay as you set them in ReefBeat.
 

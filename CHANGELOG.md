@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.32 — 13 Dec 2026
+- **Room for a second ReefDose:** screen 1 is now the water dials – temperature, pH, salinity, ORP, ReefDose and ReefDose 2 (when set up) – and screen 2 the equipment – power, lights, flow, pumps, ATO and ReefMat.
+- **SYSTEM button:** the System dial has left the grid. The device count at the top right is now a **SYSTEM · 11/11** button (amber if a device is offline) that opens the System view: routines, event log, firmware version, VPN and memory.
+
 ## Pro 1.0.31 — 13 Dec 2026
 - **Alarms screen:** while there is a red alarm an extra screen appears (red dot) holding only the dials with a red alarm, each with the reason in red as its title, and *ALARMS · N NEED YOU* along the bottom. The Pro goes straight to it and stays there instead of rotating; the screen buttons still reach the other screens, and after a minute without a touch it comes back. It disappears when the alarms clear. The top bar says *SEE ALARMS* when you are on another screen.
 - **Off by Reef Watch, or off unexpectedly:** a device or named socket switched off from the Pro or by a routine now reads *OFF BY REEF WATCH* (amber, as before); switched off by anything else – the ReefBeat app or cloud, or the device itself – it reads *OFF UNEXPECTEDLY* and is a red alarm. (The Lite can't tell who switched something off, so it keeps the amber *SWITCHED OFF*.)

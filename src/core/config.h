@@ -6,7 +6,7 @@
 
 // Each edition has its own version number
 #ifdef REEF_PRO
-  #define FW_VERSION      "1.0.31"    // Reef Watch Pro
+  #define FW_VERSION      "1.0.32"    // Reef Watch Pro
 #else
   #define FW_VERSION      "2.0.30"    // Reef Watch Lite
 #endif
