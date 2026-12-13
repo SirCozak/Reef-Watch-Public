@@ -6,7 +6,7 @@ Version 2.0.7 · 10 November 2026
 
 Reef Watch Lite is a 1.28-inch round touch display that shows your Red Sea ReefBeat aquarium at a glance, without opening the app. It reads your devices directly over your home Wi-Fi: no cloud account, subscription or internet connection is needed, and nothing leaves your network.
 
-This manual covers firmware version 2.0.29. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
+This manual covers firmware version 2.0.30. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
 
 It cycles through one page per subject (temperature, pH, salinity, ORP, top-off, dosing, filter roll, pumps, power, lights, flow and system health). It stops on a page only when something needs your attention.
 
@@ -149,7 +149,7 @@ Reef Watch only interrupts the rotation for problems you need to fix. Everything
 - Skimmer cup full
 - Return pump or skimmer stopped, or a pump missing
 - A dosing container empty
-- ATO reservoir empty, or an ATO fault
+- ATO stopped: reservoir empty, pump timeout (the pump ran longer than its limit), pump blocked or missing, or another ATO fault
 - ReefMat fleece roll finished (as reported by the ReefMat), or the ReefMat jammed (near the end of a roll: *the roll may have run out*)
 
 ### Shown, but the display keeps rotating

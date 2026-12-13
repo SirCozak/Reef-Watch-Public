@@ -606,12 +606,15 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
     case PG_ATO: {
       const AtoState& a = s.ato;
       deviceRow(out, n, "dev:ato", "ReefATO+", a, a.mode, g_settings.ipAto);
+      { bool st = a.online && a.mode.length() && a.mode != "auto" && a.mode != "off";   // stopped (pump timeout, empty...)
+        if (st && n > 0 && out[n - 1].key == "dev:ato" && out[n - 1].enabled) {
+          String why = a.mode; why.replace("_", " "); out[n - 1].state = "Stopped" + String(DOT) + why; out[n - 1].caution = true; } }
       if (a.configured && n < CTL_MAX) {
         CtlRow& r = out[n++];
         bool stopped = a.online && a.mode.length() && a.mode != "auto" && a.mode != "off";
         r.key = "atoresume"; r.name = "Resume ATO"; r.btn = "Resume";
         r.enabled = stopped; r.tone = stopped ? Tone::On : Tone::Disabled;
-        r.state = stopped ? "Stopped" + String(DOT) + a.mode + String(DOT) + "fix the cause, then hold" : String("ATO is running normally");
+        r.state = stopped ? String("Fix the cause, then hold") : String("ATO is running normally");   // why: on the row above
         r.caution = stopped;
         Target t; t.key = r.key; t.kind = K_ATO_RESUME; addTgt(t);
         applyResult(r);

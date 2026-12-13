@@ -168,14 +168,23 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
   if (a.configured) {
     s_pg = PG_ATO;
     if (stale(a)) add(out, Level::Warn, "ReefATO offline");
-    String m = a.mode;
-    if (m == "empty")              add(out, Level::Alarm, "ATO reservoir empty");
-    else if (m == "stalled" || m == "timeout" || m == "missing_pump" || m == "port_malfunction")
-                                   add(out, Level::Alarm, "ATO fault: " + m);
-    else if (m == "leak")          add(out, Level::Alarm, "ATO leak");
-    else if (m == "off")           add(out, Level::Warn, "ATO switched off");
+    // The ReefATO+ "mode" is "auto" when filling normally, "off", or the reason it stopped. Every stop
+    // needs you (fix the cause, then Resume ATO on the Pro or in ReefBeat), so it's an alarm and holds the
+    // screen. Seen so far: empty, pump_timeout (the pump ran longer than its limit), stalled / blockage,
+    // missing_pump, port_malfunction, leak. A mode not known yet is a warning that names it.
+    String m = a.mode, ml = a.mode; ml.toLowerCase();
+    auto has = [&](const char* w) { return ml.indexOf(w) >= 0; };
+    if (!a.online || ml.isEmpty() || ml == "auto") {}
+    else if (ml == "off")          add(out, Level::Warn, "ATO switched off");
+    else if (has("empty"))         add(out, Level::Alarm, "ATO reservoir empty");
+    else if (has("leak"))          add(out, Level::Alarm, "ATO leak");
+    else if (has("timeout"))       add(out, Level::Alarm, "ATO pump timeout");
+    else if (has("stall") || has("block")) add(out, Level::Alarm, "ATO pump blocked");
+    else if (has("missing"))       add(out, Level::Alarm, "ATO pump missing");
+    else if (has("malfunction") || has("error") || has("fault")) { String t = m; t.replace("_", " "); add(out, Level::Alarm, "ATO fault: " + t); }
+    else                           { String t = m; t.replace("_", " "); add(out, Level::Warn, "ATO mode: " + t); }
     if (a.leakStatus.length() && a.leakStatus != "dry") add(out, Level::Alarm, "ATO LEAK: " + a.leakStatus);
-    if (!isnan(a.daysLeft) && a.daysLeft < cfg.atoWarnDays && m != "empty")
+    if (!isnan(a.daysLeft) && a.daysLeft < cfg.atoWarnDays && !has("empty"))
       add(out, Level::Warn, "ATO " + String(a.daysLeft, 0) + " days left");
   }
 
