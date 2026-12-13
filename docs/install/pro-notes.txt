@@ -1,3 +1,7 @@
+== 1.0.35 ==
+- Sun and clouds on the lights dial: a sun above the title by day; while the program's clouds are actually running it changes to the light, moderate or heavy cloud icon, and the title reads LIGHTS · CLOUDS. The bottom line gives today's cloud times from the lights' own schedule (CLOUDS 14:30–17:30, then CLOUDS UNTIL 17:30 while they run), or NO CLOUDS.
+- Staggered sunrise and sunset: with ReefBeat's staggered sunrise on, the dial reads Sunrise (amber, rising-sun icon) from the first light coming on for twice the stagger, and Sunset (orange) for twice the stagger up to the last light going off, with STAGGERED · 15 MIN below. A light still waiting shows on at 10:15; one already out shows off, and one still on its off time.
+
 == 1.0.34 ==
 - Firmware updates from the screen: once a day the Pro checks GitHub for a newer version. When there is one, the SYSTEM button shows UPDATE FIRMWARE in green; tap SYSTEM and hold Update firmware for 5 seconds to install it. The settings page shows what's new – every version since yours – with Install (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.
 - Put back on after a network drop: some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops (seen with a ReefDose and a ReefLED after router restarts). Within 10 minutes of a device coming back, Reef Watch Pro now puts it back the way it was – at most twice an hour per device – and shows an amber PUT BACK ON note for 10 minutes. Switched off from the Pro, by a routine, or in the app with no network drop: left as it is. Can be turned off on the settings page.
@@ -40,10 +44,3 @@
 
 == 1.0.24 ==
 - Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
-
-== 1.0.23 ==
-- Ready for other people's tanks: no device addresses are built in any more – a new unit finds your devices with Scan network for devices. (Units already set up keep their addresses.)
-- Passwords card: the settings page warns while the update password is still the default (`reefota`), and you can now set an optional settings page password (user name reefwatch). Reset password on the System page removes it.
-- About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
-- The settings page's raw device data no longer shows a device's ReefBeat cloud key.
-- Fix: screenshots from `/api/screenshot` were cut short.

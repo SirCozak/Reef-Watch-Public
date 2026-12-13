@@ -520,7 +520,36 @@ static void pollLed(int idx) {
   const String ip = idx == 0 ? ips.led1 : ips.led2;
   JsonDocument doc; String err;
   bool ok = !ip.isEmpty() && getJson(ip, "/dashboard", doc, err);
-  struct Ctx { JsonDocument* doc; bool ok; String err; bool cfg; int idx; } ctx{&doc, ok, err, !ip.isEmpty(), idx};
+  // Today's schedule: sunrise/sunset times, the cloud period and the staggered-sunrise offset. Read when the day
+  // (active_preset) changes and every 30 minutes. Verified on RSLED170 G2: /auto/<day> -> color.{rise,set} and
+  // /clouds/<day> -> {from,to,intensity Low|Medium|High} or {} (minutes since the start of the week, day 1 at 0);
+  // /offset -> {"offset":15} or {} (not on every firmware: 404 = no stagger).
+  struct Sched { bool got = false; int day = -1, rise = -1, set = -1, cf = -1, ct = -1, off = 0; int8_t ck = -1; } sc;
+  if (ok) {
+    int day = doc["current_program"]["active_preset"] | -1;
+    static int lastDay[2] = {-1, -1}; static uint32_t lastMs[2] = {0, 0};
+    if (day >= 1 && day <= 7 && (day != lastDay[idx] || !lastMs[idx] || millis() - lastMs[idx] > 30UL * 60000UL)) {
+      lastDay[idx] = day; lastMs[idx] = millis() | 1;
+      const int base = (day - 1) * 1440;
+      auto dayMin = [&](int m) { if (m < 0) return -1; int r = m - base; return (r >= 0 && r < 2880) ? r : m % 1440; };
+      JsonDocument a; String e2;
+      sc.day = day; sc.got = true;
+      if (getJson(ip, ("/auto/" + String(day)).c_str(), a, e2)) {
+        sc.rise = dayMin(a["color"]["rise"] | -1); sc.set = dayMin(a["color"]["set"] | -1);
+      }
+      a.clear();
+      if (getJson(ip, ("/clouds/" + String(day)).c_str(), a, e2)) {
+        if (a["from"].is<int>() && a["to"].is<int>()) {
+          sc.cf = dayMin(a["from"].as<int>()); sc.ct = dayMin(a["to"].as<int>());
+          String in = str(a["intensity"]); in.toLowerCase();
+          sc.ck = in == "low" ? 1 : in == "medium" ? 2 : in == "high" ? 3 : 2;
+        } else sc.ck = 0;
+      }
+      a.clear();
+      if (getJson(ip, "/offset", a, e2)) sc.off = a["offset"] | 0;
+    }
+  }
+  struct Ctx { JsonDocument* doc; bool ok; String err; bool cfg; int idx; Sched* sc; } ctx{&doc, ok, err, !ip.isEmpty(), idx, &sc};
   reefStateUpdate([](ReefState& s, void* p) {
     Ctx& x = *(Ctx*)p; LedState& l = s.led[x.idx];
     l.configured = x.cfg;
@@ -541,6 +570,11 @@ static void pollLed(int idx) {
     l.moonName = moonOn ? str(d["moon_phase"]["name"]) : String();
     float mi = num(d["moon_phase"]["intensity"]); l.moonPct = (moonOn && !isnan(mi)) ? (int)mi : -1;
     l.acclimation = d["acclimation"]["enabled"] | false;
+    if (x.sc->got) {
+      const Sched& c = *x.sc;
+      l.day = c.day; l.riseMin = c.rise; l.setMin = c.set; l.cloudFrom = c.cf; l.cloudTo = c.ct;
+      l.cloudKind = c.ck; l.offsetMin = c.off; l.schedMs = millis();
+    }
   }, &ctx);
 }
 

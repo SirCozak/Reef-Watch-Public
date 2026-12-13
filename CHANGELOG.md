@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.35 — 13 Dec 2026
+- **Sun and clouds on the lights dial:** a sun above the title by day; while the program's clouds are actually running it changes to the light, moderate or heavy cloud icon, and the title reads *LIGHTS · CLOUDS*. The bottom line gives today's cloud times from the lights' own schedule (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30* while they run), or *NO CLOUDS*.
+- **Staggered sunrise and sunset:** with ReefBeat's staggered sunrise on, the dial reads *Sunrise* (amber, rising-sun icon) from the first light coming on for twice the stagger, and *Sunset* (orange) for twice the stagger up to the last light going off, with *STAGGERED · 15 MIN* below. A light still waiting shows *on at 10:15*; one already out shows *off*, and one still on its *off* time.
+
 ## Pro 1.0.34 — 13 Dec 2026
 - **Firmware updates from the screen:** once a day the Pro checks GitHub for a newer version. When there is one, the SYSTEM button shows *UPDATE FIRMWARE* in green; tap SYSTEM and hold *Update firmware* for 5 seconds to install it. The settings page shows what's new – every version since yours – with Install (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.
 - **Put back on after a network drop:** some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops (seen with a ReefDose and a ReefLED after router restarts). Within 10 minutes of a device coming back, Reef Watch Pro now puts it back the way it was – at most twice an hour per device – and shows an amber *PUT BACK ON* note for 10 minutes. Switched off from the Pro, by a routine, or in the app with no network drop: left as it is. Can be turned off on the settings page.
@@ -201,6 +205,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.32 — 13 Dec 2026
+- **Sun and clouds on the lights page:** an icon now sits at the top of the page by day, where the moon sits at night – a sun, or the light, moderate or heavy cloud icon only while the program's clouds are actually running (title *LIGHTS · CLOUDS*). The bottom line gives today's cloud times from the lights' own schedule (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30*), or *NO CLOUDS*. The page keeps the same layout day and night, so the program name line is gone by day.
+- **Staggered sunrise and sunset:** with ReefBeat's staggered sunrise on, the page reads *Sunrise* (amber, rising-sun icon) from the first light coming on for twice the stagger, and *Sunset* (orange) for twice the stagger up to the last light going off, with *STAGGERED · 15 MIN* below. A light still waiting shows *on at 10:15*; one already out shows *off*.
 
 ## 2.0.31 — 13 Dec 2026
 - **Firmware updates:** once a day Reef Watch checks GitHub for a newer version. When there is one, the System page shows it in green under the title (*V2.0.31 · UPDATE 2.0.32*), and the settings page shows what's new – every version since yours – with an Install button (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.

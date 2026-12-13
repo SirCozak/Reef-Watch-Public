@@ -1,3 +1,7 @@
+== 2.0.32 ==
+- Sun and clouds on the lights page: an icon now sits at the top of the page by day, where the moon sits at night – a sun, or the light, moderate or heavy cloud icon only while the program's clouds are actually running (title LIGHTS · CLOUDS). The bottom line gives today's cloud times from the lights' own schedule (CLOUDS 14:30–17:30, then CLOUDS UNTIL 17:30), or NO CLOUDS. The page keeps the same layout day and night, so the program name line is gone by day.
+- Staggered sunrise and sunset: with ReefBeat's staggered sunrise on, the page reads Sunrise (amber, rising-sun icon) from the first light coming on for twice the stagger, and Sunset (orange) for twice the stagger up to the last light going off, with STAGGERED · 15 MIN below. A light still waiting shows on at 10:15; one already out shows off.
+
 == 2.0.31 ==
 - Firmware updates: once a day Reef Watch checks GitHub for a newer version. When there is one, the System page shows it in green under the title (V2.0.31 · UPDATE 2.0.32), and the settings page shows what's new – every version since yours – with an Install button (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.
 
@@ -38,6 +42,3 @@
 == 2.0.21 ==
 - Dim from sunset to sunrise: night dimming can follow the time of year instead of fixed hours, with an optional offset in minutes. Enter your latitude and longitude on the settings page (no built-in location); it shows today's times.
 - Screen off at night: set Screen off at / Screen on at. In between the screen is off; a touch turns it on for 15 minutes (that touch presses nothing). A problem that stops the page rotation turns it on and keeps it on until cleared.
-
-== 2.0.20 ==
-- Dosing page ring: the bottle levels now grow from the sides of the ring (3 and 9 o'clock) – the top bars upwards, the bottom bars downwards – instead of rising from the bottom.

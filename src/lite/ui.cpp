@@ -8,6 +8,7 @@
 // Fonts: Barlow Condensed (numbers/body) + Inter (small caps labels), converted
 // with lv_font_conv into src/fonts/.
 // ---------------------------------------------------------------------------
+#include <climits>
 #include "psram.h"
 #include "ui.h"
 #include "settings.h"
@@ -210,6 +211,70 @@ static void drawMoon(float f, bool waning) {
   lv_obj_invalidate(moonA);
 }
 static lv_obj_t *cloudIcon, *cloudLbl;          // daytime: weather icon + program cloud level in the gap
+// Day icon at the top of the lights page (where the moon sits at night): sun, the program's clouds while they
+// are running, or the staggered sunrise / sunset. Drawn into a canvas from discs and capsules, 4x4 anti-aliased.
+static lv_obj_t *dayA, *dayGlow;
+static const int DAY_W = 52, DAY_H = 40;
+static lv_color_t* dayBuf = nullptr;
+static constexpr size_t DAY_BUF_N = LV_CANVAS_BUF_SIZE_TRUE_COLOR_ALPHA(DAY_W, DAY_H) / sizeof(lv_color_t) + 1;
+static const uint32_t C_RISE_HEX = 0xF6B24A, C_SET_HEX = 0xF2804A;
+struct DayShp { uint8_t t; float a, b, c, d, r; uint32_t col; };   // t: 0 disc, 1 capsule a,b-c,d, 2 upper half disc
+static DayShp dayShp[40]; static int dayN = 0;
+static void dsDisc(float x, float y, float r, uint32_t c) { if (dayN < 40) dayShp[dayN++] = {0, x, y, 0, 0, r, c}; }
+static void dsSeg(float x1, float y1, float x2, float y2, float r, uint32_t c) { if (dayN < 40) dayShp[dayN++] = {1, x1, y1, x2, y2, r, c}; }
+static void dsHalf(float x, float y, float r, uint32_t c) { if (dayN < 40) dayShp[dayN++] = {2, x, y, 0, 0, r, c}; }
+static void dsSun(float x, float y, float r, uint32_t c) {
+  for (int i = 0; i < 8; i++) { float a = i * 45 * DEG_TO_RAD, sx = sinf(a), cy = cosf(a);
+    dsSeg(x + (r + 3.5f) * sx, y - (r + 3.5f) * cy, x + (r + 7) * sx, y - (r + 7) * cy, 1.1f, c); }
+  dsDisc(x, y, r, c);
+}
+static void dsCloud(float x, float y, float sc, uint32_t c) {
+  dsDisc(x - 6 * sc, y + 1 * sc, 6 * sc, c); dsDisc(x + 1 * sc, y - 3 * sc, 8 * sc, c); dsDisc(x + 8 * sc, y + 1.5f * sc, 5.5f * sc, c);
+  dsSeg(x - 9 * sc, y + 4 * sc, x + 10.5f * sc, y + 4 * sc, 3 * sc, c);
+}
+static void dsHorizon(float x, float y, bool up, uint32_t c) {
+  for (int a = -60; a <= 60; a += 30) { float r = a * DEG_TO_RAD, sx = sinf(r), cy = cosf(r);
+    dsSeg(x + 11.5f * sx, y + 4 - 11.5f * cy, x + 15 * sx, y + 4 - 15 * cy, 1.1f, c); }
+  dsHalf(x, y + 4, 8, c);
+  dsSeg(x - 16, y + 5, x + 16, y + 5, 1.1f, c);
+  float ay = y + 12;
+  if (up) { dsSeg(x - 4, ay + 3, x, ay - 1, 1.0f, c); dsSeg(x, ay - 1, x + 4, ay + 3, 1.0f, c); }
+  else    { dsSeg(x - 4, ay - 1, x, ay + 3, 1.0f, c); dsSeg(x, ay + 3, x + 4, ay - 1, 1.0f, c); }
+}
+static bool dsCover(const DayShp& h, float x, float y) {
+  if (h.t == 0) return (x - h.a) * (x - h.a) + (y - h.b) * (y - h.b) <= h.r * h.r;
+  if (h.t == 2) return y <= h.b && (x - h.a) * (x - h.a) + (y - h.b) * (y - h.b) <= h.r * h.r;
+  float dx = h.c - h.a, dy = h.d - h.b, L2 = dx * dx + dy * dy;
+  float t = L2 > 0 ? constrain(((x - h.a) * dx + (y - h.b) * dy) / L2, 0.f, 1.f) : 0;
+  float ex = h.a + t * dx - x, ey = h.b + t * dy - y;
+  return ex * ex + ey * ey <= h.r * h.r;
+}
+// kind: 0 sun, 1 light clouds, 2 medium, 3 heavy, 4 staggered sunrise, 5 staggered sunset
+static void drawDayIcon(int kind) {
+  const float x = DAY_W / 2.f, y = DAY_H / 2.f; const uint32_t SUN = 0xF6C453;
+  dayN = 0;
+  switch (kind) {
+    case 0: dsSun(x, y, 8, SUN); break;
+    case 1: dsSun(x - 5, y - 5, 7, SUN); dsCloud(x + 3, y + 4, .9f, 0xE6E9EE); break;
+    case 2: dsSun(x - 8, y - 7, 6, SUN); dsCloud(x - 3, y + 2, .85f, 0xC7CDD6); dsCloud(x + 7, y + 6, .75f, 0xE6E9EE); break;
+    case 3: dsCloud(x - 4, y, 1.f, 0x8E97A4); dsCloud(x + 6, y + 6, .85f, 0xB4BCC7); break;
+    case 4: dsHorizon(x, y - 4, true, C_RISE_HEX); break;
+    default: dsHorizon(x, y - 4, false, C_SET_HEX); break;
+  }
+  for (int py = 0; py < DAY_H; py++) for (int px = 0; px < DAY_W; px++) {
+    uint32_t r = 0, g = 0, b = 0, n = 0;
+    for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) {
+      float fx = px + (sx + .5f) / 4, fy = py + (sy + .5f) / 4;
+      for (int k = dayN - 1; k >= 0; k--) if (dsCover(dayShp[k], fx, fy)) {
+        uint32_t c = dayShp[k].col; r += c >> 16; g += (c >> 8) & 0xFF; b += c & 0xFF; n++; break;
+      }
+    }
+    lv_color_t c = n ? lv_color_make(r / n, g / n, b / n) : lv_color_black();
+    lv_canvas_set_px_color(dayA, px, py, c);
+    lv_canvas_set_px_opa(dayA, px, py, (lv_opa_t)(255 * n / 16));
+  }
+  lv_obj_invalidate(dayA);
+}
 static const lv_color_t C_MOONP = HEX(0xA98BFF); // moonlight accent (purple)
 
 // Ring colour from LED colour temperature: warm white 10k -> ice blue -> sky -> royal blue 20k -> blue-violet 23k
@@ -887,6 +952,19 @@ void uiInit() {
   lv_obj_set_size(cloudIcon, 24, 18); lv_obj_clear_flag(cloudIcon, LV_OBJ_FLAG_SCROLLABLE);
   cloudLbl = mkLbl(tiles[P_LED], &font_inter10, C_LBL, 213, "");
   show(cloudIcon, false); show(cloudLbl, false);
+#ifdef REEF_PRO
+  const int dayY = 35;                          // Pro dial: icon above the title, program name kept
+  dayGlow = nullptr;
+#else
+  const int dayY = 58;                          // Lite: icon where the moon sits, same layout day and night
+  dayGlow = mkCircle(tiles[P_LED], 44, HEX(0x33301F), 0, 58);
+  lv_obj_set_style_bg_opa(dayGlow, LV_OPA_60, 0); show(dayGlow, false);
+#endif
+  dayA = lv_canvas_create(tiles[P_LED]);
+  if (!dayBuf) dayBuf = (lv_color_t*)psAlloc(DAY_BUF_N * sizeof(lv_color_t));
+  lv_canvas_set_buffer(dayA, dayBuf, DAY_W, DAY_H, LV_IMG_CF_TRUE_COLOR_ALPHA);
+  lv_obj_align(dayA, LV_ALIGN_CENTER, 0, dayY - 120);
+  drawDayIcon(0); show(dayA, false);
 
   // 12 Flow: arc = progress through the current wave program
   mkGauge(gWave, P_WAVE, C_WAVE, "FLOW", false, false, 12, &font_bc36, 108);
@@ -1460,21 +1538,76 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     bool night = (anyOnline && allDark && (anyMoon || anyPhase)) || uiPreviewMoonlight;
     if (night && !L->moonlight() && !L->moonName.length()) for (int i = 0; i < 2; i++) if (s.led[i].online && s.led[i].moonName.length()) { L = &s.led[i]; break; }
     if (night && !L->moonlight()) for (int i = 0; i < 2; i++) if (s.led[i].online && s.led[i].moonlight()) { L = &s.led[i]; break; }
-    static int wasNight = -1;
-    if ((int)night != wasNight) {                 // switch the page between day and moonlight looks
-      wasNight = night;
+    // Staggered sunrise / sunset (ReefBeat's "staggered sunrise": each light's day starts and ends /offset minutes
+    // later). The page reads Sunrise from the first light coming on for twice the stagger, and Sunset for twice the
+    // stagger up to the last light going off. Needs two lights running their schedule with different offsets.
+    int nowM = haveTime ? tmv.tm_hour * 60 + tmv.tm_min : -1;
+    int phase = 0, stagger = 0;                   // 0 none, 2 sunrise, 3 sunset
+    if (!night && nowM >= 0) {
+      int n = 0, minO = INT_MAX, maxO = INT_MIN, R = INT_MAX, S = INT_MIN;
+      for (int i = 0; i < 2; i++) {
+        const LedState& l = s.led[i];
+        if (!l.online || l.mode != "auto" || l.riseMin < 0 || l.setMin <= l.riseMin) continue;
+        n++; minO = min(minO, l.offsetMin); maxO = max(maxO, l.offsetMin);
+        R = min(R, l.riseMin + l.offsetMin); S = max(S, l.setMin + l.offsetMin);
+      }
+      stagger = n >= 2 ? maxO - minO : 0;
+      if (stagger > 0) {
+        if (nowM >= R && nowM < R + 2 * stagger) phase = 2;
+        else if (nowM >= S - 2 * stagger && nowM < S) phase = 3;
+      }
+    }
+    auto hhmm = [](int m) -> String { char b[8]; m = ((m % 1440) + 1440) % 1440; snprintf(b, sizeof b, "%02d:%02d", m / 60, m % 60); return String(b); };
+    // daytime icon: staggered sunrise/sunset, the program's clouds while they are running, otherwise the sun
+    bool cloudsNow = false; int cloudKind = -1;     // cloudKind: today's level (-1 unknown)
+    if (!night && L->online) {
+      if (L->cloudKind >= 0) {
+        cloudKind = L->cloudKind;
+        int f = L->cloudFrom + L->offsetMin, t = L->cloudTo + L->offsetMin;
+        cloudsNow = cloudKind > 0 && nowM >= 0 && L->cloudFrom >= 0 && nowM >= f && nowM < t;
+      } else {                                    // lights without /clouds: level from the program name, all day
+        String pg = L->program; pg.toLowerCase();
+        cloudKind = pg.indexOf("heavy") >= 0 ? 3 : pg.indexOf("moderate") >= 0 || pg.indexOf("medium") >= 0 ? 2
+                  : pg.indexOf("light cloud") >= 0 ? 1 : pg.indexOf("no cloud") >= 0 ? 0 : -1;
+      }
+    }
+    bool lit = false; for (int i = 0; i < 2; i++) { const LedState& l = s.led[i];
+      if (l.online && ((!isnan(l.white) && l.white > 0) || (!isnan(l.blue) && l.blue > 0) || l.intensity > 0)) lit = true; }
+    int icon = night ? -1 : phase == 2 ? 4 : phase == 3 ? 5
+             : !L->online || (L->mode != "auto" && !lit) ? -1
+             : cloudsNow ? cloudKind : (L->cloudKind < 0 && cloudKind > 0 ? cloudKind : 0);
+    static int lastIcon = -2;
+    if (icon != lastIcon) {
+      if (icon >= 0) {
+        drawDayIcon(icon);
+        if (dayGlow) lv_obj_set_style_bg_color(dayGlow, HEX(icon == 4 ? 0x3A2C1C : icon == 5 ? 0x3A2420 : icon == 0 ? 0x33301F : 0x2B3138), 0);
+      }
+      show(dayA, icon >= 0); if (dayGlow) show(dayGlow, icon >= 0);
+      lastIcon = icon;
+    }
+    int look = night ? 1 : phase;                 // 0 day, 1 night, 2 sunrise, 3 sunset
+#ifdef REEF_PRO
+    const bool compact = night;                   // Pro: program name by day, moon layout at night
+#else
+    const bool compact = true;                    // Lite: icon on top day and night, so always the moon layout
+#endif
+    static int wasLook = -1;
+    if (look != wasLook) {                        // switch the page between day, sunrise/sunset and moonlight looks
+      wasLook = look;
       lv_obj_t* t = tiles[P_LED];
-      lv_obj_set_style_bg_color(t, night ? HEX(0x161B2E) : C_BG_TOP, 0);
-      lv_obj_set_style_bg_grad_color(t, night ? HEX(0x0B0D16) : C_BG_BOT, 0);
+      static const uint32_t BG[4][2] = {{0, 0}, {0x161B2E, 0x0B0D16}, {0x2B2018, 0x0F0D0C}, {0x2E1C1E, 0x100C0E}};
+      lv_obj_set_style_bg_color(t, look ? HEX(BG[look][0]) : C_BG_TOP, 0);
+      lv_obj_set_style_bg_grad_color(t, look ? HEX(BG[look][1]) : C_BG_BOT, 0);
       for (lv_obj_t* o : stars) show(o, night);
       for (lv_obj_t* o : {moonGlow, moonA}) show(o, night);
-      show(gLed.line2, !night);                   // program name only by day
-      lv_obj_set_style_text_font(gLed.value, night ? &font_bc36 : &font_bc44, 0);
-      setCol(gLed.value, night ? HEX(0xEDE8D8) : C_TEXT);
+      show(cloudIcon, false); show(cloudLbl, false);
+      show(gLed.line2, !compact);                 // program name only on the Pro by day
+      lv_obj_set_style_text_font(gLed.value, compact ? &font_bc36 : &font_bc44, 0);
+      setCol(gLed.value, look ? HEX(0xEDE8D8) : C_TEXT);
       setCol(gLed.line1, night ? C_SUB : C_TEXT); setCol(ledL2, night ? C_SUB : C_TEXT);
-      lv_obj_set_width(pageTitle[P_LED], night ? 170 : 120);   // wider row lower down: no scrolling title at night
-      lv_obj_align(pageTitle[P_LED], LV_ALIGN_CENTER, 0, (night ? 88 : 56) - 120);
-      lv_obj_align(gLed.value, LV_ALIGN_CENTER, 0, (night ? 118 : 116) - 120);
+      lv_obj_set_width(pageTitle[P_LED], compact ? 170 : 120);   // wider row lower down: no scrolling title
+      lv_obj_align(pageTitle[P_LED], LV_ALIGN_CENTER, 0, (compact ? 88 : 56) - 120);
+      lv_obj_align(gLed.value, LV_ALIGN_CENTER, 0, (compact ? 118 : 116) - 120);
       setCol(gLed.gap, night ? C_MOONP : C_LBL);
     }
     auto row = [&](int i) -> String {
@@ -1483,7 +1616,12 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       if (!l.online) return "LED " + String(i + 1) + DOT + "offline";
       String r = "LED " + String(i + 1);
       if (night) { r += String(DOT) + "moon " + fmt(l.moon, 0) + "%"; return r; }
-      if (l.intensity >= 0) r += String(DOT) + String(l.intensity) + "%";
+      bool dark = !((!isnan(l.white) && l.white > 0) || (!isnan(l.blue) && l.blue > 0));
+      if (phase == 2 && dark && l.riseMin >= 0 && nowM < l.riseMin + l.offsetMin)
+        return r + DOT + "on at " + hhmm(l.riseMin + l.offsetMin);
+      if (phase == 3 && dark) r += String(DOT) + "off";
+      else if (l.intensity >= 0) r += String(DOT) + String(l.intensity) + "%";
+      if (phase == 3 && !dark && l.setMin >= 0) return r + DOT + "off " + hhmm(l.setMin + l.offsetMin);
       if (!isnan(l.tempC))  r += String(DOT) + fmt(l.tempC, 0) + "\xC2\xB0";
       return r;
     };
@@ -1492,7 +1630,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       bool moonOn = false; for (int i = 0; i < 2; i++) if (s.led[i].online && s.led[i].moonlight()) moonOn = true;
       pageTitleText[P_LED] = "LIGHTS" + String(DOT) + (moonOn ? "MOONLIGHT" : "NIGHT");
       pageTitleColor[P_LED] = C_MOONP;
-      show(cloudIcon, false); show(cloudLbl, false); show(gLed.gap, true);
+      show(gLed.gap, true);
       gaugeValue(gLed, (int)(constrain(L->moon * 10.f, 0.f, 100.f) * 10), C_MOONP);   // moonlight tops out at 10%: 10% = full arc
       bool newMoon = !(L->moon > 0) && L->moonPct >= 0 && L->moonPct <= 2;   // moon channel off: nothing to light
       setTxt(gLed.value, moonOn ? "Moonlight" : newMoon ? "New moon" : "Night");   // moonlight hours over: just night
@@ -1505,36 +1643,37 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       if (key != lastMoon) { drawMoon(pct / 100.f, waning); lastMoon = key; }
       setTxt(gLed.gap, L->moonName.length() ? upper(L->moonName) + (L->moonPct >= 0 ? " " + String(L->moonPct) + "%" : String("")) : String(""));
     } else {
-      pageTitleText[P_LED] = "LIGHTS" + (L->online && L->mode.length() ? String(DOT) + upper(L->mode) : String(""));
       int k1 = s.led[0].online ? s.led[0].kelvin : -1, k2 = s.led[1].online ? s.led[1].kelvin : -1;
       int kRing = k1 > 0 ? k1 : k2;                        // ring + title follow LED 1's live colour temperature
       lv_color_t kc = kRing > 0 ? kelvinColor(kRing) : C_LED;
-      pageTitleColor[P_LED] = kc;
-      gaugeValue(gLed, L->online && L->intensity >= 0 ? L->intensity * 10 : 0, kc);
-      auto kfmt = [](int k) -> String { char b[16]; snprintf(b, sizeof b, k >= 1000 ? "%d,%03d K" : "%d K", k >= 1000 ? k / 1000 : k, k % 1000); return String(b); };
-      setTxt(gLed.value, k1 > 0 ? kfmt(k1) : k2 > 0 ? kfmt(k2) : String("--"));
-      setTxt(gLed.line2, L->online ? (L->program.length() ? L->program : L->mode) : (s.led[0].configured ? String("LEDs offline") : String("set LED IPs")));
-      // gap: acclimation notice wins; otherwise the cloud level of the running program
       bool accl = s.led[0].acclimation || s.led[1].acclimation;
-      String pg = L->program; pg.toLowerCase();
-      int kind = !L->online ? -1 : pg.indexOf("heavy") >= 0 ? 3 : pg.indexOf("medium") >= 0 ? 2
-               : pg.indexOf("light cloud") >= 0 ? 1 : pg.indexOf("no cloud") >= 0 ? 0 : -1;
-      static int lastKind = -2;
-      if (accl || kind < 0) {
-        setTxt(gLed.gap, accl ? String("ACCLIMATION ON") : String(""));
-        show(gLed.gap, true); show(cloudIcon, false); show(cloudLbl, false);
+      setTxt(gLed.line2, L->online ? (L->program.length() ? L->program : L->mode) : (s.led[0].configured ? String("LEDs offline") : String("set LED IPs")));
+      show(gLed.gap, true);
+      if (phase) {
+        lv_color_t pc = HEX(phase == 2 ? C_RISE_HEX : C_SET_HEX);
+        pageTitleText[P_LED] = "LIGHTS" + String(DOT) + (phase == 2 ? "SUNRISE" : "SUNSET");
+        pageTitleColor[P_LED] = pc;
+        int top = 0; for (int i = 0; i < 2; i++) if (s.led[i].online) top = max(top, s.led[i].intensity);
+        gaugeValue(gLed, top * 10, pc);
+        setTxt(gLed.value, phase == 2 ? "Sunrise" : "Sunset");
+        setTxt(gLed.gap, accl ? String("ACCLIMATION ON") : String("STAGGERED" + String(DOT) + String(stagger) + " MIN"));
+        setCol(gLed.gap, accl ? C_LBL : pc);
       } else {
+        pageTitleText[P_LED] = "LIGHTS" + (L->online && L->mode.length() ? String(DOT) + (cloudsNow ? String("CLOUDS") : upper(L->mode)) : String(""));
+        pageTitleColor[P_LED] = kc;
+        gaugeValue(gLed, L->online && L->intensity >= 0 ? L->intensity * 10 : 0, kc);
+        auto kfmt = [](int k) -> String { char b[16]; snprintf(b, sizeof b, k >= 1000 ? "%d,%03d K" : "%d K", k >= 1000 ? k / 1000 : k, k % 1000); return String(b); };
+        setTxt(gLed.value, k1 > 0 ? kfmt(k1) : k2 > 0 ? kfmt(k2) : String("--"));
+        // gap: acclimation notice wins; otherwise today's clouds (times from the light's schedule when it has them)
         static const char* KN[4] = {"NO CLOUDS", "LIGHT CLOUDS", "MEDIUM CLOUDS", "HEAVY CLOUDS"};
-        if (kind != lastKind) {
-          drawCloudIcon(cloudIcon, kind);
-          lv_label_set_text(cloudLbl, KN[kind]);
-          lv_point_t sz; lv_txt_get_size(&sz, KN[kind], &font_inter10, 1, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-          int total = 24 + 4 + sz.x, x0 = -total / 2;     // icon + gap + text, centred
-          lv_obj_align(cloudIcon, LV_ALIGN_CENTER, x0 + 12, 211 - 120);
-          lv_obj_align(cloudLbl, LV_ALIGN_CENTER, x0 + 28 + sz.x / 2, 213 - 120);
-          lastKind = kind;
-        }
-        show(gLed.gap, false); show(cloudIcon, true); show(cloudLbl, true);
+        String gap; lv_color_t gc = C_LBL;
+        if (accl) gap = "ACCLIMATION ON";
+        else if (!L->online || L->mode != "auto" || cloudKind < 0) gap = "";
+        else if (cloudKind == 0) gap = KN[0];
+        else if (L->cloudKind < 0 || L->cloudFrom < 0) gap = KN[cloudKind];
+        else if (cloudsNow) { gap = "CLOUDS UNTIL " + hhmm(L->cloudTo + L->offsetMin); gc = C_SUB; }
+        else gap = "CLOUDS " + hhmm(L->cloudFrom + L->offsetMin) + "\xE2\x80\x93" + hhmm(L->cloudTo + L->offsetMin);
+        setTxt(gLed.gap, gap); setCol(gLed.gap, gc);
       }
     }
   }

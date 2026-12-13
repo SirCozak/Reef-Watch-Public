@@ -162,6 +162,14 @@ struct LedState : DeviceMeta {
   float  white = NAN, blue = NAN, moon = NAN;   // channel levels % (manual.white/blue/moon)
   bool   moonlight() const { return !isnan(moon) && moon > 0 && (isnan(white) || white <= 0) && (isnan(blue) || blue <= 0); }
   bool   acclimation = false;
+  // today's program from the light's own schedule (/auto/<day>, /clouds/<day>, /offset); minutes since local
+  // midnight, before the staggered-sunrise offset (add offsetMin). -1 = unknown (firmware without these endpoints)
+  int    day = -1;                   // dashboard current_program.active_preset: the weekday of the /auto/<day> in use
+  int    riseMin = -1, setMin = -1;  // white/blue on .. off
+  int    cloudFrom = -1, cloudTo = -1;
+  int8_t cloudKind = -1;             // 0 no clouds today, 1 low, 2 medium, 3 high
+  int    offsetMin = 0;              // staggered sunrise: this light's day starts (and ends) this many minutes late
+  uint32_t schedMs = 0;              // when the schedule was last read
 };
 
 // ReefWave
