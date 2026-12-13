@@ -6,7 +6,7 @@ Version 1.0.10 · 10 November 2026
 
 Reef Watch Pro is a 7-inch touch display that shows your Red Sea ReefBeat aquarium at a glance and lets you control it, even when ReefBeat or the internet is down. It talks directly to your devices over your home Wi-Fi: no cloud login, no app, no Home Assistant.
 
-This manual covers Reef Watch Pro firmware **1.0.30**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
+This manual covers Reef Watch Pro firmware **1.0.31**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
 
 **What it works with:** ReefControl (Pro), ReefControl Power, ReefRun with return pump and skimmer, ReefATO+, ReefDose (up to two), ReefMat, ReefLED G2 (up to two) and ReefWave (up to two). Devices you don't have are simply left out.
 
@@ -55,9 +55,10 @@ The Temperature dial shows a flame and HEATING while the heater is on, and a sno
 **Alerts:**
 
 - A dial with a problem shows it in its title, in amber (warning) or red (alarm).
-- The top bar shows the worst problem. If that problem is on the other screen it adds *SEE SCREEN 2*; tap the bar to jump there. That screen's dot also turns amber or red.
-- Problems that need you, such as a full skimmer cup, a leak or an empty ATO, stop the auto-rotate on the screen that shows them. Ordinary warnings don't.
-- A device that is switched off (from the Pro, a routine or the ReefBeat app) shows *SWITCHED OFF* in amber in its dial's title: ReefDose, ATO, ReefMat, lights, wave pumps, a paused return pump or skimmer, and any named Power socket set to off (the Power dial also names it in amber, for example UV OFF). It is also listed in the top bar until it's back on, so it isn't forgotten. Every device is read every 30 seconds, and again 5 seconds after you use a button or a routine step, so the dial shows the result almost straight away.
+- The top bar shows the worst problem. If that problem is on the other screen it adds *SEE SCREEN 2* (or *SEE ALARMS*); tap the bar to jump there. That screen's dot also turns amber or red.
+- **Alarms screen:** while there is a red alarm (a leak, an ATO stop, a reading outside its critical range, an empty container, a device off unexpectedly…), an extra screen appears after the others, shown by a red dot. It holds only the dials with a red alarm – one row for up to three, two rows for more – each with the reason in red as its title, and *ALARMS · 2 NEED YOU* along the bottom (an alarm whose dial is hidden in settings is named there). The Pro goes straight to it and stays there instead of rotating. The round buttons still take you to the other screens; after a minute without a touch it comes back. Tap a dial to open it and use its controls (Resume ATO, Turn on…). When every red alarm has cleared the screen disappears and auto-rotate carries on.
+- Amber problems that need you, such as a full skimmer cup, stop the auto-rotate on the screen that shows them. Ordinary warnings don't.
+- A device switched off from the Pro or by a routine shows *OFF BY REEF WATCH* in amber in its dial's title (top bar: for example *UV STERILISER OFF BY REEF WATCH*). Switched off by anything else – the ReefBeat app or cloud, or the device itself – it shows *OFF UNEXPECTEDLY* in red, which is an alarm (see Alarms screen). This covers ReefDose, ATO, ReefMat, lights, wave pumps, a paused return pump or skimmer, and any named Power socket set to off (the Power dial also names it in amber, for example UV OFF). It is also listed in the top bar until it's back on, so it isn't forgotten. Every device is read every 30 seconds, and again 5 seconds after you use a button or a routine step, so the dial shows the result almost straight away.
 
 ## Controls
 
@@ -261,7 +262,7 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 | A dial says *offline* | Check the device works in the ReefBeat app, then check its address on the settings page. If your router gave it a new address, update it there and reserve it in your router. |
 | A button stays grey | It isn't available right now; its second line says why (for example *return pump must be on first*, or a routine is running). |
 | A control says *Didn't work* | The device didn't accept the command. Check it is online and try again. The number shown is the device's reply, useful if you report it. |
-| Something is off and I don't know why | Look at the top bar: *SWITCHED OFF: …* lists everything switched off from the Pro. A running routine shows on the System dial. |
+| Something is off and I don't know why | Look at the dial's title: *OFF BY REEF WATCH* (amber) means the Pro or a routine did it; *OFF UNEXPECTEDLY* (red) means something else did (the ReefBeat app or cloud, or the device). The event log says when. A running routine shows on the System dial. |
 | The screen went dark | An update is installing (it comes back by itself), or night brightness is 0 and it's night (touch to wake). |
 | *Update failed – back on the previous version* | The new firmware didn't start properly, so Reef Watch Pro went back to the old one. Nothing is lost; try the update again or report it. |
 | Forgotten the update password | Hold the System dial's full-size page for 10 seconds and choose *Reset password*. |

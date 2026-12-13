@@ -211,6 +211,9 @@ struct Alert {
 void        reefStateInit();
 void        reefStateCopyInto(ReefState& out);   // avoid big stack copies (loop task has 8 KB)
 void        reefStateUpdate(void (*fn)(ReefState&, void*), void* ctx);
+// Reef Watch Pro: tells the alerts whether Reef Watch switched an item off (key as in controls.cpp:
+// "dev:led0", "pump1", "sock4"...). Not set on the Lite.
+extern bool (*g_offByReefWatch)(const String& key);
 
 // Evaluate thresholds -> overall level + human-readable alerts (worst first)
 Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out);

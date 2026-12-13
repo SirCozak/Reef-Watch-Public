@@ -57,6 +57,16 @@ static lv_obj_t* s_img[MAXP];
 static lv_img_dsc_t s_dsc[MAXP];
 static uint8_t* s_buf[MAXP];
 static uint16_t s_zoom = 256;
+static int16_t s_hx[MAXP], s_hy[MAXP];             // each dial's place on its own screen
+// Alarms screen: shown only while something red needs you, after the normal screens (index s_screens).
+// It holds just the dials with a red alarm; the same dial images are moved there and put back after.
+static bool s_almOn = false;
+static int8_t s_almPg[PRO_COLS * PRO_ROWS]; static int s_nAlm = 0;
+static lv_obj_t* almLbl = nullptr;                  // ALARMS · 2 NEED YOU (above the dots)
+static int totalScreens() { return s_screens + (s_almOn ? 1 : 0); }
+static bool onAlarms() { return s_almOn && s_screen == s_screens; }
+static bool inAlm(int p) { for (int i = 0; i < s_nAlm; i++) if (s_almPg[i] == p) return true; return false; }
+static bool shown(int p) { return onAlarms() ? inAlm(p) : s_scr[p] == s_screen; }
 static bool s_swiped = false;
 
 static lv_obj_t* mkLabel(lv_obj_t* p, const lv_font_t* f, lv_color_t c, const char* t = "") {
@@ -419,7 +429,7 @@ static void tapEvt(lv_event_t*) {
   lv_point_t pt; lv_indev_get_point(lv_indev_get_act(), &pt);
   int r = PAGE / 2 * s_zoom / 256;
   for (int p = 0; p < s_count; p++) {
-    if (!s_img[p] || s_scr[p] != s_screen) continue;
+    if (!s_img[p] || !shown(p)) continue;
     lv_area_t a; lv_obj_get_coords(s_img[p], &a);
     int dx = pt.x - (a.x1 + a.x2) / 2, dy = pt.y - (a.y1 + a.y2) / 2;
     if (dx * dx + dy * dy <= r * r) { openFull(p); return; }
@@ -429,7 +439,7 @@ static void navEvt(lv_event_t* e) {
   if (s_open >= 0) return;
   int dir = (int)(intptr_t)lv_event_get_user_data(e);
   int to = s_screen + dir;
-  if (to < 0 || to >= s_screens) return;
+  if (to < 0 || to >= totalScreens()) return;
   showScreen(to);
 }
 static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen); }
@@ -508,6 +518,11 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
     lv_obj_add_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN);
   }
 
+  almLbl = mkLabel(scr, &font_bc17, C_ALARM, "");
+  lv_obj_set_style_text_letter_space(almLbl, 2, 0);
+  lv_obj_align(almLbl, LV_ALIGN_BOTTOM_MID, 0, -20);
+  lv_obj_add_flag(almLbl, LV_OBJ_FLAG_HIDDEN);
+
   // screen buttons: round, at the left and right edges between the two rows of dials, in the gap the
   // round dials leave there (48 px, clear of the dials' circles; created after the dial grid so they take the tap)
   for (int i = 0; i < 2; i++) {
@@ -578,32 +593,47 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
 }
 
 static void placeDots() {
+  int tot = totalScreens();
   for (int i = 0; i < MAXS; i++) {
-    bool on = s_screens > 1 && i < s_screens;
+    bool on = tot > 1 && i < tot;
     if (!on) { lv_obj_add_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN); continue; }
     lv_obj_clear_flag(dotsUi[i], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_align(dotsUi[i], LV_ALIGN_BOTTOM_MID, (i * 2 - (s_screens - 1)) * 9, -4);
-    lv_obj_set_style_bg_color(dotsUi[i], i == s_screen ? C_TEXT : C_DOT, 0);
+    bool alm = s_almOn && i == s_screens;                // the Alarms screen's dot is always red
+    int sz = alm && i == s_screen ? 10 : 8;
+    lv_obj_set_size(dotsUi[i], sz, sz);
+    lv_obj_align(dotsUi[i], LV_ALIGN_BOTTOM_MID, (i * 2 - (tot - 1)) * 9, -4 + (8 - sz) / 2);
+    lv_obj_set_style_bg_color(dotsUi[i], alm ? C_ALARM : i == s_screen ? C_TEXT : C_DOT, 0);
   }
   // screen buttons: only with more than one screen; the one with nowhere to go is dimmed and does nothing
   for (int i = 0; i < 2; i++) {
     if (!navBtn[i]) continue;
-    if (s_screens < 2) { lv_obj_add_flag(navBtn[i], LV_OBJ_FLAG_HIDDEN); continue; }
+    if (tot < 2) { lv_obj_add_flag(navBtn[i], LV_OBJ_FLAG_HIDDEN); continue; }
     lv_obj_clear_flag(navBtn[i], LV_OBJ_FLAG_HIDDEN);
-    bool can = i ? s_screen < s_screens - 1 : s_screen > 0;
+    bool can = i ? s_screen < tot - 1 : s_screen > 0;
     lv_obj_set_style_opa(navBtn[i], can ? LV_OPA_COVER : LV_OPA_30, 0);
     if (can) lv_obj_add_flag(navBtn[i], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(navBtn[i], LV_OBJ_FLAG_CLICKABLE);
   }
 }
 
 static void showScreen(int sc) {
-  s_screen = constrain(sc, 0, s_screens - 1);
+  s_screen = constrain(sc, 0, totalScreens() - 1);
+  bool alm = onAlarms();
+  int cw = PRO_W / PRO_COLS, ch = (PRO_H - HDR - 10) / PRO_ROWS;
   for (int p = 0; p < s_count; p++) {
     if (!s_img[p]) continue;
-    bool vis = s_scr[p] == s_screen;
-    if (vis) { lv_obj_clear_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); snap(p); }
-    else lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN);
+    if (!shown(p)) { lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); continue; }
+    int x = s_hx[p], y = s_hy[p];
+    if (alm) {                                          // 1-3 dials: one centred row; 4-6: two rows
+      int k = 0; while (k < s_nAlm && s_almPg[k] != p) k++;
+      int top = s_nAlm <= PRO_COLS ? s_nAlm : PRO_COLS, row = k < top ? 0 : 1, inRow = row ? s_nAlm - top : top, col = row ? k - top : k;
+      int cx = PRO_W / 2 + (2 * col - (inRow - 1)) * cw / 2;
+      int cy = s_nAlm <= PRO_COLS ? HDR + (PRO_H - HDR - 10) / 2 : HDR + row * ch + ch / 2;
+      x = cx - PAGE / 2; y = cy - PAGE / 2;
+    }
+    lv_obj_set_pos(s_img[p], x, y);
+    lv_obj_clear_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); snap(p);
   }
+  if (almLbl) { if (alm) lv_obj_clear_flag(almLbl, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(almLbl, LV_OBJ_FLAG_HIDDEN); }
   placeDots();
 }
 
@@ -646,7 +676,8 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
     int k = slotOf[p];
     int cx = (k % PRO_COLS) * cw + cw / 2, cy = HDR + (k / PRO_COLS) * ch + ch / 2;
     lv_obj_set_size(s_img[p], PAGE, PAGE);
-    lv_obj_set_pos(s_img[p], cx - PAGE / 2, cy - PAGE / 2);
+    s_hx[p] = cx - PAGE / 2; s_hy[p] = cy - PAGE / 2;
+    lv_obj_set_pos(s_img[p], s_hx[p], s_hy[p]);
     lv_img_set_zoom(s_img[p], s_zoom);
   }
   showScreen(s_screen);
@@ -686,12 +717,39 @@ static void closeFull() {
 void proAttachTap(lv_obj_t* page, int index) { (void)page; (void)index; }
 int proOpenPage() { return s_open; }
 
+// The Alarms screen follows the red alerts: on while there is one, holding one dial per page with a red
+// alarm (a page hidden in settings is named on the label instead). A new alarm goes straight there.
+static void almUpdate(const std::vector<Alert>& alerts) {
+  int8_t pg[PRO_COLS * PRO_ROWS]; int n = 0, red = 0; String hidden;
+  for (const Alert& a : alerts) {
+    if (a.level != Level::Alarm) continue;
+    red++;
+    int p = a.page;
+    bool has = p >= 0 && p < s_count && p < MAXP && s_img[p] && s_scr[p] >= 0;
+    if (!has) { if (hidden.isEmpty()) hidden = a.text; continue; }
+    bool dup = false; for (int i = 0; i < n; i++) if (pg[i] == p) dup = true;
+    if (!dup && n < PRO_COLS * PRO_ROWS) pg[n++] = (int8_t)p;
+  }
+  bool on = red > 0, was = s_almOn;
+  if (almLbl) setTxt(almLbl, on ? "ALARMS  \xC2\xB7  " + String(red) + (red == 1 ? " NEEDS YOU" : " NEED YOU")
+                                   + (hidden.length() ? "  \xC2\xB7  " + upper(hidden) : String("")) : String(""));
+  bool changed = on != was || n != s_nAlm;
+  for (int i = 0; !changed && i < n; i++) if (pg[i] != s_almPg[i]) changed = true;
+  if (!changed) return;
+  bool wasOnAlm = onAlarms();
+  s_almOn = on; s_nAlm = n; for (int i = 0; i < n; i++) s_almPg[i] = pg[i];
+  if (on && !was)    { if (s_open < 0) showScreen(s_screens); else placeDots(); }   // a new alarm: go there
+  else if (!on)      { if (wasOnAlm) showScreen(0); else placeDots(); }           // all clear: back to normal
+  else if (wasOnAlm) showScreen(s_screens);                                     // different dials now
+  else placeDots();
+}
+
 void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alerts) {
   if (s_open >= 0 && millis() - displayLastTouchMs() > UI_RETURN_HOME_MS) closeFull();   // back to the dials after a minute
   // refresh 4 dial images of the screen on show each second
   if (s_pages && s_open < 0) for (int done = 0, tries = 0; done < 4 && tries < s_count; tries++) {
     s_rr = (s_rr + 1) % s_count;
-    if (s_scr[s_rr] == s_screen) { snap(s_rr); done++; }
+    if (s_img[s_rr] && shown(s_rr)) { snap(s_rr); done++; }
   }
   // controls in the full-size view
   s_lastState = &s;
@@ -715,6 +773,7 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
     snprintf(b, sizeof b, "%s %d %s \xC2\xB7 %02d:%02d", a, tmv.tm_mday, m, tmv.tm_hour, tmv.tm_min);
     setTxt(hdrTime, b);
   }
+  almUpdate(alerts);
   // banner: worst alert; if it is on another screen, say so (tap the banner to go there)
   lv_color_t pc = overall == Level::Alarm ? C_ALARM : overall == Level::Warn ? C_WARN : C_OK;
   String pt = "ALL PARAMETERS OK";
@@ -723,8 +782,9 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
     const Alert& a = alerts[0];
     pt = upper(a.text);
     int pg = (a.page < MAXP) ? a.page : 0;
-    s_alertScreen = s_scr[pg];
-    if (s_alertScreen >= 0 && s_alertScreen != s_screen) pt += "  \xC2\xB7  SEE SCREEN " + String(s_alertScreen + 1);
+    bool toAlm = s_almOn && a.level == Level::Alarm;
+    s_alertScreen = toAlm ? s_screens : s_scr[pg];
+    if (s_alertScreen >= 0 && s_alertScreen != s_screen) pt += toAlm ? String("  \xC2\xB7  SEE ALARMS") : "  \xC2\xB7  SEE SCREEN " + String(s_alertScreen + 1);
     else if (alerts.size() > 1) pt += "  +" + String((int)alerts.size() - 1);
   }
   // nothing wrong but something was switched off from the Pro: say so, so it isn't forgotten
@@ -758,6 +818,10 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
 void proAutoTick(const std::vector<Alert>& alerts) {
   static uint32_t last = 0;
   uint32_t now = millis();
+  if (s_almOn) {          // red alarm: the Alarms screen, no rotation; the buttons still work, back here after a minute
+    if (s_open < 0 && now - displayLastTouchMs() >= UI_RETURN_HOME_MS && !onAlarms()) showScreen(s_screens);
+    last = now; return;
+  }
   if (s_open >= 0 || now - displayLastTouchMs() < UI_RETURN_HOME_MS || s_screens < 2) { last = now; return; }
   Level top = Level::Unknown;
   for (const Alert& a : alerts) if (a.pause && a.page < MAXP && s_scr[a.page] >= 0 && a.level > top) top = a.level;

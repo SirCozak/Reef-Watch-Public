@@ -285,7 +285,10 @@ static void doseResumeTask(void*) {
   } else if (a) { Preferences p2; p2.begin("mdose", false); p2.putBool("qa", false); p2.end(); }
   vTaskDelete(nullptr);
 }
-void controlsStart() { xTaskCreatePinnedToCore(doseResumeTask, "doseresume", 4096, nullptr, 1, nullptr, 0); }
+// For the alerts: switched off by Reef Watch (a Pro button, remembered until turned back on, or a routine
+// that is running) stays amber; switched off by anything else is a red alarm.
+static bool offByUs(const String& key) { return routineLocks(key) || memGet(key).length() > 0; }
+void controlsStart() { g_offByReefWatch = offByUs; xTaskCreatePinnedToCore(doseResumeTask, "doseresume", 4096, nullptr, 1, nullptr, 0); }
 
 // ---- Refill (ReefDose on the Red Sea 4-part program) ------------------------------------------------
 // Sets each head's "container volume" (what the ReefDose counts down) to a full bottle. Pack sizes are

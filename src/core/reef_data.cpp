@@ -126,12 +126,22 @@ Level levelForRange(float v, float lo, float hi) {
 }
 
 static uint8_t s_pg = PG_HOME;    // page for the alerts being added
+// Set by Reef Watch Pro: true when Reef Watch itself switched this off (a Pro button, or a routine that is
+// running). Anything else switched off – from the app, the cloud, or a device on its own – is red and holds
+// the screen. The Lite can't tell who did it (it sends nothing), so there it stays amber.
+bool (*g_offByReefWatch)(const String& key) = nullptr;
 // pause: -1 = automatic (alarms pause, warnings don't), 0 = never, 1 = always (needs intervention)
 static void add(std::vector<Alert>& out, Level l, const String& t, int pause = -1) {
   if (l != Level::Warn && l != Level::Alarm) return;
   Alert a; a.level = l; a.text = t; a.page = s_pg;   // (GCC 8 / C++11: no brace-init with default members)
   a.pause = pause < 0 ? (l == Level::Alarm) : pause == 1;
   out.push_back(a);
+}
+// "ReefLED 1 off by Reef Watch" (amber), "ReefLED 1 off unexpectedly" (red); on the Lite just "switched off" (amber)
+static void addOff(std::vector<Alert>& out, const String& key, const String& dev) {
+  if (!g_offByReefWatch)          add(out, Level::Warn, dev + " switched off");
+  else if (g_offByReefWatch(key)) add(out, Level::Warn, dev + " off by Reef Watch");
+  else                            add(out, Level::Alarm, dev + " off unexpectedly");
 }
 
 static bool stale(const DeviceMeta& d) {
@@ -175,7 +185,7 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     String m = a.mode, ml = a.mode; ml.toLowerCase();
     auto has = [&](const char* w) { return ml.indexOf(w) >= 0; };
     if (!a.online || ml.isEmpty() || ml == "auto") {}
-    else if (ml == "off")          add(out, Level::Warn, "ATO switched off");
+    else if (ml == "off")          addOff(out, "dev:ato", "ATO");
     else if (has("empty"))         add(out, Level::Alarm, "ATO reservoir empty");
     else if (has("leak"))          add(out, Level::Alarm, "ATO leak");
     else if (has("timeout"))       add(out, Level::Alarm, "ATO pump timeout");
@@ -195,7 +205,7 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     s_pg = k ? PG_DOSE2 : PG_DOSE;
     String dev = k ? "ReefDose 2" : "ReefDose";
     if (stale(d)) add(out, Level::Warn, dev + " offline");
-    else if (d.mode == "off") add(out, Level::Warn, dev + " switched off");
+    else if (d.mode == "off") addOff(out, k ? "dev:dose2" : "dev:dose", dev);
     for (int i = 0; i < 4; i++) {
       const DoseHead& h = d.heads[i];
       if (!h.present || (isnan(h.remainingDays) && h.stockLevel.isEmpty())) continue;
@@ -219,7 +229,7 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     bool finished = mt.finished;
     bool jammed   = m.indexOf("jam") >= 0 || m.indexOf("stuck") >= 0 || m.indexOf("error") >= 0 || m.indexOf("fault") >= 0
                  || m.indexOf("block") >= 0 || m.indexOf("motor") >= 0;
-    if (!stale(mt) && m == "off") add(out, Level::Warn, "ReefMat switched off");
+    if (!stale(mt) && m == "off") addOff(out, "dev:mat", "ReefMat");
     if (finished)    add(out, Level::Alarm, "Fleece roll finished");
     else if (mt.nearlyEmpty && !stale(mt)) add(out, Level::Warn, "Fleece nearly finished");
     else if (jammed) add(out, Level::Alarm, mt.nearEnd ? String("ReefMat jammed - the roll may have run out") : "ReefMat jammed: " + m);
@@ -233,11 +243,12 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     if (stale(r)) add(out, Level::Warn, "ReefRun offline");
     else {
       if (r.mode.length() && r.mode != "auto") add(out, Level::Warn, "ReefRun: " + r.mode + " mode");
-      for (const RunPump& p : r.pumps) {
+      for (int pi = 0; pi < 2; pi++) {
+        const RunPump& p = r.pumps[pi];
         if (!p.present) continue;
         String nm = p.type == "return" ? "Return pump" : p.type == "skimmer" ? "Skimmer" : p.name;
         if (p.missing)                    add(out, Level::Alarm, nm + " missing");
-        else if (!p.scheduleEnabled)      add(out, Level::Warn, nm + " switched off");              // paused (Reef Watch Pro / app)
+        else if (!p.scheduleEnabled)      addOff(out, "pump" + String(pi + 1), nm);   // paused (Reef Watch Pro / app)
         else if (p.state == "full-cup")   add(out, Level::Warn, "Skimmer cup full", 1);           // amber, but needs emptying
         else if (p.type == "skimmer" && p.state.indexOf("skim") >= 0) add(out, Level::Warn, "Overskim protection active");     // skimmer dials itself back: warning only
         else if (p.state.length() && p.state != "operational")
@@ -255,17 +266,17 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     for (int i = 0; i < s.power.count && i < 8; i++) {
       const PowerSocket& so = s.power.sockets[i];
       if (so.present && so.mode == "off" && so.name.length() && !so.name.startsWith("Socket"))
-        add(out, Level::Warn, so.name + " switched off");
+        addOff(out, "sock" + String(so.number), so.name);
     }
   }
   for (int i = 0; i < 2; i++) {
     s_pg = PG_LED;
     if (s.led[i].configured && stale(s.led[i])) add(out, Level::Warn, "ReefLED " + String(i + 1) + " offline");
-    else if (s.led[i].configured && s.led[i].mode == "off") add(out, Level::Warn, "ReefLED " + String(i + 1) + " switched off");
+    else if (s.led[i].configured && s.led[i].mode == "off") addOff(out, "dev:led" + String(i), "ReefLED " + String(i + 1));
     s_pg = PG_WAVE;
     if (s.wave[i].configured && stale(s.wave[i])) add(out, Level::Warn, "ReefWave " + String(i + 1) + " offline");
     else if (s.wave[i].configured && s.wave[i].mode == "off")
-      add(out, Level::Warn, "ReefWave " + String(i + 1) + " switched off");
+      addOff(out, "dev:wave" + String(i), "ReefWave " + String(i + 1));
     else if (s.wave[i].configured && s.wave[i].mode.length() && s.wave[i].mode != "auto")
       add(out, Level::Warn, "ReefWave " + String(i + 1) + ": " + s.wave[i].mode);
   }

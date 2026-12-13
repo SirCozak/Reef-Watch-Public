@@ -57,6 +57,13 @@ static lv_color_t levelColor(Level l, lv_color_t okColor) {
 static lv_color_t tint(lv_color_t c) { return lv_color_mix(c, C_BG_BOT, 60); }   // ~23 % of the colour
 static String fmt(float v, int dec) { return isnan(v) ? String("--") : String(v, dec); }
 static String upper(String s) { s.toUpperCase(); return s; }
+// "ReefDose off unexpectedly" -> "OFF UNEXPECTEDLY": the page already says which device, and it fits the title
+static String offTitle(const String& t) {
+  if (t.endsWith("switched off"))      return "SWITCHED OFF";
+  if (t.endsWith("off by Reef Watch")) return "OFF BY REEF WATCH";
+  if (t.endsWith("off unexpectedly"))  return "OFF UNEXPECTEDLY";
+  return t;
+}
 static String hexOf(lv_color_t c) {           // for "#RRGGBB text#" recolouring
   char b[8]; uint32_t v = lv_color_to32(c); snprintf(b, sizeof b, "%06X", (unsigned)(v & 0xFFFFFF)); return String(b);
 }
@@ -1133,9 +1140,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     const Alert* here = nullptr;
     for (const Alert& a : alerts) if (a.page == p) { here = &a; break; }
     if (here && p != P_ATO) {
-      // "ReefDose switched off" -> just "SWITCHED OFF": the page already says which device, and it fits the title
-      String t = here->text.endsWith("switched off") ? String("SWITCHED OFF") : here->text;
-      setTxt(pageTitle[p], upper(t)); setCol(pageTitle[p], levelColor(here->level, C_WARN));
+      setTxt(pageTitle[p], upper(offTitle(here->text))); setCol(pageTitle[p], levelColor(here->level, C_WARN));
     }
     else if (p != P_ATO)    { setTxt(pageTitle[p], pageTitleText[p]); setCol(pageTitle[p], pageTitleColor[p]); }
   }
@@ -1243,7 +1248,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
                  : a.waterLevel.length() ? upper(a.waterLevel) : String("");
     const Alert* here = nullptr;
     for (const Alert& al : alerts) if (al.page == P_ATO) { here = &al; break; }
-    if (here) setTxt(pageTitle[P_ATO], "#" + hexOf(levelColor(here->level, C_WARN)) + " " + upper(here->text) + "#");
+    if (here) setTxt(pageTitle[P_ATO], "#" + hexOf(levelColor(here->level, C_WARN)) + " " + upper(offTitle(here->text)) + "#");
     else      setTxt(pageTitle[P_ATO], "#" + hexOf(C_ATO) + " REEFATO+#" + (lvTxt.length() ? String(DOT) + "#" + hexOf(lc) + " " + lvTxt + "#" : String("")));
     lv_obj_set_style_bg_color(atoTankWater, lc, 0);
     lv_obj_set_height(atoTankWater, low ? 5 : high ? 18 : 11);

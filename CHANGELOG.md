@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.31 — 13 Dec 2026
+- **Alarms screen:** while there is a red alarm an extra screen appears (red dot) holding only the dials with a red alarm, each with the reason in red as its title, and *ALARMS · N NEED YOU* along the bottom. The Pro goes straight to it and stays there instead of rotating; the screen buttons still reach the other screens, and after a minute without a touch it comes back. It disappears when the alarms clear. The top bar says *SEE ALARMS* when you are on another screen.
+- **Off by Reef Watch, or off unexpectedly:** a device or named socket switched off from the Pro or by a routine now reads *OFF BY REEF WATCH* (amber, as before); switched off by anything else – the ReefBeat app or cloud, or the device itself – it reads *OFF UNEXPECTEDLY* and is a red alarm. (The Lite can't tell who switched something off, so it keeps the amber *SWITCHED OFF*.)
+
 ## Pro 1.0.30 — 13 Dec 2026
 - **Every ATO stop is an alarm:** the ReefATO+ reports *pump_timeout* when its pump runs longer than its limit, and this wasn't recognised, so a stopped ATO gave no alert. Any ATO stop now raises a red alarm that stops the rotation – *ATO reservoir empty*, *ATO leak*, *ATO pump timeout*, *ATO pump blocked*, *ATO pump missing*, or *ATO fault* with the reason – and the ATO dial's title shows it in red. A state not seen before gives an amber warning that names it.
 - **ATO controls say why it stopped:** on the ATO dial the ReefATO+ row reads *Stopped · pump timeout* (and so on) instead of *Running*, and **Resume ATO** says *Fix the cause, then hold*.
