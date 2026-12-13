@@ -2,6 +2,7 @@
 // Reef Watch Pro – on/off controls shown in each dial's full-size view (Pro only).
 #include <Arduino.h>
 #include "reef_data.h"
+#include <vector>
 
 enum class Tone : uint8_t { Disabled, Off, On, Info, Warn, Danger };   // Off = "Turn off" button, On = "Turn on"
 
@@ -32,6 +33,10 @@ bool controlsFire(const String& key);
 void controlsStart();                      // boot: carry on with manual doses that were waiting
 void controlsStep(const String& key, int dir);
 void controlsToggle(const String& key);
+// Put back an item that switched itself off just after a network drop (call with every new state)
+void controlsGuard(const ReefState& s);
+void controlsAddNotes(std::vector<Alert>& v);   // amber notes for items put back in the last 10 minutes
+bool controlsHasNotes();
 // ReefDose dial: the Refill view (Red Sea 4-part kits) instead of the dose rows
 bool controlsHasRefill(int page, const ReefState& s);   // this page offers Refill (a ReefDose on the 4-part program)
 void controlsSetRefill(bool on);

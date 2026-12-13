@@ -1,0 +1,43 @@
+== 2.0.31 ==
+- Firmware updates: once a day Reef Watch checks GitHub for a newer version. When there is one, the System page shows it in green under the title (V2.0.31 · UPDATE 2.0.32), and the settings page shows what's new – every version since yours – with an Install button (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.
+
+== 2.0.30 ==
+- Every ATO stop is an alarm: the ReefATO+ reports pump_timeout when its pump runs longer than its limit, and this wasn't recognised, so a stopped ATO gave no alert. Any ATO stop now raises a red alarm that stops the rotation – ATO reservoir empty, ATO leak, ATO pump timeout, ATO pump blocked, ATO pump missing, or ATO fault with the reason – and the ATO dial's title shows it in red. A state not seen before gives an amber warning that names it.
+
+== 2.0.29 ==
+- Heating and cooling on the temperature dial: a flame and HEATING while the heater is on, a snowflake and COOLING while the cooling fans (or a chiller) are on – taken from the ReefControl Power sockets named heater / cooling, fan or chiller.
+
+== 2.0.28 ==
+- ReefMat jam at the end of the roll: a jam once 90 % or more of the expected roll has been used now reads ReefMat jammed – the roll may have run out (dial: ROLL MAY BE OUT), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
+- Roll length recorded at the roll change: when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.
+
+== 2.0.27 ==
+- ReefMat roll end: the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber Fleece nearly finished warning that doesn't stop the page rotation; the dial shows COUNTER AT 0 and how far past it the roll has gone. The red Fleece roll finished alarm now comes only from the ReefMat itself reporting the roll has run out.
+- Learns your roll length: when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
+
+== 2.0.26 ==
+- Lights at night: the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows Moonlight as before; after the moonlight hours it shows Night with tonight's moon phase, and at new moon (moonlight 0%) New moon. Lights switched off or set to manual keep the day look with SWITCHED OFF, so they're never taken for night.
+
+== 2.0.25 ==
+- Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
+
+== 2.0.24 ==
+- Ready for other people's tanks: no device addresses are built in any more – a new unit finds your devices with Scan network for devices. (Units already set up keep their addresses.)
+- Passwords card: the settings page warns while the update password is still the default (`reefota`), and you can now set an optional settings page password (user name reefwatch). Reset password on the System page removes it.
+- About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
+- The settings page's raw device data no longer shows a device's ReefBeat cloud key.
+- Fix: screenshots from `/api/screenshot` were cut short.
+
+== 2.0.23 ==
+- ReefBeat status per device: Reef Watch now asks each Red Sea device whether it is connected to the ReefBeat cloud (all of them every couple of minutes). Before, it relied on the devices' "internet connected" flag, which stays on during a ReefBeat outage or maintenance, so the warning never showed. When some devices are off the cloud the System page shows the count, e.g. REEFBEAT: 4 OFFLINE (or the name, if it fits); when all are off, REEFBEAT CLOUD OFFLINE as before. The event log names the devices that dropped off and came back. A device counts as off after two readings in a row.
+- Alarm ranges on the settings page: a tick box for Use the ranges set in the ReefBeat app; when ticked, the page shows the normal / warning / critical bands it reads from the ReefControl. Your own ranges now have the same four numbers per probe (critical below, normal from, normal to, critical above) instead of min/max with a 10 % warning band; existing settings carry over unchanged. Salinity unit is a drop-down. ATO, dosing, fleece and calibration settings moved to their own Warnings & maintenance card.
+
+== 2.0.22 ==
+- System page tidied: the firmware version is now directly under SYSTEM, and the line with the IP address is followed by MEM on its own line and then UPTIME (in days and hours after the first day).
+
+== 2.0.21 ==
+- Dim from sunset to sunrise: night dimming can follow the time of year instead of fixed hours, with an optional offset in minutes. Enter your latitude and longitude on the settings page (no built-in location); it shows today's times.
+- Screen off at night: set Screen off at / Screen on at. In between the screen is off; a touch turns it on for 15 minutes (that touch presses nothing). A problem that stops the page rotation turns it on and keeps it on until cleared.
+
+== 2.0.20 ==
+- Dosing page ring: the bottle levels now grow from the sides of the ring (3 and 9 o'clock) – the top bars upwards, the bottom bars downwards – instead of rising from the bottom.

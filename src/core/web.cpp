@@ -29,6 +29,7 @@
 #include <time.h>
 #include <WiFi.h>
 #include <ArduinoJson.h>
+#include "fw_update.h"
 #ifdef REEF_PRO
 #include "../pro/routines.h"     // Pro only: routines
 #include "../pro/routines_web.h"
@@ -49,11 +50,13 @@ static WebServer server(80);
 #define VPN_CARD "<div class=\"card\"><h2>VPN (use away from home)</h2><small>To use Reef Watch somewhere else, for example at work: create a WireGuard client on your home router, download its config file and paste the whole file below. The VPN is only used when Reef Watch is <b>not</b> on your home Wi-Fi (the first network above). The config contains a private key: it is kept on this unit and never shown again.</small><input type=\"hidden\" name=\"vpnSet\" value=\"1\"><label class=\"ck\"><input type=\"checkbox\" name=\"vpnOn\" id=\"vpnOn\"> Use the VPN when away from home</label><label>Router port <small>(blank = the port in the config, e.g. 51820)</small></label><input name=\"vpnPort\" type=\"number\" min=\"1\" max=\"65535\"><label>WireGuard config <small>(paste to replace; leave empty to keep the current one)</small></label><textarea name=\"vpnConf\" rows=\"7\" style=\"width:100%;font:12px monospace;background:#061A23;color:#E6F1F5;border:1px solid #1E4252;border-radius:8px;padding:8px\" placeholder=\"[Interface]&#10;PrivateKey = ...&#10;Address = 10.6.0.2/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = ...:51820\"></textarea><div class=\"mu\">Status: <span id=\"vpnStatus\">-</span> &middot; config: <span id=\"vpnHave\">-</span></div><button type=\"submit\">Save settings</button></div>"
 #ifdef REEF_PRO
   #define EV_CARD_PRO ", and every command Reef Watch Pro sent"
-  #define PRO_CARD "<div class=\"card\"><h2>Routines</h2><small>Coral feeding, Water change and your own routines (buttons under the System dial).</small><br><a href=\"/routines\"><button type=\"button\">Edit routines</button></a></div>"
+  #define RESTORE_FIELD "<div style=\"grid-column:1/-1\"><label>Switch devices back on after a network drop (1 = on, 0 = off) <small>(some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops; within 10 minutes of that, Reef Watch Pro puts them back the way they were, at most twice an hour)</small></label><input name=\"autoRestore\" type=\"number\" min=\"0\" max=\"1\"></div>"
+  #define PRO_CARD "<div class=\"card\"><h2>Routines</h2><small>Coral feeding, Water change and your own routines (buttons in the System view: tap SYSTEM at the top right of the screen).</small><br><a href=\"/routines\"><button type=\"button\">Edit routines</button></a></div>"
   #define ATO_RES_LABEL "ATO reservoir size (litres)"
 #else
   #define EV_CARD_PRO ""
   #define PRO_CARD ""
+  #define RESTORE_FIELD ""
   #define ATO_RES_LABEL "ATO reservoir size (litres)"
 #endif
 static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head>
@@ -125,7 +128,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <div><label>pH probe last calibrated</label><input name="calPh" type="date"></div>
 <div><label>Salinity probe last calibrated</label><input name="calSal" type="date"></div>
 <div><label>Dose warn below (days)</label><input name="doseWarnDays" type="number"></div><div><label>Fleece warn below (days)</label><input name="matWarnDays" type="number"></div><div><label>ReefMat new roll length (m) <small>(ReefMat 1200: 35)</small></label><input name="matRollM" type="number" step="0.5" min="1" max="200"><small id="matRealInfo"></small></div>
-</div></div>
+)HTML" RESTORE_FIELD R"HTML(<div style="grid-column:1/-1"><label>Check for firmware updates once a day (1 = on, 0 = off) <small>(asks GitHub, where Reef Watch is published, whether there is a newer version; nothing is installed unless you choose to)</small></label><input name="updateCheck" type="number" min="0" max="1"></div></div></div>
 
 <div class="card"><h2>Display</h2><div class="row">
 <div><label>Auto-rotate pages (1 = on, 0 = off)</label><input name="autoRotate" type="number" min="0" max="1"></div>
@@ -150,6 +153,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 
 <div class="card"><h2>About</h2><small>Reef Watch is free, open-source software (GPL-3.0) and is not affiliated with or endorsed by Red Sea. If it's useful to you, you can support its development at <a href="https://github.com/sponsors/SirCozak" target="_blank" style="color:var(--ac)">github.com/sponsors/SirCozak</a>. Source, updates and print files: <a href="https://github.com/SirCozak/Reef-Watch-Public" target="_blank" style="color:var(--ac)">github.com/SirCozak/Reef-Watch-Public</a>.<br>Built with Arduino-ESP32 (LGPL-2.1), LVGL (MIT), LovyanGFX (FreeBSD), ArduinoJson (MIT), WireGuard-ESP32 (BSD-3-Clause) and the Barlow Condensed and Inter fonts (SIL Open Font Licence).</small></div>
 <div class="card"><h2>Firmware update</h2>
+<div id="fwBox" class="mu">Checking for updates...</div>
 <small>Current version )HTML" FW_VERSION R"HTML(. Choose a <b>firmware.bin</b> (in <code>.pio\build\lite\</code> after a build) and the update password.</small>
 <form id="up"><input type="file" id="fw" accept=".bin" style="margin-top:8px"><label>Update password</label><input type="password" id="upw">
 <button type="submit">Upload &amp; install</button> <span id="upmsg" class="mu"></span></form></div>
@@ -196,6 +200,18 @@ function st(){fetch('/api/state').then(r=>r.json()).then(s=>{let h='';
  h+='<table style="margin-top:8px">';for(const[k,v]of Object.entries(s.devices))h+=`<tr><td>${k}</td><td class="${v.online?'ok':(v.configured?'al':'mu')}">${v.configured?(v.online?'online':'offline'):'not set'}</td><td class="mu">${v.model||''} ${v.error||''}</td></tr>`;
  document.getElementById('st').innerHTML=h+'</table>'}).catch(()=>{})}
 st();setInterval(st,10000);
+function esc(t){return String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function fwShow(){fetch('/api/fw').then(r=>r.json()).then(s=>{let h='';
+ if(s.state=='preparing'||s.state=='downloading')h=`Installing ${esc(s.latest)}: ${s.progress}% &ndash; the unit restarts by itself when it is done.`;
+ else if(s.available)h=`<b class="ok">Version ${esc(s.latest)} is available</b> (this unit has ${esc(s.installed)}).`+(s.notes?`<pre style="white-space:pre-wrap">${esc(s.notes)}</pre>`:'')+`Type the update password in the box below, then <button type="button" onclick="fwGo()">Install ${esc(s.latest)}</button>`;
+ else if(s.latest)h=`Up to date: ${esc(s.installed)} is the latest version.`;
+ else h=s.state=='checking'?'Checking GitHub...':'Not checked yet.';
+ if(s.error)h+=`<div class="wa">${esc(s.error)}</div>`;
+ if(s.state!='downloading'&&s.state!='preparing')h+=` <button type="button" class="sec" onclick="fetch('/api/fw/check',{method:'POST'});document.getElementById('fwBox').textContent='Checking GitHub...';setTimeout(fwShow,8000)">Check now</button>`;
+ document.getElementById('fwBox').innerHTML=h}).catch(()=>{})}
+function fwGo(){if(!confirm('Install the new version now? The unit restarts by itself when it is done (about a minute); your settings are kept.'))return;
+ fetch('/api/fw/install?pw='+encodeURIComponent(document.getElementById('upw').value),{method:'POST'}).then(r=>r.text()).then(t=>{alert(t);setInterval(fwShow,3000)})}
+fwShow();
 function scan(){fetch('/api/scan',{method:'POST'});const el=document.getElementById('scan');
  const t=setInterval(()=>fetch('/api/scan').then(r=>r.json()).then(s=>{
   el.innerHTML=(s.running?`Scanning&hellip; ${Math.round(s.progress/2.54)}%`:'Scan complete')+'<br>'+
@@ -272,7 +288,7 @@ static void settingsToJson(JsonDocument& d) {
   d["doseWarnDays"] = s.doseWarnDays; d["matWarnDays"] = s.matWarnDays; d["matRollM"] = s.matRollM;
   d["matRealInfo"] = isnan(s.matRealM) ? String("Not measured yet: when a roll runs out, Reef Watch records how much it really gave and uses that for the days and metres left.")
                    : "Your last roll gave " + String(s.matRealM, 1) + " m; days and metres left use this.";
-  d["autoRotate"] = s.autoRotate ? 1 : 0; d["rotateSec"] = s.rotateSec;
+  d["autoRotate"] = s.autoRotate ? 1 : 0; d["rotateSec"] = s.rotateSec; d["autoRestore"] = s.autoRestore ? 1 : 0; d["updateCheck"] = s.updateCheck ? 1 : 0;
   d["brightness"] = s.brightness; d["nightBrightness"] = s.nightBrightness;
   d["nightStart"] = s.nightStart; d["nightEnd"] = s.nightEnd;
   { auto hm = [](int m) -> String { if (m < 0) return String(); char b[6]; snprintf(b, sizeof b, "%02d:%02d", m / 60, m % 60); return b; };
@@ -498,6 +514,8 @@ static void handlePostSettings() {
   int rot = s.autoRotate, rs = s.rotateSec;
   argI("autoRotate", rot); argI("rotateSec", rs);
   s.autoRotate = rot != 0; s.rotateSec = constrain(rs, 3, 120);
+  { int ar = s.autoRestore ? 1 : 0; argI("autoRestore", ar); s.autoRestore = ar != 0; }
+  { int uc = s.updateCheck ? 1 : 0; argI("updateCheck", uc); s.updateCheck = uc != 0; }
   int b = s.brightness, nb = s.nightBrightness, ns = s.nightStart, ne = s.nightEnd;
   argI("brightness", b); argI("nightBrightness", nb); argI("nightStart", ns); argI("nightEnd", ne);
   s.brightness = constrain(b, 5, 255); s.nightBrightness = constrain(nb, 0, 255);
@@ -703,6 +721,18 @@ void webStart() {
   server.on("/api/settings", HTTP_GET, A(handleGetSettings));
   server.on("/api/backup", HTTP_GET, A(handleBackup));
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
+  // firmware from the public releases: status, check now, install (needs the update password, like an upload)
+  server.on("/api/fw", HTTP_GET, A([] {
+    const FwInfo& f = fwInfo(); JsonDocument d;
+    static const char* ST[] = {"idle", "checking", "ready", "preparing", "downloading", "failed"};
+    d["installed"] = FW_VERSION; d["latest"] = f.latest; d["available"] = fwUpdateAvailable(); d["notes"] = f.notes;
+    d["state"] = ST[(int)f.state]; d["progress"] = f.progress; d["error"] = f.error;
+    String o; serializeJson(d, o); server.send(200, "application/json", o); }));
+  server.on("/api/fw/check", HTTP_POST, A([] { fwCheckNow(); server.send(202, "text/plain", "checking"); }));
+  server.on("/api/fw/install", HTTP_POST, A([] {
+    if (server.arg("pw") != g_settings.otaPass) { server.send(403, "text/plain", "Wrong update password - type it in the box first."); return; }
+    bool ok = fwInstall(server.arg("force") == "1");
+    server.send(ok ? 202 : 409, "text/plain", ok ? "Installing - the unit restarts by itself when it is done (about a minute)." : "Nothing to install, or an update is already running."); }));
   server.on("/api/settings", HTTP_POST, A(handlePostSettings));
   server.on("/api/state", HTTP_GET, A(handleState));
   server.on("/api/screenshot", HTTP_GET, A(handleScreenshot));

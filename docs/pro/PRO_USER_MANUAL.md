@@ -6,7 +6,7 @@ Version 1.0.10 · 10 November 2026
 
 Reef Watch Pro is a 7-inch touch display that shows your Red Sea ReefBeat aquarium at a glance and lets you control it, even when ReefBeat or the internet is down. It talks directly to your devices over your home Wi-Fi: no cloud login, no app, no Home Assistant.
 
-This manual covers Reef Watch Pro firmware **1.0.33**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
+This manual covers Reef Watch Pro firmware **1.0.34**. Its sister product, Reef Watch Lite (the 1.28-inch round display), is view-only and has its own manual.
 
 **What it works with:** ReefControl (Pro), ReefControl Power, ReefRun with return pump and skimmer, ReefATO+, ReefDose (up to two), ReefMat, ReefLED G2 (up to two) and ReefWave (up to two). Devices you don't have are simply left out.
 
@@ -59,6 +59,7 @@ The Temperature dial shows a flame and HEATING while the heater is on, and a sno
 - **Alarms screen:** while there is a red alarm (a leak, an ATO stop, a reading outside its critical range, an empty container, a device off unexpectedly…), an extra screen appears after the others, shown by a red dot. It holds only the dials with a red alarm – one row for up to three, two rows for more – each with the reason in red as its title, and *ALARMS · 2 NEED YOU* along the bottom (an alarm whose dial is hidden in settings is named there). The Pro goes straight to it and stays there instead of rotating. The round buttons still take you to the other screens; after a minute without a touch it comes back. Tap a dial to open it and use its controls (Resume ATO, Turn on…). When every red alarm has cleared the screen disappears and auto-rotate carries on.
 - Amber problems that need you, such as a full skimmer cup, stop the auto-rotate on the screen that shows them. Ordinary warnings don't.
 - A device switched off from the Pro or by a routine shows *OFF BY REEF WATCH* in amber in its dial's title (top bar: for example *UV STERILISER OFF BY REEF WATCH*). Switched off by anything else – the ReefBeat app or cloud, or the device itself – it shows *OFF UNEXPECTEDLY* in red, which is an alarm (see Alarms screen). This covers ReefDose, ATO, ReefMat, lights, wave pumps, a paused return pump or skimmer, and any named Power socket set to off (the Power dial also names it in amber, for example UV OFF). It is also listed in the top bar until it's back on, so it isn't forgotten. Every device is read every 30 seconds, and again 5 seconds after you use a button or a routine step, so the dial shows the result almost straight away.
+- **After a network drop:** some ReefBeat devices switch themselves off just after the Wi-Fi or the ReefBeat cloud drops, for example when the router restarts. If that happens within 10 minutes of a device coming back, Reef Watch Pro puts it back the way it was and shows *REEFLED 1 PUT BACK ON* (for example) in amber for 10 minutes; the event log says why. It does this at most twice an hour per device, and never for something switched off from the Pro, by a routine, or in the ReefBeat app with no network drop just before – those keep their alarm. Turn it off on the settings page (*Switch devices back on after a network drop*).
 
 ## Controls
 
@@ -194,7 +195,7 @@ To restore, choose the file under **Restore from a backup file** and press **Res
 
 ## ReefBeat cloud status
 
-Each Red Sea device reports whether it is connected to the ReefBeat cloud, and Reef Watch Pro asks every one of them every couple of minutes. When some are not connected (for example during ReefBeat maintenance), the top bar shows how many in amber, such as **REEFBEAT: 4 OFFLINE**, and so does the System view (or the device's name, if it fits: **REEFBEAT OFF: WAVE 1**). When none are connected they show **REEFBEAT OFFLINE** and **REEFBEAT CLOUD OFFLINE**. The event log names the devices that dropped off and when they came back. A device only counts as off after two readings in a row, so a brief blip doesn't raise a warning. This only affects the ReefBeat app – Reef Watch Pro always talks to your devices directly, so everything on it keeps working.
+Each Red Sea device reports whether it is connected to the ReefBeat cloud, and Reef Watch Pro asks every one of them every couple of minutes. When some are not connected (for example during ReefBeat maintenance), the SYSTEM button shows how many in amber, such as **REEFBEAT 4 OFF**, and so does the System view (or the device's name, if it fits: **REEFBEAT OFF: WAVE 1**). When none are connected they show **REEFBEAT OFFLINE** and **REEFBEAT CLOUD OFFLINE**. The event log names the devices that dropped off and when they came back. A device only counts as off after two readings in a row, so a brief blip doesn't raise a warning. This only affects the ReefBeat app – Reef Watch Pro always talks to your devices directly, so everything on it keeps working.
 
 ## Graphs
 
@@ -217,7 +218,11 @@ Reef Watch Pro keeps a log of everything that happens to your devices, so you ca
 
 ## Updating the firmware
 
-Updates install over Wi-Fi from the settings page and take about a minute; your settings and routines are kept.
+Updates install over Wi-Fi and take about a minute; your settings and routines are kept.
+
+**New versions:** once a day Reef Watch Pro asks GitHub, where Reef Watch is published, whether there is a newer version. When there is, the SYSTEM button shows **UPDATE FIRMWARE** in green. Tap SYSTEM and hold **Update firmware** (the first row) for 5 seconds; the screen counts down and goes dark as below, the new version installs, and the Pro restarts by itself. What's new – every version newer than yours, if you are a few behind – is in the **Firmware update** card on the settings page, which also has **Install** (it needs the update password) and **Check now**. Nothing installs by itself. To stop it asking GitHub, set *Check for firmware updates once a day* to 0 on the settings page.
+
+To install from a file instead:
 
 1. Download the new **update file** (`reefwatch-pro-x.y.z.bin`) from the Reef Watch releases page.
 2. Open the settings page and scroll to **Firmware update**.
@@ -240,7 +245,7 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 | Wi-Fi | Your home network name and password |
 | Red Sea devices | Each device's address, and **Scan network for devices** |
 | Alarm ranges | Tick *Use the ranges set in the ReefBeat app* (recommended) to use, and see, the normal / warning / critical bands from your ReefControl; untick to enter your own (critical below, normal from, normal to, critical above per probe); SG or ppt |
-| Warnings & maintenance | ATO reservoir size in litres (used by the ATO ring and Reservoir refilled); ATO, dosing and fleece warning levels; probe calibration interval and dates; ReefMat new roll length (replaced by the length your last roll really gave once a roll has run out) |
+| Warnings & maintenance | ATO reservoir size in litres (used by the ATO ring and Reservoir refilled); switch devices back on after a network drop; check for firmware updates once a day; ATO, dosing and fleece warning levels; probe calibration interval and dates; ReefMat new roll length (replaced by the length your last roll really gave once a roll has run out) |
 | Display | Auto-rotate on/off and seconds per screen (20 by default); brightness; night hours |
 | Temperature source | The order of probes the water temperature is taken from (pH/Temp, Salinity/Temp, ATO, Power), if the first is off or faulty |
 | Dosing | Red Sea bottle colours or your own; short labels per head; a second ReefDose |

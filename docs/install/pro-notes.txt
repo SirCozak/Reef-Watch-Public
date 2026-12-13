@@ -1,0 +1,49 @@
+== 1.0.34 ==
+- Firmware updates from the screen: once a day the Pro checks GitHub for a newer version. When there is one, the SYSTEM button shows UPDATE FIRMWARE in green; tap SYSTEM and hold Update firmware for 5 seconds to install it. The settings page shows what's new – every version since yours – with Install (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.
+- Put back on after a network drop: some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops (seen with a ReefDose and a ReefLED after router restarts). Within 10 minutes of a device coming back, Reef Watch Pro now puts it back the way it was – at most twice an hour per device – and shows an amber PUT BACK ON note for 10 minutes. Switched off from the Pro, by a routine, or in the app with no network drop: left as it is. Can be turned off on the settings page.
+- Top bar: the banner now sits between the clock and the SYSTEM button and can no longer run under it (· SEE ALARMS is dropped first when space is short); the ReefBeat cloud warning on the button is shortened to REEFBEAT 4 OFF.
+
+== 1.0.33 ==
+- Short rows centred: a screen with fewer than six dials centres its bottom row – screen 1 with five dials shows three on top and ORP and ReefDose centred below (the second ReefDose fills the gap when it is set up).
+
+== 1.0.32 ==
+- Room for a second ReefDose: screen 1 is now the water dials – temperature, pH, salinity, ORP, ReefDose and ReefDose 2 (when set up) – and screen 2 the equipment – power, lights, flow, pumps, ATO and ReefMat.
+- SYSTEM button: the System dial has left the grid. The device count at the top right is now a SYSTEM · 11/11 button (amber if a device is offline) that opens the System view: routines, event log, firmware version, VPN and memory.
+
+== 1.0.31 ==
+- Alarms screen: while there is a red alarm an extra screen appears (red dot) holding only the dials with a red alarm, each with the reason in red as its title, and ALARMS · N NEED YOU along the bottom. The Pro goes straight to it and stays there instead of rotating; the screen buttons still reach the other screens, and after a minute without a touch it comes back. It disappears when the alarms clear. The top bar says SEE ALARMS when you are on another screen.
+- Off by Reef Watch, or off unexpectedly: a device or named socket switched off from the Pro or by a routine now reads OFF BY REEF WATCH (amber, as before); switched off by anything else – the ReefBeat app or cloud, or the device itself – it reads OFF UNEXPECTEDLY and is a red alarm. (The Lite can't tell who switched something off, so it keeps the amber SWITCHED OFF.)
+
+== 1.0.30 ==
+- Every ATO stop is an alarm: the ReefATO+ reports pump_timeout when its pump runs longer than its limit, and this wasn't recognised, so a stopped ATO gave no alert. Any ATO stop now raises a red alarm that stops the rotation – ATO reservoir empty, ATO leak, ATO pump timeout, ATO pump blocked, ATO pump missing, or ATO fault with the reason – and the ATO dial's title shows it in red. A state not seen before gives an amber warning that names it.
+- ATO controls say why it stopped: on the ATO dial the ReefATO+ row reads Stopped · pump timeout (and so on) instead of Running, and Resume ATO says Fix the cause, then hold.
+
+== 1.0.29 ==
+- Refill on the Dosing dial: with a Red Sea 4-part program, a new Refill button (next to Graph) shows the bottle levels and one button per pack size – Small kit (0.5 / 1 / 0.25 / 0.25 L), Medium kit (1 / 2 / 0.5 / 0.5 L) and Large kit (2 / 2 / 1 / 1 L: the Large pack's Part 2 is two 2 L bottles used one at a time) – plus Part 2 bottle for when the second 2 L Part 2 bottle goes on. Hold 2 s to reset the ReefDose's volume left; the dial's bottle sizes are updated too, so its ring starts full.
+- The levels stick: on a 4-part program the ReefDose keeps the parts in ratio, so setting Part 1 could push Part 2 to 4 L. Reef Watch sets Part 1 first, then the others, reads all four back and sets again any part that moved; parts a refill doesn't cover (Part 2 bottle) are put back as they were. If a level still won't stay, the button says which part and the event log records it.
+
+== 1.0.28 ==
+- Heating and cooling on the temperature dial: a flame and HEATING while the heater is on, a snowflake and COOLING while the cooling fans (or a chiller) are on – taken from the ReefControl Power sockets named heater / cooling, fan or chiller.
+- Screen buttons instead of swiping: round arrow buttons at the left and right edges change dial screen; swiping no longer does (it was slow and often opened a dial by mistake). Auto-rotate is unchanged.
+- Only the round dial opens it: taps in the empty corners around a dial no longer open it.
+
+== 1.0.27 ==
+- ReefMat jam at the end of the roll: a jam once 90 % or more of the expected roll has been used now reads ReefMat jammed – the roll may have run out (dial: ROLL MAY BE OUT), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
+- Roll length recorded at the roll change: when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.
+
+== 1.0.26 ==
+- ReefMat roll end: the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber Fleece nearly finished warning that doesn't stop the page rotation; the dial shows COUNTER AT 0 and how far past it the roll has gone. The red Fleece roll finished alarm now comes only from the ReefMat itself reporting the roll has run out.
+- Learns your roll length: when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
+
+== 1.0.25 ==
+- Lights at night: the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows Moonlight as before; after the moonlight hours it shows Night with tonight's moon phase, and at new moon (moonlight 0%) New moon. Lights switched off or set to manual keep the day look with SWITCHED OFF, so they're never taken for night.
+
+== 1.0.24 ==
+- Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
+
+== 1.0.23 ==
+- Ready for other people's tanks: no device addresses are built in any more – a new unit finds your devices with Scan network for devices. (Units already set up keep their addresses.)
+- Passwords card: the settings page warns while the update password is still the default (`reefota`), and you can now set an optional settings page password (user name reefwatch). Reset password on the System page removes it.
+- About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
+- The settings page's raw device data no longer shows a device's ReefBeat cloud key.
+- Fix: screenshots from `/api/screenshot` were cut short.

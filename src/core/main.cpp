@@ -27,6 +27,7 @@
 #include "history.h"
 #include "vpn.h"
 #include "suntimes.h"
+#include "fw_update.h"
 #ifdef REEF_PRO
 #include "../pro/routines.h"
 #endif
@@ -285,6 +286,7 @@ void loop() {
 #endif
   webLoop();
   evLoop();
+  fwUpdateTick();                                          // daily update check; runs an install the owner started
   if (mdnsStarted) ArduinoOTA.handle();
   if (apActive) dns.processNextRequest();
 

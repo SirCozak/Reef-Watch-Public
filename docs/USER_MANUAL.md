@@ -6,7 +6,7 @@ Version 2.0.7 · 10 November 2026
 
 Reef Watch Lite is a 1.28-inch round touch display that shows your Red Sea ReefBeat aquarium at a glance, without opening the app. It reads your devices directly over your home Wi-Fi: no cloud account, subscription or internet connection is needed, and nothing leaves your network.
 
-This manual covers firmware version 2.0.30. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
+This manual covers firmware version 2.0.31. A larger 7-inch edition, Reef Watch Pro, adds control of your devices and has its own manual.
 
 It cycles through one page per subject (temperature, pH, salinity, ORP, top-off, dosing, filter roll, pumps, power, lights, flow and system health). It stops on a page only when something needs your attention.
 
@@ -261,6 +261,7 @@ Everything is configured from a web page built into Reef Watch: open **http://re
 | Warnings & maintenance | pH / Salinity probe last calibrated | — | Set automatically; edit if needed |
 | Warnings & maintenance | Dose warn below (days) | 7 | Amber warning when a container runs low |
 | Warnings & maintenance | Fleece warn below (days) | 5 | Amber warning when the ReefMat roll runs low |
+| Warnings & maintenance | Check for firmware updates once a day | 1 | Asks GitHub for a newer version; nothing installs by itself (0 = never ask) |
 | Warnings & maintenance | ReefMat new roll length (m) | 35 | Full scale of the ReefMat ring (ReefMat 1200: 35 m) until a roll has run out; after that Reef Watch uses the length your last roll really gave, shown under the box |
 | Display | Auto-rotate pages | 1 (on) | 0 = stay on the page you choose |
 | Display | Seconds per page | 10 | 3 to 120 |
@@ -287,6 +288,10 @@ Everything is configured from a web page built into Reef Watch: open **http://re
 ## Updating the firmware
 
 New versions are installed over Wi-Fi from the settings page; you never need to open the case or plug in a computer. Your settings, calibration dates and averages are kept.
+
+**New versions:** once a day Reef Watch asks GitHub, where Reef Watch is published, whether there is a newer version. When there is, the System page shows it in green under the title, for example **V2.0.31 · UPDATE 2.0.32**. Open the settings page: the **Firmware update** card lists what's new (every version newer than yours, if you are a few behind); type the update password and press **Install**. Reef Watch downloads it, installs it and restarts by itself in about a minute. Nothing installs by itself. To stop it asking GitHub, set *Check for firmware updates once a day* to 0 on the settings page.
+
+To install from a file instead:
 
 1. Download the new firmware file (a **.bin** file) to your phone or computer.
 2. Open **http://reefwatch.local** and scroll to **Firmware update**.

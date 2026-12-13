@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "reef_client.h"
 #include "eventlog.h"
+#include "fw_update.h"
 #include <Preferences.h>
 #include <vector>
 #include <time.h>
@@ -50,7 +51,7 @@ static String w(float v) { return isnan(v) ? String("") : String(DOT) + String((
 
 // The last rows built, so a fire can find what the key refers to
 struct Target { String key, ip, name, mode, prevMode; int kind = 0, num = 0; bool off = false; };
-enum { K_SOCKET = 1, K_PUMP, K_DEV, K_ATO_RESUME, K_SKIM_RESUME, K_ROUTINE, K_PROBE, K_RETURN_ON, K_MAT_RESUME, K_MAT_ADVANCE, K_MAT_NEWROLL, K_ATO_REFILL, K_DOSE_HEAD, K_DOSE_ALL, K_DOSE_KIT };
+enum { K_SOCKET = 1, K_PUMP, K_DEV, K_ATO_RESUME, K_SKIM_RESUME, K_ROUTINE, K_PROBE, K_RETURN_ON, K_MAT_RESUME, K_MAT_ADVANCE, K_MAT_NEWROLL, K_ATO_REFILL, K_DOSE_HEAD, K_DOSE_ALL, K_DOSE_KIT, K_FW };
 // Every button seen on any control page, by key. It used to hold 16 and silently dropped any further
 // buttons, so after visiting a few pages a button (e.g. Reservoir refilled) could not be found and the
 // screen said "Could not send - check Wi-Fi". Now large enough for every page, and if it ever fills the
@@ -289,6 +290,93 @@ static void doseResumeTask(void*) {
 // that is running) stays amber; switched off by anything else is a red alarm.
 static bool offByUs(const String& key) { return routineLocks(key) || memGet(key).length() > 0; }
 void controlsStart() { g_offByReefWatch = offByUs; xTaskCreatePinnedToCore(doseResumeTask, "doseresume", 4096, nullptr, 1, nullptr, 0); }
+
+// ---- put things back after a network drop ---------------------------------------------------------------
+// Some ReefBeat devices switch themselves off just after losing and regaining their connection (seen with the
+// ReefDose and a ReefLED after router restarts, while they reconnected to the ReefBeat cloud). Within 10
+// minutes of an item coming back online or its ReefBeat cloud connection changing, an off that neither Reef
+// Watch nor a routine made is put back the way it was. At most twice per item an hour; after that it is left
+// off with its red alarm. Settings page: autoRestore (on by default).
+struct Guard { bool seen = false, online = false, cloudKnown = false, cloud = false, wasOff = false, pending = false;
+               String mode; uint32_t backAt = 0, t1 = 0, t2 = 0, noteUntil = 0, offAt = 0; uint8_t page = 0; String name; };
+static std::map<String, Guard> s_guard;
+static const uint32_t GUARD_WIN = 600000UL, NOTE_MS = 600000UL;
+static void guardStep(const String& key, const String& name, uint8_t page, bool online, int cloudBit, const ReefState& s,
+                      bool off, const String& mode, std::function<bool(int&)> restore) {
+  Guard& g = s_guard[key];
+  uint32_t now = millis();
+  bool known = cloudBit >= 0 && (((s.cloudOn | s.cloudOff) >> cloudBit) & 1);
+  bool cloud = cloudBit >= 0 && ((s.cloudOn >> cloudBit) & 1);
+  g.name = name; g.page = page;
+  if (!g.seen) { g.seen = true; g.online = online; g.cloudKnown = known; g.cloud = cloud; g.wasOff = off; if (!off) g.mode = mode; return; }
+  if (online && !g.online) g.backAt = now;                         // back on the network
+  if (known && g.cloudKnown && cloud != g.cloud) g.backAt = now;   // ReefBeat cloud connection changed
+  g.online = online; if (known) { g.cloudKnown = true; g.cloud = cloud; }
+  if (!online) return;
+  if (!off) { if (mode.length()) g.mode = mode; g.wasOff = false; g.pending = false; return; }
+  if (!g.wasOff) {                                                 // it has just gone off
+    g.wasOff = true; g.offAt = now;
+    bool recent = g.backAt && now - g.backAt < GUARD_WIN;
+    bool budget = !(g.t1 && g.t2 && now - g.t1 < 3600000UL && now - g.t2 < 3600000UL);
+    g.pending = recent && g_settings.autoRestore && !offByUs(key) && budget;
+    if (recent && !g.pending && !offByUs(key))
+      evLog(EV_COMMAND, name, g_settings.autoRestore ? String("switched off again after a network drop - left off (already put back twice this hour)")
+                                                     : String("switched off after a network drop - not put back (turned off on the settings page)"), 1, true);
+  }
+  if (!g.pending) return;
+  if (now - g.offAt > GUARD_WIN || offByUs(key)) { g.pending = false; return; }   // too late, or Reef Watch is now in charge of it
+  if (actionStatus().state == ActionState::Sending) return;       // another command is going out: next time
+  if (!actionRun("restore:" + key, name + " back on (it switched off after a network drop)", restore)) return;   // busy: try again
+  g.pending = false; g.t2 = g.t1; g.t1 = now; g.noteUntil = now + NOTE_MS;
+}
+void controlsGuard(const ReefState& s) {
+  for (int i = 0; i < 2; i++) {
+    const LedState& l = s.led[i];
+    if (l.configured) { String ip = i ? g_settings.ipLed2 : g_settings.ipLed1;
+      guardStep("dev:led" + String(i), "ReefLED " + String(i + 1), PG_LED, l.online, CLOUD_LED1 + i, s, l.mode == "off", l.mode,
+                [ip](int& c) { return rwDeviceOff(ip, false, c); }); }
+    const WaveState& w = s.wave[i];
+    if (w.configured) { String ip = i ? g_settings.ipWave2 : g_settings.ipWave1;
+      guardStep("dev:wave" + String(i), "ReefWave " + String(i + 1), PG_WAVE, w.online, CLOUD_WAVE1 + i, s, w.mode == "off", w.mode,
+                [ip](int& c) { return rwDeviceOff(ip, false, c); }); }
+    const DoseState& d = i ? s.dose2 : s.dose;
+    if (d.configured) { String ip = doseIp(i);
+      guardStep(i ? "dev:dose2" : "dev:dose", i ? "ReefDose 2" : "ReefDose", i ? PG_DOSE2 : PG_DOSE, d.online, i ? CLOUD_DOSE2 : CLOUD_DOSE, s,
+                d.mode == "off", d.mode, [ip](int& c) { return rwDeviceOff(ip, false, c); }); }
+    const RunPump& p = s.run.pumps[i];
+    if (s.run.configured && p.present) { int n = i + 1;
+      String nm = p.name.length() ? p.name : (p.type == "return" ? String("Return pump") : String("Skimmer"));
+      guardStep("pump" + String(n), nm, PG_RUN, s.run.online, CLOUD_RUN, s, !p.scheduleEnabled, String("on"),
+                [n](int& c) { return rwPumpRun(n, true, c); }); }
+  }
+  if (s.mat.configured) { String ip = g_settings.ipMat;
+    guardStep("dev:mat", "ReefMat", PG_MAT, s.mat.online, CLOUD_MAT, s, s.mat.mode == "off", s.mat.mode, [ip](int& c) { return rwDeviceOff(ip, false, c); }); }
+  if (s.ato.configured) { String ip = g_settings.ipAto;
+    guardStep("dev:ato", "ReefATO+", PG_ATO, s.ato.online, CLOUD_ATO, s, s.ato.mode == "off", s.ato.mode, [ip](int& c) { return rwDeviceOff(ip, false, c); }); }
+  if (s.power.configured) for (int i = 0; i < s.power.count && i < 8; i++) {
+    const PowerSocket& so = s.power.sockets[i];
+    if (!so.present || so.number < 0 || !so.name.length() || so.name.startsWith("Socket")) continue;
+    String key = "sock" + String(so.number); int num = so.number; String nm = so.name;
+    String back = s_guard[key].mode.length() && s_guard[key].mode != "off" ? s_guard[key].mode : (so.prevMode.length() && so.prevMode != "off" ? so.prevMode : String("on"));
+    guardStep(key, nm, PG_POWER, s.power.online, CLOUD_POWER, s, so.mode == "off", so.mode,
+              [num, back, nm](int& c) { return rwSocketMode(num, back, nm, c); });
+  }
+}
+// an amber note for 10 minutes after something was put back, so it isn't missed
+void controlsAddNotes(std::vector<Alert>& v) {
+  uint32_t now = millis();
+  for (auto& kv : s_guard) {
+    const Guard& g = kv.second;
+    if (!g.noteUntil || (int32_t)(g.noteUntil - now) <= 0 || g.wasOff) continue;
+    Alert a; a.level = Level::Warn; a.text = g.name + " put back on";   // after a network drop (the event log says so) a.page = g.page; a.pause = false;
+    v.push_back(a);
+  }
+}
+bool controlsHasNotes() {
+  uint32_t now = millis();
+  for (auto& kv : s_guard) if (kv.second.noteUntil && (int32_t)(kv.second.noteUntil - now) > 0) return true;
+  return false;
+}
 
 // ---- Refill (ReefDose on the Red Sea 4-part program) ------------------------------------------------
 // Sets each head's "container volume" (what the ReefDose counts down) to a full bottle. Pack sizes are
@@ -683,7 +771,18 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
       deviceRow(out, n, "dev:wave0", "ReefWave 1", s.wave[0], s.wave[0].mode, g_settings.ipWave1);
       deviceRow(out, n, "dev:wave1", "ReefWave 2", s.wave[1], s.wave[1].mode, g_settings.ipWave2);
       break;
-    case PG_SYS: {                                  // one row per routine
+    case PG_SYS: {                                  // firmware update (when there is one), then one row per routine
+      { const FwInfo& f = fwInfo();
+        bool busy = f.state == FwState::Preparing || f.state == FwState::Downloading;
+        if ((fwUpdateAvailable() || busy) && n < CTL_MAX) {
+          CtlRow& r = out[n++];
+          r.key = "fwinstall"; r.name = "Update firmware"; r.btn = "Hold 5 s"; r.holdMs = 5000;
+          r.enabled = !busy && !rt.active && !rt.starting; r.tone = r.enabled ? Tone::On : Tone::Disabled;
+          r.state = busy ? "Installing " + String(f.progress) + " %" : f.state == FwState::Failed ? f.error
+                  : rt.active ? String("After the routine has finished") : "To " + f.latest + String(DOT) + "what's new: settings page";
+          r.caution = f.state == FwState::Failed; r.good = !busy && f.state != FwState::Failed;
+          Target t; t.key = r.key; t.kind = K_FW; addTgt(t);
+        } }
       for (int i = 0; i < routinesCount() && n < CTL_MAX; i++) {
         bool mine = (rt.active || rt.starting) && rt.index == i;
         if ((rt.active || rt.starting) && !mine) continue;          // only the running one, so its progress fits
@@ -755,6 +854,9 @@ static bool fireTarget(const Target& t) {
       s_refillWhy = "";
       return actionRun(t.key, String(w ? "ReefDose 2 " : "ReefDose ") + KITS[k].name + " refill", [w, k](int& c) { return doseRefillRun(w, k, c); });
     }
+    case K_FW:
+      if (!fwInstall()) { s_fireErr = "No update to install, or one is running"; return false; }
+      return true;
     case K_ATO_REFILL: {
       int ml = t.num; if (ml <= 0) return false;
       return actionRun(t.key, "Reservoir refilled", [ml](int& c) { return rwAtoSetVolume(ml, c); });

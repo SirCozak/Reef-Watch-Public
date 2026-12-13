@@ -1,0 +1,148 @@
+// Firmware updates from the public Reef Watch releases (see fw_update.h).
+#include "fw_update.h"
+#include "fw_roots.h"
+#include "config.h"
+#include "settings.h"
+#include "eventlog.h"
+#include "ui.h"
+#include "avg24.h"
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <HTTPUpdate.h>
+#include <ArduinoJson.h>
+
+#ifdef REEF_PRO
+  #define FW_EDITION "pro"
+#else
+  #define FW_EDITION "lite"
+#endif
+// The browser installer's own files: the manifest says which version is current; the update image and its
+// release notes sit next to it (published by the release scripts).
+static const char* FW_BASE = "https://sircozak.github.io/Reef-Watch-Public/install/";
+static const uint32_t FIRST_CHECK_MS = 3UL * 60 * 1000, CHECK_EVERY_MS = 24UL * 3600 * 1000, RETRY_MS = 60UL * 60 * 1000;
+
+static FwInfo s_fw;
+static volatile bool s_busy = false, s_installOk = false, s_installDone = false, s_force = false;
+static uint32_t s_nextCheck = FIRST_CHECK_MS;
+const FwInfo& fwInfo() { return s_fw; }
+
+static void verParse(const String& v, int out[3]) {
+  out[0] = out[1] = out[2] = 0; int i = 0, n = 0;
+  for (char c : v) { if (c >= '0' && c <= '9') n = n * 10 + (c - '0'); else if (c == '.') { if (i < 3) out[i++] = n; n = 0; } else if (c != 'v') break; }
+  if (i < 3) out[i] = n;
+}
+static int verCmp(const String& a, const String& b) {
+  int x[3], y[3]; verParse(a, x); verParse(b, y);
+  for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
+bool fwUpdateAvailable() { return s_fw.latest.length() && verCmp(s_fw.latest, FW_VERSION) > 0; }
+
+// The notes file holds the last versions, newest first, each under a line "== 1.0.35 ==". Keep every
+// version newer than this one, so a unit several versions behind shows everything it would get.
+static String notesSince(const String& all) {
+  String out; int i = 0;
+  bool keep = false;
+  while (i < (int)all.length()) {
+    int e = all.indexOf('\n', i); if (e < 0) e = all.length();
+    String line = all.substring(i, e); i = e + 1;
+    if (line.startsWith("== ")) {
+      String v = line.substring(3); v.replace("=", ""); v.trim();
+      keep = verCmp(v, FW_VERSION) > 0;
+      if (keep) out += (out.length() ? "\n" : "") + String("Version ") + v + "\n";
+      continue;
+    }
+    if (keep && out.length() < 6000) out += line + "\n";
+  }
+  out.trim();
+  return out;
+}
+
+static String httpsGet(const String& url, int& code, size_t maxLen) {
+  WiFiClientSecure c; c.setCACert(FW_ROOT_CAS); c.setHandshakeTimeout(20);
+  HTTPClient h; h.setTimeout(15000); h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  String body;
+  if (!h.begin(c, url)) { code = -1; return body; }
+  code = h.GET();
+  if (code == 200) { body = h.getString(); if (body.length() > maxLen) body = body.substring(0, maxLen); }
+  h.end();
+  return body;
+}
+
+static void checkTask(void*) {
+  int code = 0;
+  String m = httpsGet(String(FW_BASE) + FW_EDITION ".json", code, 4096);
+  JsonDocument d;
+  if (code != 200 || deserializeJson(d, m) || !d["version"].is<const char*>()) {
+    s_fw.error = "couldn't reach GitHub (" + String(code) + ")";
+    s_fw.state = FwState::Idle; s_nextCheck = millis() + RETRY_MS;
+  } else {
+    String v = d["version"].as<String>();
+    if (v != s_fw.latest) {                                   // new: fetch what's new since this version
+      String n = httpsGet(String(FW_BASE) + FW_EDITION "-notes.txt", code, 16000);
+      s_fw.notes = code == 200 ? notesSince(n) : String("");
+      if (verCmp(v, FW_VERSION) > 0) evLog(EV_SYSTEM, "Reef Watch", "update available: " + v, 0);
+    }
+    s_fw.latest = v; s_fw.error = ""; s_fw.checkedAt = millis();
+    s_fw.state = FwState::Idle; s_nextCheck = millis() + CHECK_EVERY_MS;
+  }
+  s_busy = false;
+  vTaskDelete(nullptr);
+}
+
+static void installTask(void*) {
+  String url = String(FW_BASE) + "reefwatch-" FW_EDITION "-" + s_fw.latest + ".bin";
+  WiFiClientSecure c; c.setCACert(FW_ROOT_CAS); c.setHandshakeTimeout(30); c.setTimeout(30);
+  httpUpdate.rebootOnUpdate(false);
+  httpUpdate.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  httpUpdate.onProgress([](int cur, int total) { if (total > 0) s_fw.progress = (int)((int64_t)cur * 100 / total); });
+  t_httpUpdate_return r = httpUpdate.update(c, url);
+  s_installOk = r == HTTP_UPDATE_OK;
+  if (!s_installOk) s_fw.error = "update failed: " + httpUpdate.getLastErrorString();
+  s_installDone = true;
+  vTaskDelete(nullptr);
+}
+
+void fwCheckNow() {
+  if (s_busy || WiFi.status() != WL_CONNECTED) return;
+  s_busy = true; s_fw.state = FwState::Checking;
+  if (xTaskCreatePinnedToCore(checkTask, "fwcheck", 12288, nullptr, 1, nullptr, 0) != pdPASS) { s_busy = false; s_fw.state = FwState::Idle; }
+}
+
+bool fwInstall(bool force) {
+  if (s_busy || WiFi.status() != WL_CONNECTED || !s_fw.latest.length()) return false;
+  if (!force && !fwUpdateAvailable()) return false;
+  s_busy = true; s_force = force; s_fw.error = ""; s_fw.progress = 0;
+  s_fw.state = FwState::Preparing;                           // the loop shows the screen message, then starts it
+  return true;
+}
+
+void fwUpdateTick() {
+  uint32_t now = millis();
+  if (s_fw.state == FwState::Preparing) {                   // in the loop task: screen work is safe here
+    evLog(EV_SYSTEM, "Reef Watch", "installing " + s_fw.latest + " from GitHub (was " FW_VERSION ")", 1);
+    uiShowSetup(true, "Updating firmware", "downloading " + s_fw.latest, "do not unplug");   // Pro: 20 s warning, then dark
+    s_installDone = false; s_fw.state = FwState::Downloading;
+    if (xTaskCreatePinnedToCore(installTask, "fwinstall", 12288, nullptr, 1, nullptr, 0) != pdPASS) {
+      s_fw.error = "low on memory"; s_fw.state = FwState::Failed; s_busy = false; uiShowSetup(false, "", "", "");
+    }
+    return;
+  }
+  if (s_fw.state == FwState::Downloading) {
+    static int shown = -1;
+    if (s_fw.progress / 5 != shown) { shown = s_fw.progress / 5; uiShowSetup(true, "Updating firmware", String(s_fw.progress) + " %", "do not unplug"); }
+    if (!s_installDone) return;
+    if (s_installOk) {
+      uiShowSetup(true, "Update installed", "restarting...", "");
+      evLog(EV_SYSTEM, "Reef Watch", "update " + s_fw.latest + " installed - restarting", 1);
+      g_powerAvg.save(); g_probeAvg.save();
+      delay(1500); ESP.restart();
+    }
+    evLog(EV_SYSTEM, "Reef Watch", s_fw.error, 1, true);
+    s_fw.state = FwState::Failed; s_busy = false;
+    uiShowSetup(false, "", "", "");
+    return;
+  }
+  if (!s_busy && g_settings.updateCheck && (int32_t)(now - s_nextCheck) >= 0 && WiFi.status() == WL_CONNECTED) fwCheckNow();
+}

@@ -9,6 +9,7 @@
 #include "routines.h"
 void uiSetupText(const String& l1, const String& l2, const String& l3);   // src/lite/ui.cpp (Pro)
 #include "controls.h"
+#include "fw_update.h"
 #include "eventlog.h"
 #include "history.h"
 #include <WiFi.h>
@@ -451,9 +452,11 @@ static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_
 const std::vector<Alert>& proAlerts(const std::vector<Alert>& in, Level& overall) {
   static std::vector<Alert> v;
   RoutineStatus r = routineStatus();
-  if (!r.active && !r.starting) return in;
+  bool rt = r.active || r.starting, notes = controlsHasNotes();
+  if (!rt && !notes) return in;
   v = in;
-  routinesFilterAlerts(v);
+  if (rt) routinesFilterAlerts(v);
+  if (notes) controlsAddNotes(v);
   Level o = Level::Ok;
   for (const Alert& a : v) if (a.level > o) o = a.level;
   overall = o;
@@ -507,6 +510,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_set_style_bg_opa(pillDot, LV_OPA_COVER, 0);
   pillTxt = mkLabel(pill, &font_bc17, C_OK, "STARTING");
   lv_obj_set_style_text_letter_space(pillTxt, 2, 0);
+  lv_label_set_long_mode(pillTxt, LV_LABEL_LONG_DOT);    // too long for the space: ends in "..."
 
   // SYSTEM button, top right (the System dial left the grid): device count, tap for the System view
   sysBtn = lv_obj_create(scr);
@@ -525,6 +529,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_set_ext_click_area(sysBtn, 8);
   lv_obj_add_event_cb(sysBtn, sysBtnEvt, LV_EVENT_CLICKED, nullptr);
   hdrDev = mkLabel(sysBtn, &font_bc17, C_SUB, "SYSTEM");
+  lv_label_set_recolor(hdrDev, true);                    // "UPDATE" in green when there is new firmware
   mkLabel(sysBtn, &font_bc17, C_PRO, ">");
 
   // screen dots along the bottom
@@ -769,7 +774,26 @@ static void almUpdate(const std::vector<Alert>& alerts) {
   else placeDots();
 }
 
+// The banner sits in the space between the clock and the SYSTEM button, centred there, so it never runs
+// under the button; text that won't fit ends in "...".
+static void placePill() {
+  lv_obj_update_layout(lv_obj_get_parent(pill));
+  int left = lv_obj_get_x(hdrTime) + lv_obj_get_width(hdrTime) + 12;
+  int right = lv_obj_get_x(sysBtn) - 12;
+  int room = max(140, right - left), maxw = room - 24 - 15;          // pill padding 12 + 12, dot 8 + gap 7
+  lv_point_t sz; lv_txt_get_size(&sz, lv_label_get_text(pillTxt), &font_bc17, 2, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  if (sz.x > maxw) {                                              // too long: drop "· SEE ALARMS" / "+2" first
+    String t = lv_label_get_text(pillTxt);
+    int k = t.indexOf("  \xC2\xB7  SEE "); if (k < 0) k = t.indexOf("  +");
+    if (k > 0) setTxt(pillTxt, t.substring(0, k));
+  }
+  lv_obj_set_style_max_width(pillTxt, maxw, 0);
+  lv_obj_update_layout(pill);
+  lv_obj_align(pill, LV_ALIGN_TOP_LEFT, left + (room - lv_obj_get_width(pill)) / 2, 4);
+}
+
 void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alerts) {
+  controlsGuard(s);                                // put back things that switched off after a network drop
   if (s_open >= 0 && millis() - displayLastTouchMs() > UI_RETURN_HOME_MS) closeFull();   // back to the dials after a minute
   // refresh 4 dial images of the screen on show each second
   if (s_pages && s_open < 0) for (int done = 0, tries = 0; done < 4 && tries < s_count; tries++) {
@@ -833,9 +857,10 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
                                &s.led[0], &s.led[1], &s.wave[0], &s.wave[1] };
   int on = 0, nc = 0;
   for (auto* d : devs) if (d->configured) { nc++; if (d->online) on++; }
-  setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE  \xC2\xB7  ") : s.internet == 3 ? "REEFBEAT: " + String(s.cloudOffCount()) + " OFFLINE  \xC2\xB7  " : String(""))
-                 + "SYSTEM  \xC2\xB7  " + String(on) + "/" + String(nc));
+  setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE  \xC2\xB7  ") : s.internet == 3 ? "REEFBEAT " + String(s.cloudOffCount()) + " OFF  \xC2\xB7  " : String(""))
+                 + "SYSTEM  \xC2\xB7  " + String(on) + "/" + String(nc) + (fwUpdateAvailable() ? String("  \xC2\xB7  #3DDC97 UPDATE FIRMWARE#") : String("")));
   lv_obj_set_style_text_color(hdrDev, on < nc || s.internet >= 2 ? C_WARN : C_SUB, 0);
+  placePill();
 }
 
 // Auto-rotate between dial screens (Seconds per page on the settings page, 20 s by default).

@@ -42,6 +42,8 @@ struct Settings {
   float matRollM     = 35.f;   // length of a new ReefMat roll (m): ReefMat 1200 = 35 m; the dial ring is roll left / this
 
   bool    autoRotate = true;   // cycle through pages when nobody is touching the screen
+  bool    updateCheck = true;  // look for new firmware on GitHub once a day (nothing installs by itself)
+  bool    autoRestore = true;  // Pro: switch devices back on when they turn themselves off just after a network drop
 #ifdef REEF_PRO
   uint8_t rotateSec  = 20;     // seconds per dial screen
 #else

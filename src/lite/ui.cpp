@@ -16,6 +16,7 @@
 #include "eventlog.h"
 #include "history.h"
 #include "vpn.h"
+#include "fw_update.h"
 #include <lvgl.h>
 #include "esp_heap_caps.h"
 #include <WiFi.h>
@@ -1610,6 +1611,9 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       if (on) onN++; else bad += String(bad.length() ? ", " : "") + names[i];
     }
     setTxt(sysCount, String(onN) + "/" + String(cfgN));
+    // firmware version under the title; when a newer one is published: "V2.0.30 Â· UPDATE 2.0.31" in green
+    if (fwUpdateAvailable()) { setTxt(sysVer, "V" FW_VERSION " \xC2\xB7 UPDATE " + fwInfo().latest); setCol(sysVer, C_OK); }
+    else { setTxt(sysVer, "V" FW_VERSION); setCol(sysVer, C_LBL); }
     setCol(sysCount, onN == cfgN ? C_TEXT : C_WARN);
     setCol(sysL2, s.internet >= 2 ? C_WARN : C_LBL);
     String rbOff = s.internet == 3 ? upper(s.cloudOffNames()) : String();
