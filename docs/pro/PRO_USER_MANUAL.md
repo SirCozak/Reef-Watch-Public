@@ -44,7 +44,7 @@ The dashboard shows up to six round dials per screen on two screens; each dial i
 | 1 | Temperature, pH, Salinity, ORP, Dosing, Dosing 2 (with a second ReefDose) |
 | 2 | Power, Lights, Flow, Pumps, ATO, ReefMat |
 
-The Temperature dial shows a flame and HEATING while the heater is on, and a snowflake and COOLING while the cooling fans are on. From your lights' sunset to their sunrise the Lights dial shows a night look with tonight's moon phase: *Moonlight* while the moon channel is on, then *Night*, or *New moon* at new moon. It follows the lights' own schedule; lights switched off show SWITCHED OFF instead. A second ReefDose, if you have one, adds its own dial next to the first. The System view – routines, event log, firmware version – opens from the **SYSTEM** button at the top right, which also shows how many devices are online (amber if any aren't). Pages unticked on the settings page are left out and the rest move up; a bottom row with fewer than three dials is centred.
+The Temperature dial shows a flame and HEATING while the heater is on, and a snowflake and COOLING while the cooling fans are on. From your lights' sunset to their sunrise the Lights dial shows a night look with tonight's moon phase: *Moonlight* while the moon channel is on, then *Night*, or *New moon* at new moon. It follows the lights' own schedule; lights switched off show *OFF BY REEF WATCH* or *OFF UNEXPECTEDLY* instead. A second ReefDose, if you have one, adds its own dial next to the first. The System view – routines, event log, firmware version – opens from the **SYSTEM** button at the top right, which also shows how many devices are online (amber if any aren't). Pages unticked on the settings page are left out and the rest move up; a bottom row with fewer than three dials is centred.
 
 **Moving between screens:** tap the round arrow buttons at the left and right edges of the screen (‹ goes back, › goes forward; the one with nowhere to go is dimmed). The dots at the bottom show which screen you're on. Swiping doesn't change screen, so a finger dragged across a dial never opens it by mistake.
 
@@ -182,7 +182,7 @@ The VPN is only used when the Pro is not on your home Wi-Fi. If the tunnel can't
 
 ## Screen at night
 
-Between the **Screen off at** and **Screen on at** times (settings page, Display) the screen is off. Touch it to turn it on for 15 minutes – that first touch only wakes it, so it can't press a button. A problem that needs you (one that stops the page rotation, such as a leak, an empty ATO or a full skimmer cup) turns the screen on and keeps it on until it is cleared.
+Between the **Screen off at** and **Screen on at** times (settings page, Display) the screen is off. Touch it to turn it on for 15 minutes – that first touch only wakes it, so it can't press a button. A problem that needs you – a red alarm such as a leak or an ATO stop, or an amber one such as a full skimmer cup – turns the screen on and keeps it on until it is cleared.
 
 The Pro's backlight can only be fully on or off, so instead of dimming it can lay a dark **night shade** over the picture (settings page: *Night shade %*, 0 = off), either from sunset to sunrise or between set hours. For sunset and sunrise enter your latitude and longitude (search the web for your town plus "latitude longitude"); there is no built-in location, and the page shows today's times.
 
