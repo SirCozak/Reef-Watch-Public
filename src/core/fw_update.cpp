@@ -5,6 +5,7 @@
 #include "settings.h"
 #include "eventlog.h"
 #include "ui.h"
+#include "display.h"
 #include <lvgl.h>
 #include "avg24.h"
 #include <WiFi.h>
@@ -27,8 +28,14 @@ static void tlsFree(void* p) { heap_caps_free(p); }
 // what the framework's own allocator does (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC): fast internal RAM only
 static void* tlsCallocInternal(size_t n, size_t size) { return heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 struct TlsInPsram {
+#ifdef REEF_PRO
+  // Pro: plenty of fast memory (~210 KB free), and TLS working in PSRAM competed with the 7" panel for the
+  // memory bus during a download, so the picture flickered: keep TLS in fast memory there.
+  TlsInPsram() {} ~TlsInPsram() {}
+#else
   TlsInPsram()  { mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree); }
   ~TlsInPsram() { mbedtls_platform_set_calloc_free(tlsCallocInternal, tlsFree); }
+#endif
 };
 
 #ifdef REEF_PRO
@@ -73,7 +80,7 @@ static String notesSince(const String& all) {
       if (keep) out += (out.length() ? "\n" : "") + String("Version ") + v + "\n";
       continue;
     }
-    if (keep && out.length() < 6000) out += line + "\n";
+    if (keep && out.length() < 16000) out += line + "\n";
   }
   out.trim();
   return out;
@@ -105,7 +112,7 @@ static void checkTask(void*) {
     // the new version number a few minutes before the new notes file)
     bool notesMissing = newer && s_fw.notes.indexOf("Version " + v) < 0;
     if (v != s_fw.latest || notesMissing) {
-      String n = httpsGet(String(FW_BASE) + FW_EDITION "-notes.txt", code, 16000);
+      String n = httpsGet(String(FW_BASE) + FW_EDITION "-notes.txt", code, 40000);
       s_fw.notes = code == 200 ? notesSince(n) : String("");
       if (newer && v != s_fw.latest) evLog(EV_SYSTEM, "Reef Watch", "update available: " + v, 0);
     }
@@ -124,6 +131,7 @@ static void checkTask(void*) {
 // download never touches flash), then write it to flash in one go (10-15 s).
 #include <Update.h>
 static volatile bool s_writing = false;
+static volatile bool s_warnStart = false, s_goWrite = false;   // download done: screen warning, then write
 static bool downloadThenFlash(const String& url, String& err) {
   WiFiClientSecure c; c.setCACert(FW_ROOT_CAS); c.setHandshakeTimeout(30); c.setTimeout(30);
   HTTPClient h; h.setTimeout(30000); h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
@@ -150,7 +158,11 @@ static bool downloadThenFlash(const String& url, String& err) {
   h.end(); c.stop();
   if (got != len) { heap_caps_free(buf); err = "download stopped at " + String((int)((int64_t)got * 100 / len)) + " %"; return false; }
   if (buf[0] != 0xE9) { heap_caps_free(buf); err = "the download is not a firmware file"; return false; }
-  s_writing = true;                                       // screen: Installing - do not unplug
+  // Writing flash interrupts the 7" panel's picture, so the screen goes dark for it - after a 10 s warning
+  // on screen (the loop task shows it and turns the backlight off, then lets us write)
+  s_goWrite = false; s_warnStart = true;
+  for (uint32_t t = millis(); !s_goWrite && millis() - t < 20000; ) delay(50);
+  s_writing = true;
   bool ok = Update.begin(len, U_FLASH);
   for (int off = 0; ok && off < len; off += 4096) { int n = min(4096, len - off); ok = Update.write(buf + off, n) == (size_t)n; }
   ok = ok && Update.end(true);
@@ -158,6 +170,18 @@ static bool downloadThenFlash(const String& url, String& err) {
   heap_caps_free(buf);
   s_writing = false;
   return ok;
+}
+#endif
+
+#ifdef REEF_PRO
+// "Warning - install starting in 10 ... screen will go blank for 20 seconds", then the backlight off. Blocks (loop task).
+void fwBlankWarning() {
+  for (int left = 10; left > 0; left--) {
+    uiShowSetup(true, "Warning", "install starting in " + String(left), "screen will go blank\nfor 20 seconds\ndo not unplug");
+    uint32_t t = millis();
+    while (millis() - t < 1000) { lv_timer_handler(); delay(20); }
+  }
+  displaySetBrightness(0);
 }
 #endif
 
@@ -213,11 +237,13 @@ void fwUpdateTick() {
     static uint32_t progAt = 0;
     if (s_fw.progress != lastProg) { lastProg = s_fw.progress; progAt = now; }
 #ifdef REEF_PRO
-    static bool wroteShown = false;
-    if (s_writing) {                                       // writing to flash: the stall check doesn't apply
-      if (!wroteShown) { wroteShown = true; uiShowSetup(true, "Installing", "writing the update", "do not unplug"); }
-      progAt = now;
-    } else
+    if (s_warnStart) {                                     // downloaded: 10 s warning, then dark while it writes
+      s_warnStart = false;
+      fwBlankWarning();
+      s_goWrite = true;
+    }
+    if (s_writing || s_goWrite) progAt = now;              // writing to flash: the stall check doesn't apply
+    if (s_goWrite) { if (!s_installDone) return; } else
 #endif
     if (s_fw.progress / 5 != shown) { shown = s_fw.progress / 5; uiShowSetup(true, "Updating firmware", "downloading " + String(s_fw.progress) + " %", "do not unplug"); }
     // Stalled: no progress for 90 s (the connection to GitHub stopped). A half-written update is never
@@ -237,6 +263,9 @@ void fwUpdateTick() {
       delay(1500); ESP.restart();
     }
     evLog(EV_SYSTEM, "Reef Watch", s_fw.error, 1, true);
+#ifdef REEF_PRO
+    if (s_goWrite) { displaySetBrightness(255); s_goWrite = false; }
+#endif
     s_fw.state = FwState::Failed; s_busy = false;
     uiShowSetup(false, "", "", "");
     return;

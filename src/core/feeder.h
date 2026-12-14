@@ -7,7 +7,7 @@ struct FeederState;
 void feederPoll();                               // from the poller task: read FEEDER_DATA, send a waiting command
 // Queue a command for the poller task (sent within a second or so). false if one is already waiting or
 // there is no feeder. Commands: "feed" (one feed now), "full" (drum refilled), "tara" (drum empty: zero),
-// "skip" / "unskip" (today a break day or not), "sched" (write feedMin/feedTurns below as the everyday schedule).
+// "skip" / "unskip" (today a break day or not), "ofon" / "ofoff" (overfeed protection), "sched" (write feedMin/feedTurns below as the everyday schedule).
 bool feederCommand(const String& what);
 // queue a new feeding plan: n feeds (1-4) on the days in `days` (bit 0 Monday .. bit 6 Sunday)
 bool feederSchedule(int n, const int16_t mins[4], const uint8_t turns[4], uint8_t days);

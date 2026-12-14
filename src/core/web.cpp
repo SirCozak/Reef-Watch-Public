@@ -384,16 +384,17 @@ static void handleUpdateUpload() {
 #endif
     if (Update.write(up.buf, up.currentSize) != up.currentSize) Update.printError(Serial);
     static uint32_t lastUi = 0;
-    if (millis() - lastUi > 500) { lastUi = millis();
+    if (millis() - lastUi > 3000) { lastUi = millis();   // (each redraw pauses the upload)
       uiShowSetup(true, "Updating firmware", "receiving " + String(up.totalSize / 1024) + " KB", "do not unplug"); lv_timer_handler(); }
   } else if (up.status == UPLOAD_FILE_END && s_updateAuthOk) {
 #ifdef REEF_PRO
     if (s_upBuf) {
-      uiShowSetup(true, "Installing", "writing the update", "do not unplug"); lv_timer_handler();
-      bool ok = !s_upOverflow && s_upLen > 65536 && s_upBuf[0] == 0xE9 && Update.begin(s_upLen, U_FLASH);
+      bool good = !s_upOverflow && s_upLen > 65536 && s_upBuf[0] == 0xE9;
+      if (good) fwBlankWarning();                    // 10 s countdown, then dark while flash is written
+      bool ok = good && !s_upOverflow && s_upLen > 65536 && s_upBuf[0] == 0xE9 && Update.begin(s_upLen, U_FLASH);
       for (size_t off = 0; ok && off < s_upLen; off += 4096) { size_t n = min((size_t)4096, s_upLen - off); ok = Update.write(s_upBuf + off, n) == n; }
       if (ok) ok = Update.end(true);
-      if (!ok) { Update.abort(); s_upFail = true; }
+      if (!ok) { Update.abort(); s_upFail = true; displaySetBrightness(255); }
       heap_caps_free(s_upBuf); s_upBuf = nullptr;
       if (!ok) Update.printError(Serial);
       return;

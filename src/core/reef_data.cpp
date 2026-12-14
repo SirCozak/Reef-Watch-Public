@@ -281,6 +281,17 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
       add(out, Level::Warn, "ReefWave " + String(i + 1) + ": " + s.wave[i].mode);
   }
 
+#ifdef REEF_PRO
+  // --- nothing answering at all: usually Reef Watch itself has lost Wi-Fi (red; SYSTEM shows DEVICE OFFLINE 0/n)
+  {
+    const DeviceMeta* dv[] = { &s.control, &s.ato, &s.dose, &s.dose2, &s.mat, &s.run, &s.power,
+                               &s.led[0], &s.led[1], &s.wave[0], &s.wave[1], &s.feeder };
+    int nc = 0, on = 0;
+    for (auto* d : dv) if (d->configured) { nc++; if (d->online) on++; }
+    if (nc && !on) { s_pg = PG_SYS; add(out, Level::Alarm, "No devices answering"); }
+  }
+#endif
+
   // --- EHEIM autofeeder+ (optional): offline, food low (amber), drum empty (red) --------------------
   if (s.feeder.configured) {
     s_pg = PG_SYS;                                 // no dial in the grid: shown by the FEEDER button in the top bar

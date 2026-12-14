@@ -1129,6 +1129,7 @@ void uiInit() {
 void uiShowSetup(bool show, const String& l1, const String& l2, const String& l3) {
   if (show) {
     setTxt(setupL1, l1); setTxt(setupL2, l2); String u = l3; u.toUpperCase(); setTxt(setupL3, u);
+    setCol(setupL1, l1 == "Warning" ? C_WARN : C_TEXT);      // the update's countdown warning in amber
     lv_obj_align(setupL1, LV_ALIGN_CENTER, 0, 104 - 120);
     lv_obj_clear_flag(setupPanel, LV_OBJ_FLAG_HIDDEN);
     if (setupBack) lv_obj_clear_flag(setupBack, LV_OBJ_FLAG_HIDDEN);

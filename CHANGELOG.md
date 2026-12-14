@@ -5,6 +5,20 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.55 — 14 Dec 2026
+- **Clearer top bar:**
+  - The banner now reads *ALL OK* (green), *WARNING* (amber) for any warning, or *ATTENTION REQUIRED* (red) for any alarm. The details are on the alarms screen, the dials and the SYSTEM and FEEDER buttons, and tapping the banner jumps to the problem. The banner sits right next to the buttons.
+  - The **SYSTEM** button says how your devices are doing, in the same colours: *SYSTEM · ONLINE · 10/10* (green), *SYSTEM · DEVICE OFFLINE · 7/10* when devices aren't answering (amber), and *SYSTEM · REEFBEAT OFFLINE · 7/10* when devices can't reach the ReefBeat cloud (amber; they still work locally). The count is the devices that are fine. If no device answers at all (usually Reef Watch has lost Wi-Fi) it shows *DEVICE OFFLINE · 0/10* in red and raises a *No devices answering* alarm.
+  - The **FEEDER** button shows the food left (*FEEDER · 98%*); the next feed time is on the feeder dial.
+  - When the top bar is short of room, the date steps aside; the time always stays.
+- **Feeder controls:**
+  - *Overfeed protection* can be turned on or off. When on, feeds started by touching the feeder are limited to 3 turns a day; scheduled feeds are not affected.
+  - The schedule offers 1 or 2 turns a feed (the feeder's limit).
+  - *Skip today*, *Overfeed protection* and saving the schedule all send the feeder's settings, and the feeder resets its food level to 100% whenever that happens (from its own web page too). Each now says so in amber.
+- **Updates without flicker:** once an update has downloaded, the pop-up counts down *Warning – install starting in 10… – screen will go blank for 20 seconds – do not unplug*, then the screen goes dark while the update is written and the Pro restarts by itself. Same for an update file uploaded from a computer. The dials behind the pop-up are no longer redrawn while it downloads.
+- **Much faster uploads from a computer:** an update file uploaded on the settings page now takes about 30 seconds instead of several minutes.
+- **What's new:** longer notes are shown in full, so a jump over several versions lists everything that changed.
+
 ## Pro 1.0.46 — 14 Dec 2026
 - **Uploads from a computer download first too:** an update file uploaded on the settings page (or pushed from a PC) is now received whole into PSRAM and then written to flash in one go (*Installing – do not unplug*, about 15 s), like updates from GitHub. Before, it was written as it arrived, which was slow and could hang.
 

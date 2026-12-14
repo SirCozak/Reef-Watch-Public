@@ -37,3 +37,69 @@
 == 2.0.27 ==
 - ReefMat roll end: the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber Fleece nearly finished warning that doesn't stop the page rotation; the dial shows COUNTER AT 0 and how far past it the roll has gone. The red Fleece roll finished alarm now comes only from the ReefMat itself reporting the roll has run out.
 - Learns your roll length: when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
+
+== 2.0.26 ==
+- Lights at night: the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows Moonlight as before; after the moonlight hours it shows Night with tonight's moon phase, and at new moon (moonlight 0%) New moon. Lights switched off or set to manual keep the day look with SWITCHED OFF, so they're never taken for night.
+
+== 2.0.25 ==
+- Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
+
+== 2.0.24 ==
+- Ready for other people's tanks: no device addresses are built in any more – a new unit finds your devices with Scan network for devices. (Units already set up keep their addresses.)
+- Passwords card: the settings page warns while the update password is still the default (`reefota`), and you can now set an optional settings page password (user name reefwatch). Reset password on the System page removes it.
+- About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
+- The settings page's raw device data no longer shows a device's ReefBeat cloud key.
+- Fix: screenshots from `/api/screenshot` were cut short.
+
+== 2.0.23 ==
+- ReefBeat status per device: Reef Watch now asks each Red Sea device whether it is connected to the ReefBeat cloud (all of them every couple of minutes). Before, it relied on the devices' "internet connected" flag, which stays on during a ReefBeat outage or maintenance, so the warning never showed. When some devices are off the cloud the System page shows the count, e.g. REEFBEAT: 4 OFFLINE (or the name, if it fits); when all are off, REEFBEAT CLOUD OFFLINE as before. The event log names the devices that dropped off and came back. A device counts as off after two readings in a row.
+- Alarm ranges on the settings page: a tick box for Use the ranges set in the ReefBeat app; when ticked, the page shows the normal / warning / critical bands it reads from the ReefControl. Your own ranges now have the same four numbers per probe (critical below, normal from, normal to, critical above) instead of min/max with a 10 % warning band; existing settings carry over unchanged. Salinity unit is a drop-down. ATO, dosing, fleece and calibration settings moved to their own Warnings & maintenance card.
+
+== 2.0.22 ==
+- System page tidied: the firmware version is now directly under SYSTEM, and the line with the IP address is followed by MEM on its own line and then UPTIME (in days and hours after the first day).
+
+== 2.0.21 ==
+- Dim from sunset to sunrise: night dimming can follow the time of year instead of fixed hours, with an optional offset in minutes. Enter your latitude and longitude on the settings page (no built-in location); it shows today's times.
+- Screen off at night: set Screen off at / Screen on at. In between the screen is off; a touch turns it on for 15 minutes (that touch presses nothing). A problem that stops the page rotation turns it on and keeps it on until cleared.
+
+== 2.0.20 ==
+- Dosing page ring: the bottle levels now grow from the sides of the ring (3 and 9 o'clock) – the top bars upwards, the bottom bars downwards – instead of rising from the bottom.
+
+== 2.0.19 ==
+- Dosing page: the ring now shows what's left in each bottle out of its full size, filling from the bottom up like a bottle: Part 1 top left, Part 2 top right, Part 3 bottom left, Part 4 bottom right (was four static coloured quarters). Bottle sizes are set per head in the Dosing card on the settings page, defaulting to the Red Sea 4-part Large kit (2000 / 2000 / 1000 / 1000 ml; Part 2 comes as two 2 L bottles). Levels are read from the ReefDose every 10 minutes. Included in backups.
+
+== 2.0.18 ==
+- ReefMat page: the ring now shows the roll left as a share of a new roll (was days of fleece, full at 60 days). New setting ReefMat new roll length (m) on the settings page, 35 by default (ReefMat 1200); set it for smaller ReefMats. Included in backups.
+
+== 2.0.17 ==
+- ATO page: the ring now shows the water left as a share of the reservoir size set on the settings page (full when just refilled, shrinking as it empties). Days left and the other lines are unchanged; without a reservoir size the ring keeps the 30-day scale.
+
+== 2.0.16 ==
+- Backup & restore on the settings page: download every setting to a dated file (Wi-Fi including passwords, device addresses, alarm ranges, pages, screen, dosing labels; the VPN config only if ticked) and load it back here or onto a replacement or second unit. Not included: the update password.
+- ReefBeat cloud status: when your Red Sea devices report they can't reach the ReefBeat cloud, the System page shows REEFBEAT CLOUD OFFLINE in amber, and the event log records when it goes offline and comes back. Reef Watch itself is unaffected – it always talks to your devices directly.
+
+== 2.0.15 ==
+- ATO page: new AVG x.xx L/DAY line above TODAY (the ATO's own average when it has one, otherwise Reef Watch's record).
+- ATO days estimate: with only today recorded so far, today's top-up is used as it stands instead of being scaled up to a full day.
+
+== 2.0.14 ==
+- ATO days left estimate now comes from the Lite's own record: its daily top-up totals (up to 14 days), else the ATO's last known daily average (saved by the Lite, so a reservoir reset doesn't lose it), else today's top-up so far scaled to a day. Only if none is known yet does the page show litres left.
+- System page shows the fast memory free (MEM ...K, amber below 40 KB); a warning goes in the event log if it runs low. Large data moved out of fast memory as on the Pro.
+
+== 2.0.13 ==
+- ATO days left estimate: right after a reservoir reset the ReefATO+ has no days-left figure (it restarts its averages). The ATO page now shows "estimated days" from Reef Watch's own record of daily top-ups until the ATO's figure returns.
+- Wi-Fi: restarts itself after 10 minutes without Wi-Fi; reconnects retried every 30 s; moves to a much stronger access point of the same network when the signal is weak.
+
+== 2.0.12 ==
+- VPN (WireGuard) for using the Lite away from home, e.g. at work: paste the home router's WireGuard client config into the new VPN section of the settings page (pre-shared key supported, router port editable). Only used when not on the home Wi-Fi; status on the settings page and the System page (VPN HOME); connections in the event log.
+- Second Wi-Fi network (e.g. work): the Lite joins whichever of the two is in range; the first is home.
+
+== 2.0.11 ==
+- Graphs. Tap the Temperature, pH, Salinity, ORP or Power page for the last 24 hours (tap again for 7 days, again to close). The settings page has a Graphs page with 24 h / 7 days / 30 days for every reading plus daily top-up and dosing. History is one fixed ~30 KB file, saved every 30 minutes.
+
+== 2.0.10 ==
+- Event log: entries made just after a restart, before the clock is set, now get their real time instead of "--".
+
+== 2.0.9 ==
+- Event log. Devices switched on/off or changing mode, offline/online, pumps paused, sockets switched, probes disabled/enabled, alerts starting and clearing. Tap the System page to see the latest entries; the settings page has the last 30 days with filters and a CSV download. Capped at 256 KB of flash.
+- Settings page: ATO reservoir size is entered in litres (used by Reef Watch Pro).

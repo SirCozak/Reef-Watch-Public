@@ -11,6 +11,7 @@ void uiSetupText(const String& l1, const String& l2, const String& l3);   // src
 #include "controls.h"
 #include "fw_update.h"
 #include "feeder.h"
+bool webUpdating();
 #include "eventlog.h"
 #include "history.h"
 #include <WiFi.h>
@@ -41,7 +42,7 @@ static const char* PAGE_NAME[] = { "Overview", "Temperature", "pH", "Salinity", 
                                    "ReefDose 2", "ReefMat", "Pumps \xC2\xB7 ReefRun", "Power \xC2\xB7 ReefControl Power",
                                    "Lights \xC2\xB7 ReefLED", "Flow \xC2\xB7 ReefWave", "System", "Feeder" };
 
-static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev, *sysBtn;
+static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev, *sysBtn, *sysArrow;
 static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
 static lv_obj_t *evBtn, *evBtnTxt, *evBox;      // System view: Event log button and the list it shows
 static lv_obj_t *refBtn;                        // ReefDose view: Refill button (4-part kits)
@@ -49,8 +50,9 @@ static bool s_evView = false;
 static lv_obj_t *wnBtn, *wnBox, *wnLbl;          // System view: What's new (release notes of a waiting update)
 static bool s_wnView = false;
 // Feeder (EHEIM autofeeder+): FEEDER button in the top bar, and its schedule view (days, up to 4 feeds, save)
-static lv_obj_t *fdBtn, *fdIco, *fdTxt, *schBox, *schDay[7], *schRow[4], *schTime[4], *schTurn[4], *schAdd, *schSave, *schSaveTxt;
+static lv_obj_t *fdBtn, *fdIco, *fdTxt, *schBox, *schDay[7], *schRow[4], *schTime[4], *schTurn[4], *schAdd, *schSave, *schSaveTxt, *schWarn;
 static bool s_schView = false;
+static String s_fdFull = "FEEDER", s_fdShort;
 static int s_schN = 0; static int16_t s_schMin[4]; static uint8_t s_schTurns[4]; static uint8_t s_schDays = 0x7F;
 static uint32_t s_schHold = 0; static bool s_schFired = false;
 static void schSetView(bool on);
@@ -566,6 +568,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_set_size(pillDot, 8, 8);
   lv_obj_set_style_radius(pillDot, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_bg_opa(pillDot, LV_OPA_COVER, 0);
+  lv_obj_add_flag(pillDot, LV_OBJ_FLAG_HIDDEN);              // no dot: the colour says it
   pillTxt = mkLabel(pill, &font_bc17, C_OK, "STARTING");
   lv_obj_set_style_text_letter_space(pillTxt, 2, 0);
   lv_label_set_long_mode(pillTxt, LV_LABEL_LONG_DOT);    // too long for the space: ends in "..."
@@ -588,7 +591,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_add_event_cb(sysBtn, sysBtnEvt, LV_EVENT_CLICKED, nullptr);
   hdrDev = mkLabel(sysBtn, &font_bc17, C_SUB, "SYSTEM");
   lv_label_set_recolor(hdrDev, true);                    // "UPDATE" in green when there is new firmware
-  mkLabel(sysBtn, &font_bc17, C_PRO, ">");
+  sysArrow = mkLabel(sysBtn, &font_bc17, C_PRO, ">");
   fdBuild(scr);
 
   // screen dots along the bottom
@@ -824,6 +827,7 @@ static void schDraw() {
   }
   int y = 46 + s_schN * 62 + 4;
   lv_obj_set_y(schAdd, y); lv_obj_set_y(schSave, y);
+  lv_obj_set_y(schWarn, y + 50);
   schBtnCol(schAdd, s_schN < 4 ? C_OK : C_DOT, false);
   schBtnCol(schSave, s_schN > 0 ? C_OK : C_DOT, true);
 }
@@ -832,11 +836,11 @@ static void schSetView(bool on) {
   if (s_schView) {
     const FeederState& f = s_lastState->feeder;
     s_schN = f.nFeeds; s_schDays = f.days;
-    for (int i = 0; i < 4; i++) { s_schMin[i] = i < f.nFeeds ? f.feedMin[i] : 720; s_schTurns[i] = i < f.nFeeds ? max<int>(1, f.feedTurns[i]) : 1; }
+    for (int i = 0; i < 4; i++) { s_schMin[i] = i < f.nFeeds ? f.feedMin[i] : 720; s_schTurns[i] = i < f.nFeeds ? constrain((int)f.feedTurns[i], 1, 2) : 1; }
     if (!s_schN) { s_schN = 1; s_schMin[0] = 720; s_schTurns[0] = 1; }
     schDraw(); setTxt(lv_obj_get_child(schSave, 0), "Save \xC2\xB7 hold 2 s");
     lv_obj_clear_flag(schBox, LV_OBJ_FLAG_HIDDEN); setTxt(actMsg, "");
-    setTxt(fvNote, "Tap a day on or off \xC2\xB7 - / + moves a feed 15 min \xC2\xB7 nothing changes until you save");
+    setTxt(fvNote, "- / + moves a feed 15 min \xC2\xB7 tap turns for 1 or 2");
   } else {
     lv_obj_add_flag(schBox, LV_OBJ_FLAG_HIDDEN);
     setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back");
@@ -856,7 +860,7 @@ static void schRowEvt(lv_event_t* e) {
   if (i >= s_schN) return;
   if (k == 0) s_schMin[i] = (s_schMin[i] + 1440 - 15) % 1440;
   else if (k == 1) s_schMin[i] = (s_schMin[i] + 15) % 1440;
-  else if (k == 2) s_schTurns[i] = s_schTurns[i] % 3 + 1;
+  else if (k == 2) s_schTurns[i] = s_schTurns[i] % 2 + 1;           // the feeder takes 1 or 2 turns a feed
   else if (k == 3 && s_schN > 1) {
     for (int j = i; j < s_schN - 1; j++) { s_schMin[j] = s_schMin[j + 1]; s_schTurns[j] = s_schTurns[j + 1]; }
     s_schN--;
@@ -885,7 +889,7 @@ static void schSaveEvt(lv_event_t* e) {
 static void schBuild(lv_obj_t* par) {
   schBox = lv_obj_create(par);
   lv_obj_remove_style_all(schBox);
-  lv_obj_set_size(schBox, ROW_W, 350); lv_obj_set_pos(schBox, ROW_X, ROW_Y0);
+  lv_obj_set_size(schBox, ROW_W, 378); lv_obj_set_pos(schBox, ROW_X, ROW_Y0);
   lv_obj_clear_flag(schBox, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(schBox, LV_OBJ_FLAG_CLICKABLE);              // a tap between the buttons doesn't close the view
   static const char* DL[7] = {"M", "T", "W", "T", "F", "S", "S"};
@@ -905,6 +909,8 @@ static void schBuild(lv_obj_t* par) {
   }
   schAdd = schMkBtn(schBox, 0, 0, 170, 40, "+ Add feed", C_OK, schAddEvt, 0);
   schSave = schMkBtn(schBox, 180, 0, 170, 40, "Save \xC2\xB7 hold 2 s", C_OK, schSaveEvt, 0);
+  schWarn = mkLabel(schBox, &font_bc17, C_WARN, "Warning: saving resets food level to 100%");
+  lv_obj_set_x(schWarn, 0);
   lv_obj_add_flag(schBox, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -934,6 +940,7 @@ static void fdBuild(lv_obj_t* scr) {
   lv_obj_set_size(fdIcoPart[1], 6, 6); lv_obj_set_pos(fdIcoPart[1], 3, 8);
   lv_obj_set_style_radius(fdIcoPart[1], LV_RADIUS_CIRCLE, 0); lv_obj_set_style_border_width(fdIcoPart[1], 2, 0);
   lv_obj_set_size(fdIcoPart[2], 2, 2); lv_obj_set_pos(fdIcoPart[2], 5, 14); lv_obj_set_style_bg_opa(fdIcoPart[2], LV_OPA_COVER, 0);
+  lv_obj_add_flag(fdIco, LV_OBJ_FLAG_HIDDEN);                 // word and level only
   fdTxt = mkLabel(fdBtn, &font_bc17, C_OK, "FEEDER");
   lv_obj_add_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
 }
@@ -1008,54 +1015,42 @@ static void almUpdate(const std::vector<Alert>& alerts) {
   else placeDots();
 }
 
-// The banner sits in the space between the clock and the SYSTEM button, centred there, so it never runs
-// under the button; text that won't fit ends in "...".
+// The banner sits right-aligned next to the FEEDER / SYSTEM buttons (8 px, the same gap as between them).
+// When the top bar is short of room only the date steps aside: the time always stays.
+static String s_dateFull, s_timeOnly;
 static void placePill() {
   lv_obj_update_layout(lv_obj_get_parent(pill));
-  // What the banner needs: its text without "· SEE ALARMS" / "+2" (those go first when space is short)
-  String core = lv_label_get_text(pillTxt);
-  { int k = core.indexOf("  \xC2\xB7  SEE "); if (k < 0) k = core.indexOf("  +"); if (k > 0) core = core.substring(0, k); }
   auto tw = [](const char* t) { lv_point_t sz; lv_txt_get_size(&sz, t, &font_bc17, 2, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE); return (int)sz.x; };
-  int need = tw(core.c_str()) + 24 + 15 + 4;
-  // Space is shared with the FEEDER button (if a feeder is set up): first the date and time step aside,
-  // then the FEEDER button drops to its icon; the SYSTEM button is never cut.
+  int need = tw(lv_label_get_text(pillTxt)) + 24 + 4;               // pill padding 12 + 12
   bool fd = !lv_obj_has_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
-  int sysX = lv_obj_get_x(sysBtn), dateL = lv_obj_get_x(hdrTime), dateR = dateL + tw(lv_label_get_text(hdrTime)) + 12;
-  int fdFull = fd ? 9 + 13 + 6 + tw(lv_label_get_text(fdTxt)) + 9 + 4 : 0, fdIcon = fd ? 9 + 13 + 9 + 4 : 0;
-  int gapFd = fd ? 8 : 0;
-  bool showDate = true, compact = false;
-  if (sysX - gapFd - fdFull - 12 - dateR < need) {
-    showDate = false;
-    if (fd && sysX - gapFd - fdFull - 12 - dateL < need) compact = true;
-  }
-  static int lastDate = -1, lastCompact = -1;
-  if ((int)showDate != lastDate) { if (showDate) lv_obj_clear_flag(hdrTime, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(hdrTime, LV_OBJ_FLAG_HIDDEN); lastDate = showDate; }
-  if ((int)compact != lastCompact) { if (compact) lv_obj_add_flag(fdTxt, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(fdTxt, LV_OBJ_FLAG_HIDDEN); lastCompact = compact; }
-  int left = showDate ? dateR : dateL;
-  int right = sysX - 12;
+  int sysX = lv_obj_get_x(sysBtn), dateL = lv_obj_get_x(hdrTime);
+  int right = sysX - 8;
   if (fd) {
+    setTxt(fdTxt, s_fdFull);
     lv_obj_update_layout(fdBtn);
     lv_obj_align_to(fdBtn, sysBtn, LV_ALIGN_OUT_LEFT_MID, -8, 0);
-    right = sysX - gapFd - (compact ? fdIcon : fdFull) - 12;
+    lv_obj_update_layout(fdBtn);
+    right = lv_obj_get_x(fdBtn) - 8;
   }
-  (void)fdIcon;
-  int room = max(140, right - left), maxw = room - 24 - 15;          // pill padding 12 + 12, dot 8 + gap 7
-  lv_point_t sz; lv_txt_get_size(&sz, lv_label_get_text(pillTxt), &font_bc17, 2, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-  if (sz.x > maxw) {                                              // too long: drop "· SEE ALARMS" / "+2" first
-    String t = lv_label_get_text(pillTxt);
-    int k = t.indexOf("  \xC2\xB7  SEE "); if (k < 0) k = t.indexOf("  +");
-    if (k > 0) setTxt(pillTxt, t.substring(0, k));
+  if (s_dateFull.length()) {
+    bool full = right - (dateL + tw(s_dateFull.c_str()) + 12) >= need;
+    setTxt(hdrTime, full ? s_dateFull : s_timeOnly);
   }
+  int left = dateL + tw(lv_label_get_text(hdrTime)) + 12;
+  int room = max(140, right - left), maxw = room - 24;
   lv_obj_set_style_max_width(pillTxt, maxw, 0);
   lv_obj_update_layout(pill);
-  lv_obj_align(pill, LV_ALIGN_TOP_LEFT, left + (room - lv_obj_get_width(pill)) / 2, 4);
+  lv_obj_align(pill, LV_ALIGN_TOP_LEFT, max(left, right - (int)lv_obj_get_width(pill)), 4);
 }
 
 void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alerts) {
   controlsGuard(s);                                // put back things that switched off after a network drop
   if (s_open >= 0 && millis() - displayLastTouchMs() > UI_RETURN_HOME_MS) closeFull();   // back to the dials after a minute
   // refresh 4 dial images of the screen on show each second
-  if (s_pages && s_open < 0) for (int done = 0, tries = 0; done < 4 && tries < s_count; tries++) {
+  // while an update downloads or installs the pop-up covers everything: don't redraw the dials behind it
+  // (it only loads the memory bus the 7" panel reads its picture from, which makes the picture flicker)
+  bool updating = fwInstalling() || webUpdating();
+  if (s_pages && s_open < 0 && !updating) for (int done = 0, tries = 0; done < 4 && tries < s_count; tries++) {
     s_rr = (s_rr + 1) % s_count;
     if (s_img[s_rr] && shown(s_rr)) { snap(s_rr); done++; }
   }
@@ -1083,21 +1078,22 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
   if (getLocalTime(&tmv, 0)) {
     char a[8], m[8], b[40]; strftime(a, sizeof a, "%a", &tmv); strftime(m, sizeof m, "%b", &tmv);
     snprintf(b, sizeof b, "%s %d %s \xC2\xB7 %02d:%02d", a, tmv.tm_mday, m, tmv.tm_hour, tmv.tm_min);
-    setTxt(hdrTime, b);
+    s_dateFull = b;
+    snprintf(b, sizeof b, "%02d:%02d", tmv.tm_hour, tmv.tm_min);
+    s_timeOnly = b;                                // placePill shows the date too when there is room
   }
   almUpdate(alerts);
-  // banner: worst alert; if it is on another screen, say so (tap the banner to go there)
+  // banner: ALL OK, ATTENTION REQUIRED (red) or WARNING (amber); tap it to go to the alert
   lv_color_t pc = overall == Level::Alarm ? C_ALARM : overall == Level::Warn ? C_WARN : C_OK;
-  String pt = "ALL PARAMETERS OK";
+  String pt = "ALL OK";
   s_alertScreen = -1;
   if (!alerts.empty()) {
     const Alert& a = alerts[0];
-    pt = upper(a.text);
+    // the details are on the alarms screen / the SYSTEM and FEEDER buttons: the banner just says how serious
+    pt = overall == Level::Alarm ? "ATTENTION REQUIRED" : "WARNING";
     int pg = (a.page < MAXP) ? a.page : 0;
     bool toAlm = s_almOn && a.level == Level::Alarm;
     s_alertScreen = toAlm ? s_screens : s_scr[pg];
-    if (s_alertScreen >= 0 && s_alertScreen != s_screen) pt += toAlm ? String("  \xC2\xB7  SEE ALARMS") : "  \xC2\xB7  SEE SCREEN " + String(s_alertScreen + 1);
-    else if (alerts.size() > 1) pt += "  +" + String((int)alerts.size() - 1);
   }
   // nothing wrong but something was switched off from the Pro: say so, so it isn't forgotten
   String offList = controlsOffList(s);
@@ -1120,24 +1116,32 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
                                &s.led[0], &s.led[1], &s.wave[0], &s.wave[1], &s.feeder };
   int on = 0, nc = 0;
   for (auto* d : devs) if (d->configured) { nc++; if (d->online) on++; }
-  setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE  \xC2\xB7  ") : s.internet == 3 ? "REEFBEAT " + String(s.cloudOffCount()) + " OFF  \xC2\xB7  " : String(""))
-                 + "SYSTEM  \xC2\xB7  " + String(on) + "/" + String(nc) + (fwUpdateAvailable() ? String("  \xC2\xB7  #3DDC97 UPDATE FIRMWARE#") : String("")));
-  lv_obj_set_style_text_color(hdrDev, on < nc || s.internet >= 2 ? C_WARN : C_SUB, 0);
-  {   // FEEDER button: next feed time; LOW (amber), EMPTY (red), OFFLINE (amber)
+  // SYSTEM button: ONLINE 10/10 (green), DEVICE OFFLINE 7/10 = devices answering (amber; red when none answer),
+  // REEFBEAT OFFLINE 7/10 = devices still on the ReefBeat cloud (amber). A device not answering comes first.
+  {
+    const char* dot = "  \xC2\xB7  ";
+    String st; lv_color_t sc; int n = on;
+    if (on < nc)                { st = "DEVICE OFFLINE"; sc = on == 0 ? C_ALARM : C_WARN; }
+    else if (s.internet >= 2)   { st = "REEFBEAT OFFLINE"; sc = C_WARN; n = max(0, nc - s.cloudOffCount()); }
+    else                        { st = "ONLINE"; sc = C_OK; }
+    setTxt(hdrDev, "SYSTEM" + String(dot) + st + dot + String(n) + "/" + String(nc)
+                   + (fwUpdateAvailable() ? String(dot) + "#3DDC97 UPDATE FIRMWARE#" : String("")));
+    lv_obj_set_style_text_color(hdrDev, sc, 0);
+    lv_obj_set_style_text_color(sysArrow, sc, 0);
+    lv_obj_set_style_border_color(sysBtn, sc, 0);
+  }
+  {   // FEEDER button: food left (98%); amber when low, EMPTY (red), OFFLINE (amber)
     const FeederState& f = s.feeder;
     if (!f.configured) lv_obj_add_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
     else {
       lv_obj_clear_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
       int st = f.online ? f.levelState : -1;
-      String t = "FEEDER";
-      if (!f.online) t += "  \xC2\xB7  OFFLINE";
-      else if (st == 2) t += "  \xC2\xB7  EMPTY";
-      else if (st == 1) t += "  \xC2\xB7  LOW";
-      else {
-        struct tm tv; int nx, dd, tu, la;
-        if (getLocalTime(&tv, 0) && feederNext(f, tv, nx, dd, tu, la)) { char b[8]; snprintf(b, sizeof b, "%02d:%02d", nx / 60, nx % 60); t += "  \xC2\xB7  " + String(b); }
-      }
-      setTxt(fdTxt, t);
+      String t;
+      if (!f.online) t = "OFFLINE";
+      else if (st == 2) t = "EMPTY";
+      else if (f.levelPct >= 0) t = String((int)f.levelPct) + "%";   // food left; the next feed time is on the feeder dial
+      s_fdShort = t;                                     // placePill picks the long or short text
+      s_fdFull = t.length() ? "FEEDER  \xC2\xB7  " + t : String("FEEDER");
       fdBtnColour(!f.online || st == 1 ? C_WARN : st == 2 ? C_ALARM : C_OK);
     }
   }

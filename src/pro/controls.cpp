@@ -782,18 +782,17 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
         r.tone = live ? tone : Tone::Disabled; r.caution = caution;
         Target t; t.key = key; t.kind = K_FEEDER; t.name = String(key).substring(3); addTgt(t);
       };
-      String times;
-      for (int i = 0; i < f.nFeeds; i++) {
-        char b[8]; snprintf(b, sizeof b, "%02d:%02d", f.feedMin[i] / 60, f.feedMin[i] % 60);
-        times += (i == 0 ? "" : i == f.nFeeds - 1 ? " & " : ", ") + String(b);
-      }
       String why = !f.configured ? String("Set the feeder's IP on the settings page") : !f.online ? String("Feeder offline")
                  : f.busy ? String("Sending...") : String("");
       row("fd:feed", "Feed now", why.length() ? why : String("One turn of the drum"), "Hold 2 s", 2000, Tone::On);
-      if (f.breakDay) row("fd:unskip", "Feed today after all", why.length() ? why : String("Today is a fasting day"), "Hold 2 s", 2000, Tone::Info);
-      else row("fd:skip", "Skip today", why.length() ? why : (times.length() ? "Feeds " + times + " today" : String("No feeds set")), "Hold 2 s", 2000, Tone::Info);
+      // Skip today and overfeed protection go in the feeder's settings packet, which resets its food level to 100%
+      const String warn = "Warning: resets food level to 100%";
+      if (f.breakDay) row("fd:unskip", "Feed today after all", why.length() ? why : warn, "Hold 2 s", 2000, Tone::Info, true);
+      else row("fd:skip", "Skip today", why.length() ? why : warn, "Hold 2 s", 2000, Tone::Info, true);
       row("fd:full", "Drum refilled", why.length() ? why : String("Sets the level to full"), "Hold 5 s", 5000, Tone::On);
       row("fd:tara", "Drum empty \xE2\x80\x93 zero", why.length() ? why : String("Only with the drum empty"), "Hold 5 s", 5000, Tone::Warn, true);
+      if (f.overfeeding) row("fd:ofoff", "Overfeed protection on", why.length() ? why : warn, "Turn off", 2000, Tone::Info, true);
+      else row("fd:ofon", "Overfeed protection off", why.length() ? why : warn, "Turn on", 2000, Tone::On, true);
       break;
     }
     case PG_SYS: {                                  // firmware update (when there is one), then one row per routine
@@ -882,7 +881,8 @@ static bool fireTarget(const Target& t) {
     case K_FEEDER:
       if (!feederCommand(t.name)) { s_fireErr = feederLastError().length() ? "Feeder: " + feederLastError() : String("Feeder busy - try again"); return false; }
       evLog(EV_COMMAND, "Autofeeder", t.name == "feed" ? "Feed now" : t.name == "skip" ? "Skip today" : t.name == "unskip" ? "Feed today after all"
-                                    : t.name == "full" ? "Drum refilled" : "Drum zeroed", 1);
+                                    : t.name == "full" ? "Drum refilled" : t.name == "ofon" ? "Overfeed protection on"
+                                    : t.name == "ofoff" ? "Overfeed protection off" : "Drum zeroed", 1);
       return true;
     case K_FW:
       if (!fwInstall()) { s_fireErr = "No update to install, or one is running"; return false; }

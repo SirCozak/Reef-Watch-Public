@@ -133,11 +133,11 @@ static void store(JsonObjectConst o, const String& mac) {
 }
 
 // SET_FEEDER_DATA carries every setting; build it from what the feeder last sent, with the changes
-static String settingsExtra(const FeederState& f, int breakDay, const String& config) {
+static String settingsExtra(const FeederState& f, int breakDay, const String& config, int overfeed = -1) {
   String cfg = config.length() ? config : String("[]");
   String sync, partner;
   { JsonDocument q; q.set(f.sync); serializeJson(q, sync); q.set(f.partner); serializeJson(q, partner); }
-  return ",\"configuration\":" + cfg + ",\"overfeeding\":" + String(f.overfeeding ? 1 : 0) + ",\"sync\":" + sync +
+  return ",\"configuration\":" + cfg + ",\"overfeeding\":" + String(overfeed >= 0 ? overfeed : f.overfeeding ? 1 : 0) + ",\"sync\":" + sync +
          ",\"partnerName\":" + partner + ",\"sollRegulation\":" + String(f.sollReg) + ",\"feedingBreak\":" +
          String(f.feedingBreak ? 1 : 0) + ",\"breakDay\":" + String(breakDay);
 }
@@ -171,7 +171,12 @@ void feederPoll() {
   if (cmd == "feed")        title = "SET_MANUAL_FEED";
   else if (cmd == "full")   title = "SET_FEEDER_FULL";
   else if (cmd == "tara")   title = "SET_FEEDER_TARA";
-  else if (cmd == "skip" || cmd == "unskip") { title = "SET_FEEDER_DATA"; extra = settingsExtra(f, cmd == "skip", f.config); }
+  // the settings packet always carries the whole schedule: never send it before the schedule has been read
+  else if (cmd == "skip" || cmd == "unskip" || cmd == "ofon" || cmd == "ofoff") {
+    if (!f.config.length()) s_err = "schedule not read yet";
+    else if (cmd == "ofon" || cmd == "ofoff") { title = "SET_FEEDER_DATA"; extra = settingsExtra(f, f.breakDay, f.config, cmd == "ofon"); }
+    else { title = "SET_FEEDER_DATA"; extra = settingsExtra(f, cmd == "skip", f.config); }
+  }
   else if (cmd == "sched") {
     if (f.config.length()) { title = "SET_FEEDER_DATA"; extra = settingsExtra(f, f.breakDay, newConfig(s_schN, s_schMin, s_schTurns, s_schDays)); }
     else s_err = "schedule not read yet";
