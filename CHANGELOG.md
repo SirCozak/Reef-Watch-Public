@@ -5,6 +5,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.37 — 14 Dec 2026
+- **Sunrise and sunset ring:** during a staggered sunrise the ring on the Lights dial now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.
+
 ## Pro 1.0.36 — 14 Dec 2026
 - **What's new on the screen:** while an update is waiting, tapping SYSTEM opens on *What's new* – the notes of every version newer than yours, newest first – with *Update firmware* (hold 5 s) above them. *Routines* goes back to the usual System view, which has a green *What's new* button (the event log button is shortened to *Log* beside it). The update row now reads *To 1.0.36 · this unit has 1.0.35*.
 - **Update screen:** the update pop-up and its countdown now sit on a black screen, so nothing around them moves before the screen goes dark.
@@ -209,6 +212,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.33 — 14 Dec 2026
+- **Sunrise and sunset ring:** during a staggered sunrise the ring on the lights page now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.
 
 ## 2.0.32 — 13 Dec 2026
 - **Sun and clouds on the lights page:** an icon now sits at the top of the page by day, where the moon sits at night – a sun, or the light, moderate or heavy cloud icon only while the program's clouds are actually running (title *LIGHTS · CLOUDS*). The bottom line gives today's cloud times from the lights' own schedule (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30*), or *NO CLOUDS*. The page keeps the same layout day and night, so the program name line is gone by day.

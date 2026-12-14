@@ -1,3 +1,6 @@
+== 2.0.33 ==
+- Sunrise and sunset ring: during a staggered sunrise the ring on the lights page now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.
+
 == 2.0.32 ==
 - Sun and clouds on the lights page: an icon now sits at the top of the page by day, where the moon sits at night – a sun, or the light, moderate or heavy cloud icon only while the program's clouds are actually running (title LIGHTS · CLOUDS). The bottom line gives today's cloud times from the lights' own schedule (CLOUDS 14:30–17:30, then CLOUDS UNTIL 17:30), or NO CLOUDS. The page keeps the same layout day and night, so the program name line is gone by day.
 - Staggered sunrise and sunset: with ReefBeat's staggered sunrise on, the page reads Sunrise (amber, rising-sun icon) from the first light coming on for twice the stagger, and Sunset (orange) for twice the stagger up to the last light going off, with STAGGERED · 15 MIN below. A light still waiting shows on at 10:15; one already out shows off.
@@ -38,7 +41,3 @@
 
 == 2.0.22 ==
 - System page tidied: the firmware version is now directly under SYSTEM, and the line with the IP address is followed by MEM on its own line and then UPTIME (in days and hours after the first day).
-
-== 2.0.21 ==
-- Dim from sunset to sunrise: night dimming can follow the time of year instead of fixed hours, with an optional offset in minutes. Enter your latitude and longitude on the settings page (no built-in location); it shows today's times.
-- Screen off at night: set Screen off at / Screen on at. In between the screen is off; a touch turns it on for 15 minutes (that touch presses nothing). A problem that stops the page rotation turns it on and keeps it on until cleared.

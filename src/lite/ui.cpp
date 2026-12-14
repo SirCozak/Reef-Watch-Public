@@ -1556,6 +1556,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     // stagger up to the last light going off. Needs two lights running their schedule with different offsets.
     int nowM = haveTime ? tmv.tm_hour * 60 + tmv.tm_min : -1;
     int phase = 0, stagger = 0;                   // 0 none, 2 sunrise, 3 sunset
+    float phaseFrac = 0;                          // ring: sunrise fills over its span, sunset empties
     if (!night && nowM >= 0) {
       int n = 0, minO = INT_MAX, maxO = INT_MIN, R = INT_MAX, S = INT_MIN;
       for (int i = 0; i < 2; i++) {
@@ -1566,8 +1567,10 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       }
       stagger = n >= 2 ? maxO - minO : 0;
       if (stagger > 0) {
-        if (nowM >= R && nowM < R + 2 * stagger) phase = 2;
-        else if (nowM >= S - 2 * stagger && nowM < S) phase = 3;
+        const float nowS = tmv.tm_hour * 3600 + tmv.tm_min * 60 + tmv.tm_sec, span = 2 * stagger * 60.f;
+        if (nowM >= R && nowM < R + 2 * stagger) { phase = 2; phaseFrac = (nowS - R * 60) / span; }
+        else if (nowM >= S - 2 * stagger && nowM < S) { phase = 3; phaseFrac = (S * 60 - nowS) / span; }
+        phaseFrac = constrain(phaseFrac, 0.f, 1.f);
       }
     }
     auto hhmm = [](int m) -> String { char b[8]; m = ((m % 1440) + 1440) % 1440; snprintf(b, sizeof b, "%02d:%02d", m / 60, m % 60); return String(b); };
@@ -1666,8 +1669,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
         lv_color_t pc = HEX(phase == 2 ? C_RISE_HEX : C_SET_HEX);
         pageTitleText[P_LED] = "LIGHTS" + String(DOT) + (phase == 2 ? "SUNRISE" : "SUNSET");
         pageTitleColor[P_LED] = pc;
-        int top = 0; for (int i = 0; i < 2; i++) if (s.led[i].online) top = max(top, s.led[i].intensity);
-        gaugeValue(gLed, top * 10, pc);
+        gaugeValue(gLed, (int)lroundf(phaseFrac * 1000), pc);   // time through the sunrise / sunset
         setTxt(gLed.value, phase == 2 ? "Sunrise" : "Sunset");
         setTxt(gLed.gap, accl ? String("ACCLIMATION ON") : String("STAGGERED" + String(DOT) + String(stagger) + " MIN"));
         setCol(gLed.gap, accl ? C_LBL : pc);
