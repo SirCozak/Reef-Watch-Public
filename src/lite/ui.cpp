@@ -954,13 +954,14 @@ void uiInit() {
   cloudLbl = mkLbl(tiles[P_LED], &font_inter10, C_LBL, 213, "");
   show(cloudIcon, false); show(cloudLbl, false);
 #ifdef REEF_PRO
-  const int dayY = 35;                          // Pro dial: icon above the title, program name kept
-  dayGlow = nullptr;
+  const int dayY = 50, glowD = 40;              // Pro dial: icon in its circle above the title, clear of the ring
+  lv_obj_align(gLed.line1, LV_ALIGN_CENTER, 0, 156 - 120);   // program name kept, so the rows sit a little lower
+  lv_obj_align(ledL2, LV_ALIGN_CENTER, 0, 175 - 120);
 #else
-  const int dayY = 58;                          // Lite: icon where the moon sits, same layout day and night
-  dayGlow = mkCircle(tiles[P_LED], 44, HEX(0x33301F), 0, 58);
-  lv_obj_set_style_bg_opa(dayGlow, LV_OPA_60, 0); show(dayGlow, false);
+  const int dayY = 58, glowD = 44;              // Lite: icon where the moon sits, same layout day and night
 #endif
+  dayGlow = mkCircle(tiles[P_LED], glowD, HEX(0x33301F), 0, dayY);
+  lv_obj_set_style_bg_opa(dayGlow, LV_OPA_60, 0); show(dayGlow, false);
   dayA = lv_canvas_create(tiles[P_LED]);
   if (!dayBuf) dayBuf = (lv_color_t*)psAlloc(DAY_BUF_N * sizeof(lv_color_t));
   lv_canvas_set_buffer(dayA, dayBuf, DAY_W, DAY_H, LV_IMG_CF_TRUE_COLOR_ALPHA);
@@ -1618,12 +1619,13 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       for (lv_obj_t* o : {moonGlow, moonA}) show(o, night);
       show(cloudIcon, false); show(cloudLbl, false);
       show(gLed.line2, !compact);                 // program name only on the Pro by day
-      lv_obj_set_style_text_font(gLed.value, compact ? &font_bc36 : &font_bc44, 0);
+      lv_obj_set_style_text_font(gLed.value, &font_bc36, 0);
       setCol(gLed.value, look ? HEX(0xEDE8D8) : C_TEXT);
       setCol(gLed.line1, night ? C_SUB : C_TEXT); setCol(ledL2, night ? C_SUB : C_TEXT);
-      lv_obj_set_width(pageTitle[P_LED], compact ? 170 : 120);   // wider row lower down: no scrolling title
-      lv_obj_align(pageTitle[P_LED], LV_ALIGN_CENTER, 0, (compact ? 88 : 56) - 120);
-      lv_obj_align(gLed.value, LV_ALIGN_CENTER, 0, (compact ? 118 : 116) - 120);
+      lv_obj_set_width(pageTitle[P_LED], 170);     // wide enough for LIGHTS · SUNRISE without scrolling
+      lv_obj_align(pageTitle[P_LED], LV_ALIGN_CENTER, 0, (compact ? 88 : 80) - 120);
+      lv_obj_align(gLed.value, LV_ALIGN_CENTER, 0, (compact ? 118 : 127) - 120);
+      lv_obj_align(gLed.line2, LV_ALIGN_CENTER, 0, 101 - 120);   // Pro by day: program name under the title
       setCol(gLed.gap, night ? C_MOONP : C_LBL);
     }
     auto row = [&](int i) -> String {

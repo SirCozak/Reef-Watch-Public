@@ -5,6 +5,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.38 — 14 Dec 2026
+- **Lights dial icon:** the sun, cloud, sunrise and sunset icons now sit in their own soft circle, lower down and clear of the ring (they ran into it), with the title, program name and figures moved down to make room.
+
 ## Pro 1.0.37 — 14 Dec 2026
 - **Sunrise and sunset ring:** during a staggered sunrise the ring on the Lights dial now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.
 

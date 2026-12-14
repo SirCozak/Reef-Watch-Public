@@ -1,3 +1,6 @@
+== 1.0.38 ==
+- Lights dial icon: the sun, cloud, sunrise and sunset icons now sit in their own soft circle, lower down and clear of the ring (they ran into it), with the title, program name and figures moved down to make room.
+
 == 1.0.37 ==
 - Sunrise and sunset ring: during a staggered sunrise the ring on the Lights dial now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.
 
@@ -41,7 +44,3 @@
 == 1.0.27 ==
 - ReefMat jam at the end of the roll: a jam once 90 % or more of the expected roll has been used now reads ReefMat jammed – the roll may have run out (dial: ROLL MAY BE OUT), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
 - Roll length recorded at the roll change: when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.
-
-== 1.0.26 ==
-- ReefMat roll end: the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber Fleece nearly finished warning that doesn't stop the page rotation; the dial shows COUNTER AT 0 and how far past it the roll has gone. The red Fleece roll finished alarm now comes only from the ReefMat itself reporting the roll has run out.
-- Learns your roll length: when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
