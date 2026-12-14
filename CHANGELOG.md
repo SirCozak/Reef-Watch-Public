@@ -5,6 +5,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.40 — 14 Dec 2026
+- **Update screen stays put:** while an update downloaded from GitHub, a once-a-second Wi-Fi check took the update pop-up away, which switched the screen back on, flashed up the System view, and then started the 20-second countdown again. The pop-up and the dark screen now stay until the Pro restarts.
+
 ## Pro 1.0.39 — 14 Dec 2026
 - **Lights dial icon:** the circle behind the icon is now solid, so it shows on the 7-inch screen (it was too faint to see).
 - **Less memory for update checks:** the once-a-day check with GitHub, and installing an update, used about 90 KB of the fast memory Wi-Fi relies on. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.
@@ -219,6 +222,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.35 — 14 Dec 2026
+- **Update screen stays put:** while an update downloaded from GitHub, a once-a-second Wi-Fi check took the *Updating firmware* screen away after a second. It now stays, with the progress, until Reef Watch restarts.
 
 ## 2.0.34 — 14 Dec 2026
 - **Less memory for update checks:** the once-a-day check with GitHub used about 90 KB of the fast memory Wi-Fi relies on, taking the Lite down to about 56 KB free for a moment. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.

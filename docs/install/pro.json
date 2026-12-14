@@ -1,8 +1,8 @@
 {
   "name": "Reef Watch Pro",
-  "version": "1.0.39",
+  "version": "1.0.40",
   "new_install_prompt_erase": true,
   "builds": [
-    { "chipFamily": "ESP32-S3", "parts": [ { "path": "reefwatch-pro-1.0.39-full.bin", "offset": 0 } ] }
+    { "chipFamily": "ESP32-S3", "parts": [ { "path": "reefwatch-pro-1.0.40-full.bin", "offset": 0 } ] }
   ]
 }

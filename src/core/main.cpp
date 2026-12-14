@@ -151,7 +151,7 @@ static void wifiTick() {
     { static uint32_t lastR = 0; if (millis() - lastR > 30000) { lastR = millis(); Serial.printf("[wifi] rssi %d dBm ch %d %s\n", WiFi.RSSI(), WiFi.channel(), WiFi.BSSIDstr().c_str()); } }
     vpnTick();                                  // tunnel home when on the second (away) network
     roamTick();                                 // move to a much stronger access point of the same network
-    if (!webUpdating() && millis() > rollbackNoticeUntil) uiShowSetup(false, "", "", "");
+    if (!webUpdating() && !fwInstalling() && millis() > rollbackNoticeUntil) uiShowSetup(false, "", "", "");   // not mid-update: that pop-up stays (and the Pro stays dark)
     return;
   }
 

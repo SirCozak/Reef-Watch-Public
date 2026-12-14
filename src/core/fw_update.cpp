@@ -56,6 +56,7 @@ static int verCmp(const String& a, const String& b) {
   return 0;
 }
 bool fwUpdateAvailable() { return s_fw.latest.length() && verCmp(s_fw.latest, FW_VERSION) > 0; }
+bool fwInstalling() { return s_fw.state == FwState::Preparing || s_fw.state == FwState::Downloading; }
 
 // The notes file holds the last versions, newest first, each under a line "== 1.0.35 ==". Keep every
 // version newer than this one, so a unit several versions behind shows everything it would get.

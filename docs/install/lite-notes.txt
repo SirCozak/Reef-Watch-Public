@@ -1,3 +1,6 @@
+== 2.0.35 ==
+- Update screen stays put: while an update downloaded from GitHub, a once-a-second Wi-Fi check took the Updating firmware screen away after a second. It now stays, with the progress, until Reef Watch restarts.
+
 == 2.0.34 ==
 - Less memory for update checks: the once-a-day check with GitHub used about 90 KB of the fast memory Wi-Fi relies on, taking the Lite down to about 56 KB free for a moment. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.
 
@@ -37,7 +40,3 @@
 - About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
 - The settings page's raw device data no longer shows a device's ReefBeat cloud key.
 - Fix: screenshots from `/api/screenshot` were cut short.
-
-== 2.0.23 ==
-- ReefBeat status per device: Reef Watch now asks each Red Sea device whether it is connected to the ReefBeat cloud (all of them every couple of minutes). Before, it relied on the devices' "internet connected" flag, which stays on during a ReefBeat outage or maintenance, so the warning never showed. When some devices are off the cloud the System page shows the count, e.g. REEFBEAT: 4 OFFLINE (or the name, if it fits); when all are off, REEFBEAT CLOUD OFFLINE as before. The event log names the devices that dropped off and came back. A device counts as off after two readings in a row.
-- Alarm ranges on the settings page: a tick box for Use the ranges set in the ReefBeat app; when ticked, the page shows the normal / warning / critical bands it reads from the ReefControl. Your own ranges now have the same four numbers per probe (critical below, normal from, normal to, critical above) instead of min/max with a 10 % warning band; existing settings carry over unchanged. Salinity unit is a drop-down. ATO, dosing, fleece and calibration settings moved to their own Warnings & maintenance card.

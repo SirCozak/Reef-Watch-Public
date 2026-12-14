@@ -18,5 +18,6 @@ struct FwInfo {
 void          fwUpdateTick();                 // from loop(): daily check, and drives an install
 void          fwCheckNow();                   // check straight away (settings page button)
 bool          fwUpdateAvailable();            // a newer version than this one is published
+bool          fwInstalling();                 // an update from GitHub is being prepared or downloaded
 bool          fwInstall(bool force = false);  // start installing the latest (force: even if not newer)
 const FwInfo& fwInfo();
