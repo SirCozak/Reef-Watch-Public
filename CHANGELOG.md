@@ -5,6 +5,21 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.46 — 14 Dec 2026
+- **Uploads from a computer download first too:** an update file uploaded on the settings page (or pushed from a PC) is now received whole into PSRAM and then written to flash in one go (*Installing – do not unplug*, about 15 s), like updates from GitHub. Before, it was written as it arrived, which was slow and could hang.
+
+## Pro 1.0.45 — 14 Dec 2026
+- **Feeder dial:** the food level now sits in the title above the next feed (*FEEDER · 100%*, *FEEDER · LOW · 18%*), so the bottom line no longer runs off the edge; that line now just gives the feed times and days.
+
+## Pro 1.0.44 — 14 Dec 2026
+- **Fixes 1.0.41 and 1.0.42 not starting:** the feeder's Schedule screen crashed the Pro as it started (its Save button reacted before it was fully built), so the Pro went back to the previous version by itself. Includes everything in 1.0.41 (EHEIM autofeeder+) and 1.0.42 (update downloaded first, then installed; pop-up with progress; stalled updates give up; What's new never blank).
+
+## Pro 1.0.42 — 14 Dec 2026
+- **Update screen:** the *Updating firmware* pop-up now stays on, on a black screen, showing the download progress, instead of a 20-second countdown and the backlight going off.
+- **Download first, then install:** an update from GitHub is now downloaded whole into the Pro's PSRAM and only then written to flash, in 10–15 seconds (*Installing – do not unplug*). The screen stays steady during the download, and a download that stalls never touches flash.
+- **A stalled update gives up:** if the download from GitHub makes no progress for 90 seconds, the Pro shows *Update stalled* and restarts on the version it had (a half-written update is never used), instead of waiting with the screen dark.
+- **What's new is never blank:** GitHub can serve a new version number a few minutes before its notes; the Pro now fetches the notes again 10 minutes later if they don't include the version on offer.
+
 ## Pro 1.0.41 — 14 Dec 2026
 - **EHEIM autofeeder+ (optional):** enter the feeder's IP on the settings page and a FEEDER button appears in the top bar with the next feed time (amber when food is low or the feeder is offline, red when the drum is empty, which is also an alarm). Tap it for the feeder view: food level, next and last feed, and Feed now, Skip today, Drum refilled and Drum empty – zero. *Schedule* edits the days and up to 4 feeds (time and turns), sent to the feeder only when Save is held. Talks to the feeder directly over Wi-Fi; nothing changes without a feeder IP.
 - **Top bar:** when space is short the date and time step aside first, then the FEEDER button shrinks to its icon, so the banner and the SYSTEM button stay whole (this also stops the banner running under a long SYSTEM button).
@@ -226,6 +241,13 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.38 — 14 Dec 2026
+- **Feeder page:** the food level now sits in the title above the next feed (*FEEDER · 100%*, *FEEDER · LOW · 18%*), so the bottom line no longer runs off the edge.
+
+## 2.0.37 — 14 Dec 2026
+- **A stalled update gives up:** if a download from GitHub makes no progress for 90 seconds, Reef Watch shows *Update stalled* and restarts on the version it had.
+- **What's new is never blank:** if the notes don't yet include the version on offer (GitHub can be a few minutes behind), they are fetched again 10 minutes later.
 
 ## 2.0.36 — 14 Dec 2026
 - **EHEIM autofeeder+ page (optional):** enter the feeder's IP on the settings page and a Feeder page joins the rotation: food level ring, next feed and turns, last feed today, feed times and days. View only. Untick *Feeder* under the pages to leave it out; with no feeder IP nothing changes. Amber *Feeder food low* / *Autofeeder offline* warnings and a red *Feeder empty* alarm.

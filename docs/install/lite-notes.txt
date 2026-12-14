@@ -1,3 +1,10 @@
+== 2.0.38 ==
+- Feeder page: the food level now sits in the title above the next feed (FEEDER · 100%, FEEDER · LOW · 18%), so the bottom line no longer runs off the edge.
+
+== 2.0.37 ==
+- A stalled update gives up: if a download from GitHub makes no progress for 90 seconds, Reef Watch shows Update stalled and restarts on the version it had.
+- What's new is never blank: if the notes don't yet include the version on offer (GitHub can be a few minutes behind), they are fetched again 10 minutes later.
+
 == 2.0.36 ==
 - EHEIM autofeeder+ page (optional): enter the feeder's IP on the settings page and a Feeder page joins the rotation: food level ring, next feed and turns, last feed today, feed times and days. View only. Untick Feeder under the pages to leave it out; with no feeder IP nothing changes. Amber Feeder food low / Autofeeder offline warnings and a red Feeder empty alarm.
 
@@ -30,9 +37,3 @@
 == 2.0.27 ==
 - ReefMat roll end: the ReefMat's roll counter is only an estimate (rolls vary, and some is used when fitting), so the counter reaching 0 is now an amber Fleece nearly finished warning that doesn't stop the page rotation; the dial shows COUNTER AT 0 and how far past it the roll has gone. The red Fleece roll finished alarm now comes only from the ReefMat itself reporting the roll has run out.
 - Learns your roll length: when the ReefMat reports a roll has run out, Reef Watch records how much that roll really gave (event log and settings page) and uses it for the days and metres left, and the ring, on the next roll.
-
-== 2.0.26 ==
-- Lights at night: the night look now stays on from the lights' sunset until their sunrise, following the lights' own schedule. When the moonlight is on it shows Moonlight as before; after the moonlight hours it shows Night with tonight's moon phase, and at new moon (moonlight 0%) New moon. Lights switched off or set to manual keep the day look with SWITCHED OFF, so they're never taken for night.
-
-== 2.0.25 ==
-- Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.

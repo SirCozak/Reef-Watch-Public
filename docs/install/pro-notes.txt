@@ -1,3 +1,22 @@
+== 1.0.46 ==
+- Uploads from a computer download first too: an update file uploaded on the settings page (or pushed from a PC) is now received whole into PSRAM and then written to flash in one go (Installing – do not unplug, about 15 s), like updates from GitHub. Before, it was written as it arrived, which was slow and could hang.
+
+== 1.0.45 ==
+- Feeder dial: the food level now sits in the title above the next feed (FEEDER · 100%, FEEDER · LOW · 18%), so the bottom line no longer runs off the edge; that line now just gives the feed times and days.
+
+== 1.0.44 ==
+- Fixes 1.0.41 and 1.0.42 not starting: the feeder's Schedule screen crashed the Pro as it started (its Save button reacted before it was fully built), so the Pro went back to the previous version by itself. Includes everything in 1.0.41 (EHEIM autofeeder+) and 1.0.42 (update downloaded first, then installed; pop-up with progress; stalled updates give up; What's new never blank).
+
+== 1.0.42 ==
+- Update screen: the Updating firmware pop-up now stays on, on a black screen, showing the download progress, instead of a 20-second countdown and the backlight going off.
+- Download first, then install: an update from GitHub is now downloaded whole into the Pro's PSRAM and only then written to flash, in 10–15 seconds (Installing – do not unplug). The screen stays steady during the download, and a download that stalls never touches flash.
+- A stalled update gives up: if the download from GitHub makes no progress for 90 seconds, the Pro shows Update stalled and restarts on the version it had (a half-written update is never used), instead of waiting with the screen dark.
+- What's new is never blank: GitHub can serve a new version number a few minutes before its notes; the Pro now fetches the notes again 10 minutes later if they don't include the version on offer.
+
+== 1.0.41 ==
+- EHEIM autofeeder+ (optional): enter the feeder's IP on the settings page and a FEEDER button appears in the top bar with the next feed time (amber when food is low or the feeder is offline, red when the drum is empty, which is also an alarm). Tap it for the feeder view: food level, next and last feed, and Feed now, Skip today, Drum refilled and Drum empty – zero. Schedule edits the days and up to 4 feeds (time and turns), sent to the feeder only when Save is held. Talks to the feeder directly over Wi-Fi; nothing changes without a feeder IP.
+- Top bar: when space is short the date and time step aside first, then the FEEDER button shrinks to its icon, so the banner and the SYSTEM button stay whole (this also stops the banner running under a long SYSTEM button).
+
 == 1.0.40 ==
 - Update screen stays put: while an update downloaded from GitHub, a once-a-second Wi-Fi check took the update pop-up away, which switched the screen back on, flashed up the System view, and then started the 20-second countdown again. The pop-up and the dark screen now stay until the Pro restarts.
 
@@ -23,18 +42,3 @@
 - Firmware updates from the screen: once a day the Pro checks GitHub for a newer version. When there is one, the SYSTEM button shows UPDATE FIRMWARE in green; tap SYSTEM and hold Update firmware for 5 seconds to install it. The settings page shows what's new – every version since yours – with Install (update password) and Check now. Nothing installs by itself; the daily check can be turned off on the settings page.
 - Put back on after a network drop: some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops (seen with a ReefDose and a ReefLED after router restarts). Within 10 minutes of a device coming back, Reef Watch Pro now puts it back the way it was – at most twice an hour per device – and shows an amber PUT BACK ON note for 10 minutes. Switched off from the Pro, by a routine, or in the app with no network drop: left as it is. Can be turned off on the settings page.
 - Top bar: the banner now sits between the clock and the SYSTEM button and can no longer run under it (· SEE ALARMS is dropped first when space is short); the ReefBeat cloud warning on the button is shortened to REEFBEAT 4 OFF.
-
-== 1.0.33 ==
-- Short rows centred: a screen with fewer than six dials centres its bottom row – screen 1 with five dials shows three on top and ORP and ReefDose centred below (the second ReefDose fills the gap when it is set up).
-
-== 1.0.32 ==
-- Room for a second ReefDose: screen 1 is now the water dials – temperature, pH, salinity, ORP, ReefDose and ReefDose 2 (when set up) – and screen 2 the equipment – power, lights, flow, pumps, ATO and ReefMat.
-- SYSTEM button: the System dial has left the grid. The device count at the top right is now a SYSTEM · 11/11 button (amber if a device is offline) that opens the System view: routines, event log, firmware version, VPN and memory.
-
-== 1.0.31 ==
-- Alarms screen: while there is a red alarm an extra screen appears (red dot) holding only the dials with a red alarm, each with the reason in red as its title, and ALARMS · N NEED YOU along the bottom. The Pro goes straight to it and stays there instead of rotating; the screen buttons still reach the other screens, and after a minute without a touch it comes back. It disappears when the alarms clear. The top bar says SEE ALARMS when you are on another screen.
-- Off by Reef Watch, or off unexpectedly: a device or named socket switched off from the Pro or by a routine now reads OFF BY REEF WATCH (amber, as before); switched off by anything else – the ReefBeat app or cloud, or the device itself – it reads OFF UNEXPECTEDLY and is a red alarm. (The Lite can't tell who switched something off, so it keeps the amber SWITCHED OFF.)
-
-== 1.0.30 ==
-- Every ATO stop is an alarm: the ReefATO+ reports pump_timeout when its pump runs longer than its limit, and this wasn't recognised, so a stopped ATO gave no alert. Any ATO stop now raises a red alarm that stops the rotation – ATO reservoir empty, ATO leak, ATO pump timeout, ATO pump blocked, ATO pump missing, or ATO fault with the reason – and the ATO dial's title shows it in red. A state not seen before gives an amber warning that names it.
-- ATO controls say why it stopped: on the ATO dial the ReefATO+ row reads Stopped · pump timeout (and so on) instead of Running, and Resume ATO says Fix the cause, then hold.

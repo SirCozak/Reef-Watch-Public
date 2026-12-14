@@ -239,14 +239,14 @@ Reef Watch Pro keeps a log of everything that happens to your devices, so you ca
 
 Updates install over Wi-Fi and take about a minute; your settings and routines are kept.
 
-**New versions:** once a day Reef Watch Pro asks GitHub, where Reef Watch is published, whether there is a newer version. When there is, the SYSTEM button shows **UPDATE FIRMWARE** in green. Tap SYSTEM: it opens on **What's new**, the notes of every version newer than yours (scroll for older ones if you are a few behind), with **Update firmware** above them. Hold it for 5 seconds; the screen counts down and goes dark as below, the new version installs, and the Pro restarts by itself. **Routines** goes back to the usual System view, where a green **What's new** button brings the notes back while the update is waiting. The **Firmware update** card on the settings page shows the same notes, with **Install** (it needs the update password) and **Check now**. Nothing installs by itself. To stop it asking GitHub, set *Check for firmware updates once a day* to 0 on the settings page.
+**New versions:** once a day Reef Watch Pro asks GitHub, where Reef Watch is published, whether there is a newer version. When there is, the SYSTEM button shows **UPDATE FIRMWARE** in green. Tap SYSTEM: it opens on **What's new**, the notes of every version newer than yours (scroll for older ones if you are a few behind), with **Update firmware** above them. Hold it for 5 seconds; the screen turns black around the *Updating firmware* pop-up, which shows the download progress, the new version installs, and the Pro restarts by itself. If the download stops making progress for 90 seconds (the connection to GitHub dropped), the Pro says *Update stalled* and restarts on the version it had; try again later. **Routines** goes back to the usual System view, where a green **What's new** button brings the notes back while the update is waiting. The **Firmware update** card on the settings page shows the same notes, with **Install** (it needs the update password) and **Check now**. Nothing installs by itself. To stop it asking GitHub, set *Check for firmware updates once a day* to 0 on the settings page.
 
 To install from a file instead:
 
 1. Download the new **update file** (`reefwatch-pro-x.y.z.bin`) from the Reef Watch releases page.
 2. Open the settings page and scroll to **Firmware update**.
 3. Choose the file, enter the update password (`reefota` unless you changed it) and press **Upload & install**.
-4. The screen turns black around a 20-second countdown, *screen goes dark in … s – do not unplug*, then goes dark while the update installs. This is normal: the 7-inch screen can't show a picture while new firmware is being written. It comes back on after the restart.
+4. The screen turns black around the *Updating firmware – do not unplug* pop-up, which shows the download progress. The whole update is downloaded first; then the pop-up says *Installing* for 10–15 seconds while it is written, and the picture may flicker during those seconds. The dials come back after the restart.
 
 **Do not unplug** Reef Watch Pro during an update. If an update is interrupted, the previous version keeps running; simply try again.
 

@@ -1751,7 +1751,9 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     uint32_t ch = st == 2 ? 0xFF4D4F : st == 1 ? 0xFFB020 : st < 0 ? 0x9A9FA8 : 0x3DDC97;
     static uint32_t lastCh = 0;
     if (ch != lastCh) { drawFeederIcon(ch); lv_obj_set_style_bg_color(fdGlow, lv_color_mix(c, HEX(0x161A1E), 60), 0); lastCh = ch; }
-    pageTitleText[P_FEED] = "FEEDER" + String(DOT) + (!f.online ? "OFFLINE" : st == 2 ? "EMPTY" : st == 1 ? "FOOD LOW" : st == 5 ? "MEASURING" : "LEVEL OK");
+    String pct = f.online && f.levelPct >= 0 ? String(constrain(f.levelPct, 0, 100)) + "%" : String("");   // level above the time
+    pageTitleText[P_FEED] = "FEEDER" + String(DOT) + (!f.online ? String("OFFLINE") : st == 2 ? String("EMPTY") : st == 5 ? String("MEASURING")
+                          : st == 1 ? "LOW" + String(DOT) + pct : pct.length() ? pct : String("LEVEL OK"));
     pageTitleColor[P_FEED] = c;
     gaugeValue(gFeed, f.online && f.levelPct >= 0 ? constrain(f.levelPct, 0, 100) * 10 : 0, c);
     auto hm = [](int m) { char b[8]; snprintf(b, sizeof b, "%02d:%02d", (m / 60) % 24, m % 60); return String(b); };
@@ -1765,7 +1767,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     setTxt(gFeed.line2, !f.online ? String("") : f.breakDay ? String("fasting day today") : last >= 0 ? "fed " + hm(last) + " today" : String("no feed yet today"));
     String times;
     for (int i = 0; i < f.nFeeds; i++) times += (i == 0 ? "" : i == f.nFeeds - 1 ? " & " : ", ") + hm(f.feedMin[i]);
-    setTxt(gFeed.gap, f.online ? (f.levelPct >= 0 ? String(f.levelPct) + "%" + DOT : String("")) + times + (times.length() ? " " : "") + feederDaysText(f.days) : String(""));
+    setTxt(gFeed.gap, f.online ? times + (times.length() ? " " : "") + feederDaysText(f.days) : String(""));
   }
 
   // ---- 12 Flow -----------------------------------------------------------------------

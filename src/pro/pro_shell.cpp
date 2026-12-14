@@ -802,8 +802,8 @@ static lv_obj_t* schMkBtn(lv_obj_t* par, int x, int y, int w, int h, const char*
   lv_obj_set_style_bg_color(b, HEX(0x2A3038), LV_STATE_PRESSED); lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_clear_flag(b, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(b, cb, LV_EVENT_ALL, (void*)(intptr_t)ud);
   lv_obj_t* l = mkLabel(b, &font_bc17, c, txt); lv_obj_center(l);
+  lv_obj_add_event_cb(b, cb, LV_EVENT_ALL, (void*)(intptr_t)ud);   // after the label: adding a child sends an event
   return b;
 }
 static void schBtnCol(lv_obj_t* b, lv_color_t c, bool fill) {
@@ -871,6 +871,7 @@ static void schAddEvt(lv_event_t* e) {
 }
 static void schSaveEvt(lv_event_t* e) {
   lv_event_code_t code = lv_event_get_code(e);
+  if (!schSave || (code != LV_EVENT_PRESSED && code != LV_EVENT_PRESSING && code != LV_EVENT_RELEASED && code != LV_EVENT_PRESS_LOST)) return;
   lv_obj_t* l = lv_obj_get_child(schSave, 0);
   if (code == LV_EVENT_PRESSED) { s_schHold = millis(); s_schFired = false; setTxt(l, "Keep holding..."); }
   else if (code == LV_EVENT_PRESSING && !s_schFired && millis() - s_schHold >= 2000) {
@@ -1170,21 +1171,7 @@ void proAutoTick(const std::vector<Alert>& alerts) {
   }
 }
 
-// While new firmware is written to flash the 7" panel's picture breaks up, so turn the backlight off.
-static bool s_dark = false;
-void proSetupHook(bool show, const String& l1) {
-  if (show && l1.startsWith("Updating firmware")) {
-    if (!s_dark) {
-      // 20 s warning first, then the backlight goes off until the board restarts
-      for (int left = 20; left > 0; left--) {
-        uiSetupText("Updating firmware", "screen goes dark in " + String(left) + " s", "do not unplug\nback in about a minute");   // two lines: one was too wide for the round panel
-        uint32_t t = millis();
-        while (millis() - t < 1000) { lv_timer_handler(); delay(20); }
-      }
-      displaySetBrightness(0); s_dark = true;
-    }
-    return;
-  }
-  if (s_dark && l1.startsWith("Update installed")) return;      // stay dark through the restart
-  if (s_dark) { displaySetBrightness(255); s_dark = false; }
-}
+// Updates: the pop-up stays on (on a black screen, see ui.cpp) with the progress, so a stall can be seen.
+// (Up to 1.0.41 the backlight went off after a 20 s countdown, to hide the picture breaking up while
+// flash is written; with the screen black around the pop-up there is little left to break up.)
+void proSetupHook(bool show, const String& l1) { (void)show; (void)l1; }

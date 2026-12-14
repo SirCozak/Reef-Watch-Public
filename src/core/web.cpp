@@ -1,3 +1,4 @@
+#include <esp_heap_caps.h>
 #include "psram.h"
 #include "suntimes.h"
 #include "esp_heap_caps.h"
@@ -350,31 +351,66 @@ static bool s_wifiChanged = false;
 static bool s_updating = false, s_updateAuthOk = false;
 bool webUpdating() { return s_updating; }
 
-// Firmware upload: streamed straight into the spare app partition, then reboot
+// Firmware upload. Lite: streamed straight into the spare app partition. Pro: received whole into PSRAM
+// first, then written to flash in one go - the 7" panel's picture shares the memory bus with flash, and
+// writing as the data arrives made uploads slow and could hang them (as with updates from GitHub).
+#ifdef REEF_PRO
+static uint8_t* s_upBuf = nullptr; static size_t s_upCap = 0, s_upLen = 0; static bool s_upOverflow = false;
+#endif
+static bool s_upFail = false;
 static void handleUpdateUpload() {
   HTTPUpload& up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
     s_updateAuthOk = server.arg("pw") == g_settings.otaPass;
     if (!s_updateAuthOk) return;
-    s_updating = true;
+    s_updating = true; s_upFail = false;
     g_powerAvg.save(); g_probeAvg.save();
     uiShowSetup(true, "Updating firmware", "receiving...", "do not unplug");
+#ifdef REEF_PRO
+    s_upLen = 0; s_upOverflow = false;
+    size_t want = server.clientContentLength();
+    s_upCap = (want > 65536 && want < 6 * 1024 * 1024) ? want : 4 * 1024 * 1024;
+    s_upBuf = (uint8_t*)heap_caps_malloc(s_upCap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!s_upBuf && !Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(Serial);   // no room: stream as before
+#else
     if (!Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(Serial);
+#endif
   } else if (up.status == UPLOAD_FILE_WRITE && s_updateAuthOk) {
+#ifdef REEF_PRO
+    if (s_upBuf) {
+      if (s_upLen + up.currentSize <= s_upCap) { memcpy(s_upBuf + s_upLen, up.buf, up.currentSize); s_upLen += up.currentSize; }
+      else s_upOverflow = true;
+    } else
+#endif
     if (Update.write(up.buf, up.currentSize) != up.currentSize) Update.printError(Serial);
     static uint32_t lastUi = 0;
     if (millis() - lastUi > 500) { lastUi = millis();
-      uiShowSetup(true, "Updating firmware", String(up.totalSize / 1024) + " KB", "do not unplug"); lv_timer_handler(); }
+      uiShowSetup(true, "Updating firmware", "receiving " + String(up.totalSize / 1024) + " KB", "do not unplug"); lv_timer_handler(); }
   } else if (up.status == UPLOAD_FILE_END && s_updateAuthOk) {
+#ifdef REEF_PRO
+    if (s_upBuf) {
+      uiShowSetup(true, "Installing", "writing the update", "do not unplug"); lv_timer_handler();
+      bool ok = !s_upOverflow && s_upLen > 65536 && s_upBuf[0] == 0xE9 && Update.begin(s_upLen, U_FLASH);
+      for (size_t off = 0; ok && off < s_upLen; off += 4096) { size_t n = min((size_t)4096, s_upLen - off); ok = Update.write(s_upBuf + off, n) == n; }
+      if (ok) ok = Update.end(true);
+      if (!ok) { Update.abort(); s_upFail = true; }
+      heap_caps_free(s_upBuf); s_upBuf = nullptr;
+      if (!ok) Update.printError(Serial);
+      return;
+    }
+#endif
     if (!Update.end(true)) Update.printError(Serial);
   } else if (up.status == UPLOAD_FILE_ABORTED) {
+#ifdef REEF_PRO
+    if (s_upBuf) { heap_caps_free(s_upBuf); s_upBuf = nullptr; }
+#endif
     Update.abort(); s_updating = false;
   }
 }
 
 static void handleUpdateDone() {
   if (!s_updateAuthOk) { server.send(403, "text/plain", "Wrong update password"); return; }
-  bool ok = !Update.hasError();
+  bool ok = !Update.hasError() && !s_upFail;
   server.send(ok ? 200 : 500, "text/plain", ok ? "Update installed - restarting..." : "Update failed - still on the old version");
   if (ok) { uiShowSetup(true, "Update installed", "restarting...", ""); lv_timer_handler(); delay(500); ESP.restart(); }
   s_updating = false;
