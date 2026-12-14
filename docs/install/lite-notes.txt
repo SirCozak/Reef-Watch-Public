@@ -1,3 +1,6 @@
+== 2.0.36 ==
+- EHEIM autofeeder+ page (optional): enter the feeder's IP on the settings page and a Feeder page joins the rotation: food level ring, next feed and turns, last feed today, feed times and days. View only. Untick Feeder under the pages to leave it out; with no feeder IP nothing changes. Amber Feeder food low / Autofeeder offline warnings and a red Feeder empty alarm.
+
 == 2.0.35 ==
 - Update screen stays put: while an update downloaded from GitHub, a once-a-second Wi-Fi check took the Updating firmware screen away after a second. It now stays, with the progress, until Reef Watch restarts.
 
@@ -33,10 +36,3 @@
 
 == 2.0.25 ==
 - Build only: the firmware no longer contains the build computer's folder names (which included the user name). No change in use.
-
-== 2.0.24 ==
-- Ready for other people's tanks: no device addresses are built in any more – a new unit finds your devices with Scan network for devices. (Units already set up keep their addresses.)
-- Passwords card: the settings page warns while the update password is still the default (`reefota`), and you can now set an optional settings page password (user name reefwatch). Reset password on the System page removes it.
-- About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
-- The settings page's raw device data no longer shows a device's ReefBeat cloud key.
-- Fix: screenshots from `/api/screenshot` were cut short.

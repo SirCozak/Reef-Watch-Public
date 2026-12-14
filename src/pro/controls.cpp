@@ -10,6 +10,7 @@
 #include "reef_client.h"
 #include "eventlog.h"
 #include "fw_update.h"
+#include "feeder.h"
 #include <Preferences.h>
 #include <vector>
 #include <time.h>
@@ -51,7 +52,7 @@ static String w(float v) { return isnan(v) ? String("") : String(DOT) + String((
 
 // The last rows built, so a fire can find what the key refers to
 struct Target { String key, ip, name, mode, prevMode; int kind = 0, num = 0; bool off = false; };
-enum { K_SOCKET = 1, K_PUMP, K_DEV, K_ATO_RESUME, K_SKIM_RESUME, K_ROUTINE, K_PROBE, K_RETURN_ON, K_MAT_RESUME, K_MAT_ADVANCE, K_MAT_NEWROLL, K_ATO_REFILL, K_DOSE_HEAD, K_DOSE_ALL, K_DOSE_KIT, K_FW };
+enum { K_SOCKET = 1, K_PUMP, K_DEV, K_ATO_RESUME, K_SKIM_RESUME, K_ROUTINE, K_PROBE, K_RETURN_ON, K_MAT_RESUME, K_MAT_ADVANCE, K_MAT_NEWROLL, K_ATO_REFILL, K_DOSE_HEAD, K_DOSE_ALL, K_DOSE_KIT, K_FW, K_FEEDER };
 // Every button seen on any control page, by key. It used to hold 16 and silently dropped any further
 // buttons, so after visiting a few pages a button (e.g. Reservoir refilled) could not be found and the
 // screen said "Could not send - check Wi-Fi". Now large enough for every page, and if it ever fills the
@@ -771,6 +772,30 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
       deviceRow(out, n, "dev:wave0", "ReefWave 1", s.wave[0], s.wave[0].mode, g_settings.ipWave1);
       deviceRow(out, n, "dev:wave1", "ReefWave 2", s.wave[1], s.wave[1].mode, g_settings.ipWave2);
       break;
+    case PG_FEED: {                                 // EHEIM autofeeder+: feed now, skip today, refilled, zero
+      const FeederState& f = s.feeder;
+      bool live = f.configured && f.online && !f.busy && f.mac.length();
+      auto row = [&](const char* key, const char* name, const String& state, const char* btn, uint16_t hold, Tone tone, bool caution = false) {
+        if (n >= CTL_MAX) return;
+        CtlRow& r = out[n++];
+        r.key = key; r.name = name; r.state = state; r.btn = btn; r.holdMs = hold; r.enabled = live;
+        r.tone = live ? tone : Tone::Disabled; r.caution = caution;
+        Target t; t.key = key; t.kind = K_FEEDER; t.name = String(key).substring(3); addTgt(t);
+      };
+      String times;
+      for (int i = 0; i < f.nFeeds; i++) {
+        char b[8]; snprintf(b, sizeof b, "%02d:%02d", f.feedMin[i] / 60, f.feedMin[i] % 60);
+        times += (i == 0 ? "" : i == f.nFeeds - 1 ? " & " : ", ") + String(b);
+      }
+      String why = !f.configured ? String("Set the feeder's IP on the settings page") : !f.online ? String("Feeder offline")
+                 : f.busy ? String("Sending...") : String("");
+      row("fd:feed", "Feed now", why.length() ? why : String("One turn of the drum"), "Hold 2 s", 2000, Tone::On);
+      if (f.breakDay) row("fd:unskip", "Feed today after all", why.length() ? why : String("Today is a fasting day"), "Hold 2 s", 2000, Tone::Info);
+      else row("fd:skip", "Skip today", why.length() ? why : (times.length() ? "Feeds " + times + " today" : String("No feeds set")), "Hold 2 s", 2000, Tone::Info);
+      row("fd:full", "Drum refilled", why.length() ? why : String("Sets the level to full"), "Hold 5 s", 5000, Tone::On);
+      row("fd:tara", "Drum empty \xE2\x80\x93 zero", why.length() ? why : String("Only with the drum empty"), "Hold 5 s", 5000, Tone::Warn, true);
+      break;
+    }
     case PG_SYS: {                                  // firmware update (when there is one), then one row per routine
       { const FwInfo& f = fwInfo();
         bool busy = f.state == FwState::Preparing || f.state == FwState::Downloading;
@@ -854,6 +879,11 @@ static bool fireTarget(const Target& t) {
       s_refillWhy = "";
       return actionRun(t.key, String(w ? "ReefDose 2 " : "ReefDose ") + KITS[k].name + " refill", [w, k](int& c) { return doseRefillRun(w, k, c); });
     }
+    case K_FEEDER:
+      if (!feederCommand(t.name)) { s_fireErr = feederLastError().length() ? "Feeder: " + feederLastError() : String("Feeder busy - try again"); return false; }
+      evLog(EV_COMMAND, "Autofeeder", t.name == "feed" ? "Feed now" : t.name == "skip" ? "Skip today" : t.name == "unskip" ? "Feed today after all"
+                                    : t.name == "full" ? "Drum refilled" : "Drum zeroed", 1);
+      return true;
     case K_FW:
       if (!fwInstall()) { s_fireErr = "No update to install, or one is running"; return false; }
       return true;

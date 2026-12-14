@@ -22,7 +22,7 @@ String settingsGetTempOrder() {
 DeviceIps settingsGetIps() {
   settingsLock();
   const Settings& s = g_settings;
-  DeviceIps ips{s.ipControl, s.ipAto, s.ipDose, s.ipMat, s.ipRun, s.ipPower, s.ipLed1, s.ipLed2, s.ipWave1, s.ipWave2, s.ipDose2};
+  DeviceIps ips{s.ipControl, s.ipAto, s.ipDose, s.ipMat, s.ipRun, s.ipPower, s.ipLed1, s.ipLed2, s.ipWave1, s.ipWave2, s.ipDose2, s.ipFeeder};
   settingsUnlock();
   return ips;
 }
@@ -91,11 +91,13 @@ void settingsLoad() {
   s.webPass         = prefs.getString("webPass", "");
   s.tempOrder       = prefs.getString("tempOrd", s.tempOrder);
   if (prefs.isKey("pages2")) s.pagesMask = prefs.getUShort("pages2", s.pagesMask);
+  if (!prefs.isKey("pgFeed")) s.pagesMask |= 1u << 14;   // Feeder page (2.0.36 / 1.0.41): ticked until the owner unticks it
   else if (prefs.isKey("pages")) {                 // v1.9.5/6 layout had no Dosing 2 page: shift later pages up one
     uint16_t o = prefs.getUShort("pages", 0x1FFF);
     s.pagesMask = (o & 0x7F) | ((o & ~0x7F) << 1);
   }
   s.ipDose2    = prefs.getString("ipDose2", "");
+  s.ipFeeder   = prefs.getString("ipFeed", "");
   s.doseRedSea = prefs.getBool("doseRS", true);
   for (int i = 0; i < 8; i++) {
     char k[8]; snprintf(k, sizeof k, "dl%d", i); s.doseLabel[i] = prefs.getString(k, "");
@@ -134,8 +136,8 @@ void settingsSave() {
   prefs.putChar("nStart", s.nightStart); prefs.putChar("nEnd", s.nightEnd);
   prefs.putShort("scrOff", s.screenOffMin); prefs.putShort("scrOn", s.screenOnMin);
   prefs.putBool("nSun", s.nightSun); prefs.putUChar("nShade", s.nightShade); prefs.putShort("nSunOff", s.nightSunOffset); prefs.putFloat("lat", s.lat); prefs.putFloat("lon", s.lon);
-  prefs.putString("otaPass", s.otaPass); prefs.putString("webPass", s.webPass); prefs.putString("tempOrd", s.tempOrder); prefs.putUShort("pages2", s.pagesMask);
-  prefs.putString("ipDose2", s.ipDose2); prefs.putBool("doseRS", s.doseRedSea);
+  prefs.putString("otaPass", s.otaPass); prefs.putString("webPass", s.webPass); prefs.putString("tempOrd", s.tempOrder); prefs.putUShort("pages2", s.pagesMask); prefs.putBool("pgFeed", true);
+  prefs.putString("ipDose2", s.ipDose2); prefs.putBool("doseRS", s.doseRedSea); prefs.putString("ipFeed", s.ipFeeder);
   for (int i = 0; i < 8; i++) {
     char k[8]; snprintf(k, sizeof k, "dl%d", i); prefs.putString(k, s.doseLabel[i]);
     snprintf(k, sizeof k, "dc%d", i);              prefs.putUInt(k, s.doseColor[i]);

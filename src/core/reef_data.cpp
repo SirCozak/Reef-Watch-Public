@@ -281,6 +281,14 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
       add(out, Level::Warn, "ReefWave " + String(i + 1) + ": " + s.wave[i].mode);
   }
 
+  // --- EHEIM autofeeder+ (optional): offline, food low (amber), drum empty (red) --------------------
+  if (s.feeder.configured) {
+    s_pg = PG_SYS;                                 // no dial in the grid: shown by the FEEDER button in the top bar
+    if (stale(s.feeder)) add(out, Level::Warn, "Autofeeder offline");
+    else if (s.feeder.online && s.feeder.levelState == 2) add(out, Level::Alarm, "Feeder empty");
+    else if (s.feeder.online && s.feeder.levelState == 1) add(out, Level::Warn, "Feeder food low");
+  }
+
   std::stable_sort(out.begin(), out.end(),
                    [](const Alert& x, const Alert& y) { return (int)x.level > (int)y.level; });
 

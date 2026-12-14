@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.41 — 14 Dec 2026
+- **EHEIM autofeeder+ (optional):** enter the feeder's IP on the settings page and a FEEDER button appears in the top bar with the next feed time (amber when food is low or the feeder is offline, red when the drum is empty, which is also an alarm). Tap it for the feeder view: food level, next and last feed, and Feed now, Skip today, Drum refilled and Drum empty – zero. *Schedule* edits the days and up to 4 feeds (time and turns), sent to the feeder only when Save is held. Talks to the feeder directly over Wi-Fi; nothing changes without a feeder IP.
+- **Top bar:** when space is short the date and time step aside first, then the FEEDER button shrinks to its icon, so the banner and the SYSTEM button stay whole (this also stops the banner running under a long SYSTEM button).
+
 ## Pro 1.0.40 — 14 Dec 2026
 - **Update screen stays put:** while an update downloaded from GitHub, a once-a-second Wi-Fi check took the update pop-up away, which switched the screen back on, flashed up the System view, and then started the 20-second countdown again. The pop-up and the dark screen now stay until the Pro restarts.
 
@@ -222,6 +226,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.36 — 14 Dec 2026
+- **EHEIM autofeeder+ page (optional):** enter the feeder's IP on the settings page and a Feeder page joins the rotation: food level ring, next feed and turns, last feed today, feed times and days. View only. Untick *Feeder* under the pages to leave it out; with no feeder IP nothing changes. Amber *Feeder food low* / *Autofeeder offline* warnings and a red *Feeder empty* alarm.
 
 ## 2.0.35 — 14 Dec 2026
 - **Update screen stays put:** while an update downloaded from GitHub, a once-a-second Wi-Fi check took the *Updating firmware* screen away after a second. It now stays, with the progress, until Reef Watch restarts.

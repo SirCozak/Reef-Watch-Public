@@ -8,6 +8,7 @@
 // Fonts: Barlow Condensed (numbers/body) + Inter (small caps labels), converted
 // with lv_font_conv into src/fonts/.
 // ---------------------------------------------------------------------------
+#include "feeder.h"
 #include <climits>
 #include "psram.h"
 #include "ui.h"
@@ -72,7 +73,7 @@ static String hexOf(lv_color_t c) {           // for "#RRGGBB text#" recolouring
 static const char* DOT = " \xC2\xB7 ";        // " · "
 
 // ---- pages -----------------------------------------------------------------
-enum Page { P_HOME, P_TEMP, P_PH, P_SAL, P_ORP, P_ATO, P_DOSE, P_DOSE2, P_MAT, P_RUN, P_POWER, P_LED, P_WAVE, P_SYS, P_COUNT };
+enum Page { P_HOME, P_TEMP, P_PH, P_SAL, P_ORP, P_ATO, P_DOSE, P_DOSE2, P_MAT, P_RUN, P_POWER, P_LED, P_WAVE, P_SYS, P_FEED, P_COUNT };
 static_assert((int)P_COUNT == (int)PG_COUNT, "ui page list must match UiPage in reef_data.h");
 
 static lv_obj_t* tv;
@@ -180,7 +181,7 @@ struct Gauge {
   lv_obj_t *value, *line1, *line2, *gap;
   lv_color_t color;
 };
-static Gauge gTemp, gPh, gSal, gOrp, gAto, gMat, gPwr, gLed, gWave;
+static Gauge gTemp, gPh, gSal, gOrp, gAto, gMat, gPwr, gLed, gWave, gFeed;
 static lv_obj_t* atoAvg;                          // ATO page: average top-up per day (above the TODAY line)
 static lv_meter_indicator_t* waveRev;            // flow ring: reverse share (red)
 static lv_obj_t* waveArrow[3];                   // direction arrows on the flow ring
@@ -219,7 +220,7 @@ static const int DAY_W = 52, DAY_H = 40;
 static lv_color_t* dayBuf = nullptr;
 static constexpr size_t DAY_BUF_N = LV_CANVAS_BUF_SIZE_TRUE_COLOR_ALPHA(DAY_W, DAY_H) / sizeof(lv_color_t) + 1;
 static const uint32_t C_RISE_HEX = 0xF6B24A, C_SET_HEX = 0xF2804A;
-struct DayShp { uint8_t t; float a, b, c, d, r; uint32_t col; };   // t: 0 disc, 1 capsule a,b-c,d, 2 upper half disc
+struct DayShp { uint8_t t; float a, b, c, d, r; uint32_t col; };   // t: 0 disc, 1 capsule a,b-c,d, 2 upper half disc, 3 ring (c = half width)
 static DayShp dayShp[40]; static int dayN = 0;
 static void dsDisc(float x, float y, float r, uint32_t c) { if (dayN < 40) dayShp[dayN++] = {0, x, y, 0, 0, r, c}; }
 static void dsSeg(float x1, float y1, float x2, float y2, float r, uint32_t c) { if (dayN < 40) dayShp[dayN++] = {1, x1, y1, x2, y2, r, c}; }
@@ -245,11 +246,13 @@ static void dsHorizon(float x, float y, bool up, uint32_t c) {
 static bool dsCover(const DayShp& h, float x, float y) {
   if (h.t == 0) return (x - h.a) * (x - h.a) + (y - h.b) * (y - h.b) <= h.r * h.r;
   if (h.t == 2) return y <= h.b && (x - h.a) * (x - h.a) + (y - h.b) * (y - h.b) <= h.r * h.r;
+  if (h.t == 3) { float d = sqrtf((x - h.a) * (x - h.a) + (y - h.b) * (y - h.b)); return fabsf(d - h.r) <= h.c; }   // ring
   float dx = h.c - h.a, dy = h.d - h.b, L2 = dx * dx + dy * dy;
   float t = L2 > 0 ? constrain(((x - h.a) * dx + (y - h.b) * dy) / L2, 0.f, 1.f) : 0;
   float ex = h.a + t * dx - x, ey = h.b + t * dy - y;
   return ex * ex + ey * ey <= h.r * h.r;
 }
+static void dsRender(lv_obj_t* cv, int W, int H);
 // kind: 0 sun, 1 light clouds, 2 medium, 3 heavy, 4 staggered sunrise, 5 staggered sunset
 static void drawDayIcon(int kind) {
   const float x = DAY_W / 2.f, y = DAY_H / 2.f; const uint32_t SUN = 0xF6C453;
@@ -262,7 +265,11 @@ static void drawDayIcon(int kind) {
     case 4: dsHorizon(x, y - 4, true, C_RISE_HEX); break;
     default: dsHorizon(x, y - 4, false, C_SET_HEX); break;
   }
-  for (int py = 0; py < DAY_H; py++) for (int px = 0; px < DAY_W; px++) {
+  dsRender(dayA, DAY_W, DAY_H);
+}
+// draw the shapes in dayShp into a canvas (w x h), 4x4 anti-aliased
+static void dsRender(lv_obj_t* cv, int W, int H) {
+  for (int py = 0; py < H; py++) for (int px = 0; px < W; px++) {
     uint32_t r = 0, g = 0, b = 0, n = 0;
     for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) {
       float fx = px + (sx + .5f) / 4, fy = py + (sy + .5f) / 4;
@@ -271,10 +278,25 @@ static void drawDayIcon(int kind) {
       }
     }
     lv_color_t c = n ? lv_color_make(r / n, g / n, b / n) : lv_color_black();
-    lv_canvas_set_px_color(dayA, px, py, c);
-    lv_canvas_set_px_opa(dayA, px, py, (lv_opa_t)(255 * n / 16));
+    lv_canvas_set_px_color(cv, px, py, c);
+    lv_canvas_set_px_opa(cv, px, py, (lv_opa_t)(255 * n / 16));
   }
-  lv_obj_invalidate(dayA);
+  lv_obj_invalidate(cv);
+}
+// Feeder icon (hopper over a drum, food falling) in one colour, for the Feeder page
+static lv_obj_t *fdA, *fdGlow;
+static const int FD_W = 40, FD_H = 40;
+static lv_color_t* fdBuf = nullptr;
+static constexpr size_t FD_BUF_N = LV_CANVAS_BUF_SIZE_TRUE_COLOR_ALPHA(FD_W, FD_H) / sizeof(lv_color_t) + 1;
+static void drawFeederIcon(uint32_t col) {
+  const float x = FD_W / 2.f, y = FD_H / 2.f - 4;
+  dayN = 0;
+  dsSeg(x - 9, y - 9, x + 9, y - 9, 1.1f, col); dsSeg(x - 9, y + 3, x + 9, y + 3, 1.1f, col);   // hopper
+  dsSeg(x - 9, y - 9, x - 9, y + 3, 1.1f, col); dsSeg(x + 9, y - 9, x + 9, y + 3, 1.1f, col);
+  dsSeg(x - 5, y - 4, x + 5, y - 4, 1.1f, col);                                                  // food line
+  if (dayN < 40) dayShp[dayN++] = {3, x, y + 8, 1.2f, 0, 4.f, col};                              // drum (ring)
+  dsDisc(x - 3, y + 15, 1.2f, col); dsDisc(x, y + 17.5f, 1.2f, col); dsDisc(x + 3, y + 15, 1.2f, col);   // food
+  dsRender(fdA, FD_W, FD_H);
 }
 static const lv_color_t C_MOONP = HEX(0xA98BFF); // moonlight accent (purple)
 
@@ -366,11 +388,14 @@ static void onProbeLongPress(lv_event_t* e) {
 }
 
 // Pages the owner has ticked on the settings page (Home and System always shown)
-static bool pageEnabled(int p) { return p == P_HOME || p == P_SYS || ((g_settings.pagesMask >> p) & 1); }
+static bool pageEnabled(int p) {
+  if (p == P_FEED && !g_settings.ipFeeder.length()) return false;      // no feeder set up: no Feeder page
+  return p == P_HOME || p == P_SYS || ((g_settings.pagesMask >> p) & 1);
+}
 static uint16_t s_pagesApplied = 0;
 // Lay the enabled pages out side by side (so swiping skips the others) and re-space the dots
 static void applyPages() {
-  uint16_t m = g_settings.pagesMask;
+  uint16_t m = (g_settings.pagesMask & 0x7FFF) | (g_settings.ipFeeder.length() ? 0x8000 : 0);   // + feeder set up or not
   if (m == s_pagesApplied) return;
   s_pagesApplied = m;
 #ifdef REEF_PRO
@@ -901,6 +926,20 @@ void uiInit() {
   // 8 Mat
   mkGauge(gMat, P_MAT, C_MAT, "REEFMAT", false, false, 12);
 
+  // 14 Feeder (EHEIM autofeeder+, optional): ring = food level, next feed big, icon in a circle like the lights'
+  mkGauge(gFeed, P_FEED, C_OK, "FEEDER", false, false, 12, &font_bc44, 122);
+  lv_obj_set_width(pageTitle[P_FEED], 170);
+  lv_obj_align(pageTitle[P_FEED], LV_ALIGN_CENTER, 0, 88 - 120);
+  lv_obj_align(gFeed.line1, LV_ALIGN_CENTER, 0, 153 - 120);
+  lv_obj_set_style_text_font(gFeed.line2, &font_bc17, 0); setCol(gFeed.line2, C_SUB);
+  lv_obj_align(gFeed.line2, LV_ALIGN_CENTER, 0, 174 - 120);
+  fdGlow = mkCircle(tiles[P_FEED], 40, HEX(0x1F3329), 0, 58);
+  fdA = lv_canvas_create(tiles[P_FEED]);
+  if (!fdBuf) fdBuf = (lv_color_t*)psAlloc(FD_BUF_N * sizeof(lv_color_t));
+  lv_canvas_set_buffer(fdA, fdBuf, FD_W, FD_H, LV_IMG_CF_TRUE_COLOR_ALPHA);
+  lv_obj_align(fdA, LV_ALIGN_CENTER, 0, 58 - 120);
+  drawFeederIcon(0x3DDC97);
+
   // 9 Pumps: half ring per pump
   t = tiles[P_RUN];
   runRing = mkRing(t, 360, 100, 0);
@@ -1148,6 +1187,7 @@ static bool pageAvailable(int p, const ReefState& s) {
     case P_POWER: return s.power.configured;
     case P_LED:   return s.led[0].configured || s.led[1].configured;
     case P_WAVE:  return s.wave[0].configured || s.wave[1].configured;
+    case P_FEED:  return s.feeder.configured;
     default:      return true;
   }
 }
@@ -1701,6 +1741,31 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
         setTxt(gLed.gap, gap); setCol(gLed.gap, gc);
       }
     }
+  }
+
+  // ---- 14 Feeder (EHEIM autofeeder+) -----------------------------------------------
+  if (s.feeder.configured) {
+    const FeederState& f = s.feeder;
+    int st = f.online ? f.levelState : -1;
+    lv_color_t c = st == 2 ? C_ALARM : st == 1 ? C_WARN : st < 0 ? C_LBL : C_OK;
+    uint32_t ch = st == 2 ? 0xFF4D4F : st == 1 ? 0xFFB020 : st < 0 ? 0x9A9FA8 : 0x3DDC97;
+    static uint32_t lastCh = 0;
+    if (ch != lastCh) { drawFeederIcon(ch); lv_obj_set_style_bg_color(fdGlow, lv_color_mix(c, HEX(0x161A1E), 60), 0); lastCh = ch; }
+    pageTitleText[P_FEED] = "FEEDER" + String(DOT) + (!f.online ? "OFFLINE" : st == 2 ? "EMPTY" : st == 1 ? "FOOD LOW" : st == 5 ? "MEASURING" : "LEVEL OK");
+    pageTitleColor[P_FEED] = c;
+    gaugeValue(gFeed, f.online && f.levelPct >= 0 ? constrain(f.levelPct, 0, 100) * 10 : 0, c);
+    auto hm = [](int m) { char b[8]; snprintf(b, sizeof b, "%02d:%02d", (m / 60) % 24, m % 60); return String(b); };
+    int nx = -1, inDays = 0, turns = 1, last = -1;
+    bool any = haveTime && f.online && feederNext(f, tmv, nx, inDays, turns, last);
+    static const char* WD[7] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    if (any) {
+      setTxt(gFeed.value, hm(nx));
+      setTxt(gFeed.line1, String(inDays == 0 ? "next feed" : inDays == 1 ? "tomorrow" : WD[(tmv.tm_wday + inDays) % 7]) + DOT + turns + (turns == 1 ? " turn" : " turns"));
+    } else { setTxt(gFeed.value, "--"); setTxt(gFeed.line1, !f.online ? String("feeder offline") : String("no feeds set")); }
+    setTxt(gFeed.line2, !f.online ? String("") : f.breakDay ? String("fasting day today") : last >= 0 ? "fed " + hm(last) + " today" : String("no feed yet today"));
+    String times;
+    for (int i = 0; i < f.nFeeds; i++) times += (i == 0 ? "" : i == f.nFeeds - 1 ? " & " : ", ") + hm(f.feedMin[i]);
+    setTxt(gFeed.gap, f.online ? (f.levelPct >= 0 ? String(f.levelPct) + "%" + DOT : String("")) + times + (times.length() ? " " : "") + feederDaysText(f.days) : String(""));
   }
 
   // ---- 12 Flow -----------------------------------------------------------------------

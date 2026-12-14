@@ -120,6 +120,7 @@ Each page has its own colour, and its ring gives the main reading at a glance. A
 | <img src="images/p10moon.png" alt="Lights page in moonlight" width="160"> | **11 · Lights (night).** From the lights’ sunset to their sunrise: a night view with tonight’s moon phase drawn to scale, each light’s moonlight level and the phase name (Moonlight, Night or New moon). |
 | <img src="images/p11.png" alt="Flow page" width="160"> | **12 · Flow.** Current wave program, its forward (green, clockwise) and reverse (red, anticlockwise) run times as a split ring, forward/reverse strength, both pumps’ mode and the next program change. |
 | <img src="images/p12.png" alt="System page" width="160"> | **13 · System.** The firmware version sits under the title. Below the number of devices online (one ring segment per device, red if offline) are Reef Watch’s IP address and Wi-Fi signal, then **MEM** (free fast memory, which Wi-Fi relies on; amber below 40K; replaced by the list of offline devices in red if any are offline), then **UPTIME**, the time since restart. Hold for 10 seconds for the Reset menu. |
+| | **14 · Feeder.** Only if you have an EHEIM autofeeder+ and enter its IP address on the settings page. The ring shows the food level from the feeder’s own scale (green, amber when low, red when empty), the feeder icon sits at the top, the next feed is in large figures with its number of turns, and below it when it last fed today (or *fasting day today*). The bottom line gives the level, the feed times and the days (*DAILY*, *MON–FRI*…). View only: feeding is set up in the feeder’s own web page (or from a Reef Watch Pro). Untick *Feeder* under the pages on the settings page to leave it out of the rotation. |
 
 ### Averages
 
@@ -201,6 +202,12 @@ Night dimming (settings page, Display) can follow the time of year: set *Dim fro
 On the settings page, **Download backup** saves every setting to a file named like `reefwatch-lite-backup-20261111.json`: Wi-Fi (including passwords), device addresses, alarm ranges, pages, screen, dosing labels and colours. Tick **Include the VPN config** to add the VPN settings too (they contain a private key). Keep the file somewhere safe – it contains your Wi-Fi password.
 
 To restore, choose the file under **Restore from a backup file** and press **Restore**. You'll be asked to confirm; the settings are loaded, the unit reconnects if the Wi-Fi changed, and the page reloads. The same file sets up a replacement or a second Reef Watch in one go. Not included: the update password.
+
+## EHEIM autofeeder+ (optional)
+
+If you have an EHEIM autofeeder+, enter its IP address under *EHEIM autofeeder+* on the settings page (leave it blank if you don't have one: nothing changes). Reef Watch then reads the feeder over your home Wi-Fi every 30 seconds, the same way the EHEIM web page does, and adds the Feeder page (see The pages). An amber *Feeder food low* or *Autofeeder offline* warning and a red *Feeder empty* alarm appear like any other alert.
+
+**Food level:** the feeder weighs its drum. For the level to mean anything it needs its zero point, set once with the drum empty, and *drum full* each time you refill it; both can be done from the feeder's web page or from a Reef Watch Pro. If the level never moves, the zero point was probably never set.
 
 ## ReefBeat cloud status
 

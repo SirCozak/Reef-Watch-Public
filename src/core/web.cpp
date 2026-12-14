@@ -96,7 +96,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <div class="row"><div><label>ReefControl</label><input name="ipControl" placeholder="192.168.1.x"></div>
 <div><label>ReefATO+</label><input name="ipAto"></div>
 <div><label>ReefDose</label><input name="ipDose"></div>
-<div><label>ReefDose 2 (optional)</label><input name="ipDose2" placeholder="blank if you have one ReefDose"></div>
+<div><label>ReefDose 2 (optional)</label><input name="ipDose2" placeholder="blank if you have one ReefDose"></div><div><label>EHEIM autofeeder+ (optional)</label><input name="ipFeeder" placeholder="blank if you have none"></div>
 <div><label>ReefMat</label><input name="ipMat"></div>
 <div><label>ReefRun</label><input name="ipRun"></div>
 <div><label>ReefControl Power</label><input name="ipPower"></div>
@@ -142,7 +142,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <small>Untick to choose your own colour for each head. Short label is optional: leave it blank and long names are shortened automatically. Bottle is the full container size for that head: the ring on the Dosing dial shows how much is left in it (Red Sea 4-part Large: 2000 / 2000 / 1000 / 1000 - Part 2 comes as two 2 L bottles).</small>
 <table style="margin-top:8px;width:100%"><tr><th>Head &middot; name in ReefBeat</th><th>Short label</th><th>Colour</th><th>Bottle (ml)</th></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 1<br><span id="dn0" style="color:var(--tx)"></span></td><td><input name="dl0" maxlength="12" style="width:120px"></td><td><input type="color" name="dc0" style="width:46px;height:34px;padding:2px"></td><td><input name="db0" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 2<br><span id="dn1" style="color:var(--tx)"></span></td><td><input name="dl1" maxlength="12" style="width:120px"></td><td><input type="color" name="dc1" style="width:46px;height:34px;padding:2px"></td><td><input name="db1" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 3<br><span id="dn2" style="color:var(--tx)"></span></td><td><input name="dl2" maxlength="12" style="width:120px"></td><td><input type="color" name="dc2" style="width:46px;height:34px;padding:2px"></td><td><input name="db2" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 4<br><span id="dn3" style="color:var(--tx)"></span></td><td><input name="dl3" maxlength="12" style="width:120px"></td><td><input type="color" name="dc3" style="width:46px;height:34px;padding:2px"></td><td><input name="db3" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 1<br><span id="dn4" style="color:var(--tx)"></span></td><td><input name="dl4" maxlength="12" style="width:120px"></td><td><input type="color" name="dc4" style="width:46px;height:34px;padding:2px"></td><td><input name="db4" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 2<br><span id="dn5" style="color:var(--tx)"></span></td><td><input name="dl5" maxlength="12" style="width:120px"></td><td><input type="color" name="dc5" style="width:46px;height:34px;padding:2px"></td><td><input name="db5" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 3<br><span id="dn6" style="color:var(--tx)"></span></td><td><input name="dl6" maxlength="12" style="width:120px"></td><td><input type="color" name="dc6" style="width:46px;height:34px;padding:2px"></td><td><input name="db6" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 4<br><span id="dn7" style="color:var(--tx)"></span></td><td><input name="dl7" maxlength="12" style="width:120px"></td><td><input type="color" name="dc7" style="width:46px;height:34px;padding:2px"></td><td><input name="db7" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr></table></div>
 <div class="card"><h2>Pages</h2><small>Untick pages you don&rsquo;t need, e.g. for devices you don&rsquo;t own. Home and System are always shown.</small><input type="hidden" name="pagesSet" value="1">
-<div class="row"><label class="ck"><input type="checkbox" name="pg1" value="1"> Temperature</label><label class="ck"><input type="checkbox" name="pg2" value="1"> pH</label><label class="ck"><input type="checkbox" name="pg3" value="1"> Salinity</label><label class="ck"><input type="checkbox" name="pg4" value="1"> ORP</label><label class="ck"><input type="checkbox" name="pg5" value="1"> ATO</label><label class="ck"><input type="checkbox" name="pg6" value="1"> Dosing</label><label class="ck"><input type="checkbox" name="pg7" value="1"> Dosing 2</label><label class="ck"><input type="checkbox" name="pg8" value="1"> ReefMat</label><label class="ck"><input type="checkbox" name="pg9" value="1"> Pumps</label><label class="ck"><input type="checkbox" name="pg10" value="1"> Power</label><label class="ck"><input type="checkbox" name="pg11" value="1"> Lights</label><label class="ck"><input type="checkbox" name="pg12" value="1"> Flow</label></div></div>
+<div class="row"><label class="ck"><input type="checkbox" name="pg1" value="1"> Temperature</label><label class="ck"><input type="checkbox" name="pg2" value="1"> pH</label><label class="ck"><input type="checkbox" name="pg3" value="1"> Salinity</label><label class="ck"><input type="checkbox" name="pg4" value="1"> ORP</label><label class="ck"><input type="checkbox" name="pg5" value="1"> ATO</label><label class="ck"><input type="checkbox" name="pg6" value="1"> Dosing</label><label class="ck"><input type="checkbox" name="pg7" value="1"> Dosing 2</label><label class="ck"><input type="checkbox" name="pg8" value="1"> ReefMat</label><label class="ck"><input type="checkbox" name="pg9" value="1"> Pumps</label><label class="ck"><input type="checkbox" name="pg10" value="1"> Power</label><label class="ck"><input type="checkbox" name="pg11" value="1"> Lights</label><label class="ck"><input type="checkbox" name="pg12" value="1"> Flow</label><label class="ck"><input type="checkbox" name="pg14" value="1"> Feeder</label></div></div>
 )HTML" VPN_CARD R"HTML(<div class="card"><h2>Passwords</h2><small><b>Update password:</b> needed to install new firmware. Every unit starts with <b>reefota</b> &ndash; set your own so nobody else on your network can change the firmware.</small><div class="row">
 <div><label>Current update password</label><input name="curOta" type="password" autocomplete="off"></div><div><label>New update password (4+ characters)</label><input name="newOta" type="password" autocomplete="new-password"></div>
 </div><input type="hidden" name="webPassSet" value="1"><small style="display:block;margin-top:12px"><b>Settings page password</b> (optional): when set, your browser asks for it before showing this page; user name <b>reefwatch</b>. Status: <span id="webPassState">-</span>. Holding the System page for 10 seconds and choosing <i>Reset password</i> removes it and puts the update password back to reefota.</small>
@@ -302,12 +302,13 @@ static void settingsToJson(JsonDocument& d) {
       int dim = (st + s.nightSunOffset + 1440) % 1440, up = (r - s.nightSunOffset + 1440) % 1440;
       snprintf(b, sizeof b, "sunrise %02d:%02d, sunset %02d:%02d - dims %02d:%02d to %02d:%02d", r / 60, r % 60, st / 60, st % 60, dim / 60, dim % 60, up / 60, up % 60); }
     d["sunToday"] = b; }
-  for (int p = 1; p <= 12; p++) d["pg" + String(p)] = (s.pagesMask >> p) & 1;
+  for (int p = 1; p <= 14; p++) if (p != PG_SYS) d["pg" + String(p)] = (s.pagesMask >> p) & 1;
   {   // temperature source order -> ts0..ts3
     String o = s.tempOrder + ","; int st = 0, i = 0;
     while (i < 4) { int cm = o.indexOf(',', st); if (cm < 0) break; String k = o.substring(st, cm); st = cm + 1; if (k.length()) d["ts" + String(i++)] = k; }
     while (i < 4) d["ts" + String(i++)] = "none";
   }
+  d["ipFeeder"] = s.ipFeeder;
   d["ipDose2"] = s.ipDose2; d["doseRedSea"] = s.doseRedSea ? 1 : 0;
   for (int i = 0; i < 8; i++) {
     char hx[8]; snprintf(hx, sizeof hx, "#%06X", (unsigned)(s.doseColor[i] & 0xFFFFFF));
@@ -528,6 +529,7 @@ static void handlePostSettings() {
   { int sun = s.nightSun, so = s.nightSunOffset; argI("nightSun", sun); argI("nightSunOffset", so); s.nightSun = sun != 0; s.nightSunOffset = constrain(so, -180, 180); }
   { float la = s.lat, lo = s.lon; argF("lat", la); argF("lon", lo); if (la >= -90 && la <= 90) s.lat = la; if (lo >= -180 && lo <= 180) s.lon = lo; }
   argS("ipDose2", s.ipDose2);
+  argS("ipFeeder", s.ipFeeder);
   if (server.hasArg("ts0")) {                  // temperature source order (no duplicates, "none" skipped)
     String o;
     for (int i = 0; i < 4; i++) {
@@ -548,7 +550,7 @@ static void handlePostSettings() {
   }
   if (server.hasArg("pagesSet")) {
     uint16_t m = (1u << PG_HOME) | (1u << PG_SYS);
-    for (int p = 1; p <= 12; p++) if (server.hasArg("pg" + String(p))) m |= (1u << p);
+    for (int p = 1; p <= 14; p++) if (p != PG_SYS && server.hasArg("pg" + String(p))) m |= (1u << p);
     s.pagesMask = m;
   }
   String pwMsg;
@@ -616,6 +618,7 @@ static void handleState() {
   addDev(dev["ReefATO+"].to<JsonObject>(), s.ato);
   addDev(dev["ReefDose"].to<JsonObject>(), s.dose);
   if (s.dose2.configured) addDev(dev["ReefDose 2"].to<JsonObject>(), s.dose2);
+  if (s.feeder.configured) addDev(dev["Autofeeder+"].to<JsonObject>(), s.feeder);
   addDev(dev["ReefMat"].to<JsonObject>(), s.mat);
   addDev(dev["ReefRun"].to<JsonObject>(), s.run);
   addDev(dev["ReefPower"].to<JsonObject>(), s.power);

@@ -10,6 +10,7 @@
 void uiSetupText(const String& l1, const String& l2, const String& l3);   // src/lite/ui.cpp (Pro)
 #include "controls.h"
 #include "fw_update.h"
+#include "feeder.h"
 #include "eventlog.h"
 #include "history.h"
 #include <WiFi.h>
@@ -17,6 +18,7 @@ void uiSetupText(const String& l1, const String& l2, const String& l3);   // src
 
 LV_FONT_DECLARE(font_bc24);
 LV_FONT_DECLARE(font_bc17);
+LV_FONT_DECLARE(font_inter10);
 
 #define HEX(h) lv_color_hex(h)
 static const lv_color_t C_BG = HEX(0x0E1013), C_TEXT = HEX(0xF3F1EE), C_SUB = HEX(0xC9C5BE), C_LBL = HEX(0x9A9FA8);
@@ -37,7 +39,7 @@ static const uint8_t ORDER1[] = { 1, 2, 3, 4, 6, 7 };              // temp, pH, 
 static const uint8_t ORDER2[] = { 10, 11, 12, 9, 5, 8 };           // power, lights, flow, pumps, ATO, ReefMat
 static const char* PAGE_NAME[] = { "Overview", "Temperature", "pH", "Salinity", "ORP", "ReefATO+", "ReefDose",
                                    "ReefDose 2", "ReefMat", "Pumps \xC2\xB7 ReefRun", "Power \xC2\xB7 ReefControl Power",
-                                   "Lights \xC2\xB7 ReefLED", "Flow \xC2\xB7 ReefWave", "System" };
+                                   "Lights \xC2\xB7 ReefLED", "Flow \xC2\xB7 ReefWave", "System", "Feeder" };
 
 static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev, *sysBtn;
 static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
@@ -46,6 +48,14 @@ static lv_obj_t *refBtn;                        // ReefDose view: Refill button 
 static bool s_evView = false;
 static lv_obj_t *wnBtn, *wnBox, *wnLbl;          // System view: What's new (release notes of a waiting update)
 static bool s_wnView = false;
+// Feeder (EHEIM autofeeder+): FEEDER button in the top bar, and its schedule view (days, up to 4 feeds, save)
+static lv_obj_t *fdBtn, *fdIco, *fdTxt, *schBox, *schDay[7], *schRow[4], *schTime[4], *schTurn[4], *schAdd, *schSave, *schSaveTxt;
+static bool s_schView = false;
+static int s_schN = 0; static int16_t s_schMin[4]; static uint8_t s_schTurns[4]; static uint8_t s_schDays = 0x7F;
+static uint32_t s_schHold = 0; static bool s_schFired = false;
+static void schSetView(bool on);
+static void schBuild(lv_obj_t* par);
+static void fdBuild(lv_obj_t* scr);
 static String s_wnShown;
 static void sysHdr();
 static uint32_t s_evFilled = 0;
@@ -131,7 +141,7 @@ static void refreshRows() {
   if (s_open < 0 || !s_lastState) return;
   s_nRows = controlsRows(s_open, *s_lastState, s_rows);
   for (int i = 0; i < CTL_MAX; i++) {
-    if (i < (s_wnView ? min(s_nRows, 1) : s_nRows) && !s_evView && !s_grView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
+    if (i < (s_wnView ? min(s_nRows, 1) : s_nRows) && !s_evView && !s_grView && !s_schView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
     else lv_obj_add_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN);
   }
 }
@@ -343,7 +353,7 @@ static void refShow() {
 }
 static void refSetView(bool on) {
   controlsSetRefill(on);
-  setTxt(fvTitle, on ? String("REFILL") : upper(PAGE_NAME[s_open < 14 ? s_open : 0]));
+  setTxt(fvTitle, on ? String("REFILL") : upper(PAGE_NAME[s_open < 15 ? s_open : 0]));
   setTxt(evBtnTxt, on ? "Back" : "Graph");
   setTxt(actMsg, ""); setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back");
   refShow(); refreshRows();
@@ -351,6 +361,7 @@ static void refSetView(bool on) {
 static void refBtnEvt(lv_event_t*) { if (s_holdRow < 0) refSetView(true); }
 static void evBtnEvt(lv_event_t*) {
   if (controlsRefill()) { refSetView(false); return; }
+  if (s_open == PG_FEED) { schSetView(!s_schView); return; }
   if (s_open == PG_SYS_ && s_wnView) wnSetView(false);
   else if (s_open == PG_SYS_) evSetView(!s_evView); else { grSetView(!s_grView); refShow(); }
 }
@@ -488,6 +499,8 @@ static void navEvt(lv_event_t* e) {
   if (to < 0 || to >= totalScreens()) return;
   showScreen(to);
 }
+static void openFull(int p);
+static void fdBtnEvt(lv_event_t*) { if (s_open < 0 && s_pages && PG_FEED < s_count) openFull(PG_FEED); }
 static void sysBtnEvt(lv_event_t*) {
   if (s_open < 0 && s_pages && PG_SYS_ < s_count) { openFull(PG_SYS_); if (fwUpdateAvailable()) wnSetView(true); }
 }
@@ -576,6 +589,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   hdrDev = mkLabel(sysBtn, &font_bc17, C_SUB, "SYSTEM");
   lv_label_set_recolor(hdrDev, true);                    // "UPDATE" in green when there is new firmware
   mkLabel(sysBtn, &font_bc17, C_PRO, ">");
+  fdBuild(scr);
 
   // screen dots along the bottom
   for (int i = 0; i < MAXS; i++) {
@@ -666,6 +680,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_label_set_recolor(wnLbl, true);
   lv_obj_set_width(wnLbl, ROW_W - 24); lv_label_set_long_mode(wnLbl, LV_LABEL_LONG_WRAP);
   lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN);
+  schBuild(backdrop);
   refBtn = lv_obj_create(backdrop);                 // left of Graph, in amber like the other refill buttons
   lv_obj_remove_style_all(refBtn);
   lv_obj_set_size(refBtn, 88, 30); lv_obj_set_pos(refBtn, 520, 22);
@@ -777,6 +792,156 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
   showScreen(s_screen);
 }
 
+// ---- Feeder schedule view: days and up to 4 feeds; nothing is sent until Save is held ------------------
+static lv_obj_t* schMkBtn(lv_obj_t* par, int x, int y, int w, int h, const char* txt, lv_color_t c, lv_event_cb_t cb, int ud) {
+  lv_obj_t* b = lv_obj_create(par);
+  lv_obj_remove_style_all(b);
+  lv_obj_set_size(b, w, h); lv_obj_set_pos(b, x, y);
+  lv_obj_set_style_radius(b, h / 2, 0);
+  lv_obj_set_style_border_width(b, 2, 0); lv_obj_set_style_border_color(b, c, 0);
+  lv_obj_set_style_bg_color(b, HEX(0x2A3038), LV_STATE_PRESSED); lv_obj_set_style_bg_opa(b, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_clear_flag(b, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(b, cb, LV_EVENT_ALL, (void*)(intptr_t)ud);
+  lv_obj_t* l = mkLabel(b, &font_bc17, c, txt); lv_obj_center(l);
+  return b;
+}
+static void schBtnCol(lv_obj_t* b, lv_color_t c, bool fill) {
+  lv_obj_set_style_border_color(b, c, 0);
+  lv_obj_set_style_bg_color(b, lv_color_mix(c, HEX(0x0E1013), 60), 0);
+  lv_obj_set_style_bg_opa(b, fill ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+  lv_obj_set_style_text_color(lv_obj_get_child(b, 0), c, 0);
+}
+static void schDraw() {
+  for (int d = 0; d < 7; d++) schBtnCol(schDay[d], (s_schDays >> d) & 1 ? C_OK : C_DOT, (s_schDays >> d) & 1);
+  for (int i = 0; i < 4; i++) {
+    if (i < s_schN) {
+      lv_obj_clear_flag(schRow[i], LV_OBJ_FLAG_HIDDEN);
+      char b[8]; snprintf(b, sizeof b, "%02d:%02d", s_schMin[i] / 60, s_schMin[i] % 60);
+      setTxt(schTime[i], b);
+      setTxt(lv_obj_get_child(schTurn[i], 0), String(s_schTurns[i]) + (s_schTurns[i] == 1 ? " turn" : " turns"));
+    } else lv_obj_add_flag(schRow[i], LV_OBJ_FLAG_HIDDEN);
+  }
+  int y = 46 + s_schN * 62 + 4;
+  lv_obj_set_y(schAdd, y); lv_obj_set_y(schSave, y);
+  schBtnCol(schAdd, s_schN < 4 ? C_OK : C_DOT, false);
+  schBtnCol(schSave, s_schN > 0 ? C_OK : C_DOT, true);
+}
+static void schSetView(bool on) {
+  s_schView = on && s_lastState;
+  if (s_schView) {
+    const FeederState& f = s_lastState->feeder;
+    s_schN = f.nFeeds; s_schDays = f.days;
+    for (int i = 0; i < 4; i++) { s_schMin[i] = i < f.nFeeds ? f.feedMin[i] : 720; s_schTurns[i] = i < f.nFeeds ? max<int>(1, f.feedTurns[i]) : 1; }
+    if (!s_schN) { s_schN = 1; s_schMin[0] = 720; s_schTurns[0] = 1; }
+    schDraw(); setTxt(lv_obj_get_child(schSave, 0), "Save \xC2\xB7 hold 2 s");
+    lv_obj_clear_flag(schBox, LV_OBJ_FLAG_HIDDEN); setTxt(actMsg, "");
+    setTxt(fvNote, "Tap a day on or off \xC2\xB7 - / + moves a feed 15 min \xC2\xB7 nothing changes until you save");
+  } else {
+    lv_obj_add_flag(schBox, LV_OBJ_FLAG_HIDDEN);
+    setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back");
+  }
+  setTxt(fvTitle, s_schView ? "SCHEDULE" : "FEEDER");
+  setTxt(evBtnTxt, s_schView ? "Back" : "Schedule");
+  refreshRows();
+}
+static void schDayEvt(lv_event_t* e) {
+  if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+  int d = (int)(intptr_t)lv_event_get_user_data(e);
+  s_schDays ^= 1 << d; schDraw();
+}
+static void schRowEvt(lv_event_t* e) {
+  if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+  int v = (int)(intptr_t)lv_event_get_user_data(e), i = v / 10, k = v % 10;
+  if (i >= s_schN) return;
+  if (k == 0) s_schMin[i] = (s_schMin[i] + 1440 - 15) % 1440;
+  else if (k == 1) s_schMin[i] = (s_schMin[i] + 15) % 1440;
+  else if (k == 2) s_schTurns[i] = s_schTurns[i] % 3 + 1;
+  else if (k == 3 && s_schN > 1) {
+    for (int j = i; j < s_schN - 1; j++) { s_schMin[j] = s_schMin[j + 1]; s_schTurns[j] = s_schTurns[j + 1]; }
+    s_schN--;
+  }
+  schDraw();
+}
+static void schAddEvt(lv_event_t* e) {
+  if (lv_event_get_code(e) != LV_EVENT_CLICKED || s_schN >= 4) return;
+  int last = s_schN ? s_schMin[s_schN - 1] : 720;
+  s_schMin[s_schN] = min(last + 120, 1425); s_schTurns[s_schN] = 1; s_schN++;
+  schDraw();
+}
+static void schSaveEvt(lv_event_t* e) {
+  lv_event_code_t code = lv_event_get_code(e);
+  lv_obj_t* l = lv_obj_get_child(schSave, 0);
+  if (code == LV_EVENT_PRESSED) { s_schHold = millis(); s_schFired = false; setTxt(l, "Keep holding..."); }
+  else if (code == LV_EVENT_PRESSING && !s_schFired && millis() - s_schHold >= 2000) {
+    s_schFired = true;
+    if (feederSchedule(s_schN, s_schMin, s_schTurns, s_schDays)) {
+      evLog(EV_COMMAND, "Autofeeder", "Schedule saved", 1);
+      schSetView(false); setTxt(fvNote, "Saving the schedule to the feeder...");
+    } else setTxt(l, "Not sent: " + feederLastError());
+  } else if ((code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) && !s_schFired) setTxt(l, "Save \xC2\xB7 hold 2 s");
+}
+static void schBuild(lv_obj_t* par) {
+  schBox = lv_obj_create(par);
+  lv_obj_remove_style_all(schBox);
+  lv_obj_set_size(schBox, ROW_W, 350); lv_obj_set_pos(schBox, ROW_X, ROW_Y0);
+  lv_obj_clear_flag(schBox, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(schBox, LV_OBJ_FLAG_CLICKABLE);              // a tap between the buttons doesn't close the view
+  static const char* DL[7] = {"M", "T", "W", "T", "F", "S", "S"};
+  for (int d = 0; d < 7; d++) schDay[d] = schMkBtn(schBox, d * 50, 0, 42, 38, DL[d], C_OK, schDayEvt, d);
+  for (int i = 0; i < 4; i++) {
+    schRow[i] = lv_obj_create(schBox);
+    lv_obj_remove_style_all(schRow[i]);
+    lv_obj_set_size(schRow[i], ROW_W, ROW_H); lv_obj_set_pos(schRow[i], 0, 46 + i * 62);
+    lv_obj_set_style_radius(schRow[i], 8, 0);
+    lv_obj_set_style_bg_color(schRow[i], HEX(0x1B2124), 0); lv_obj_set_style_bg_opa(schRow[i], LV_OPA_COVER, 0);
+    lv_obj_clear_flag(schRow[i], LV_OBJ_FLAG_SCROLLABLE);
+    schMkBtn(schRow[i], 10, 11, 32, 32, "-", C_SUB, schRowEvt, i * 10 + 0);
+    schTime[i] = mkLabel(schRow[i], &font_bc24, C_TEXT, "12:00"); lv_obj_align(schTime[i], LV_ALIGN_LEFT_MID, 60, 0);
+    schMkBtn(schRow[i], 130, 11, 32, 32, "+", C_SUB, schRowEvt, i * 10 + 1);
+    schTurn[i] = schMkBtn(schRow[i], 174, 11, 90, 32, "1 turn", C_OK, schRowEvt, i * 10 + 2);
+    schMkBtn(schRow[i], 272, 11, 68, 32, "Remove", C_ALARM, schRowEvt, i * 10 + 3);
+  }
+  schAdd = schMkBtn(schBox, 0, 0, 170, 40, "+ Add feed", C_OK, schAddEvt, 0);
+  schSave = schMkBtn(schBox, 180, 0, 170, 40, "Save \xC2\xB7 hold 2 s", C_OK, schSaveEvt, 0);
+  lv_obj_add_flag(schBox, LV_OBJ_FLAG_HIDDEN);
+}
+
+// ---- FEEDER button in the top bar (only when a feeder is set up) -----------------------------------------
+static lv_obj_t* fdIcoPart[3];
+static void fdBtnEvt(lv_event_t*);
+static void fdBuild(lv_obj_t* scr) {
+  fdBtn = lv_obj_create(scr);
+  lv_obj_remove_style_all(fdBtn);
+  lv_obj_set_size(fdBtn, LV_SIZE_CONTENT, 24);
+  lv_obj_set_style_pad_left(fdBtn, 9, 0); lv_obj_set_style_pad_right(fdBtn, 9, 0);
+  lv_obj_set_style_radius(fdBtn, 12, 0);
+  lv_obj_set_style_border_width(fdBtn, 2, 0); lv_obj_set_style_border_color(fdBtn, C_OK, 0);
+  lv_obj_set_style_bg_color(fdBtn, HEX(0x2A3038), LV_STATE_PRESSED); lv_obj_set_style_bg_opa(fdBtn, LV_OPA_COVER, LV_STATE_PRESSED);
+  lv_obj_set_flex_flow(fdBtn, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(fdBtn, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(fdBtn, 6, 0);
+  lv_obj_clear_flag(fdBtn, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(fdBtn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(fdBtn, 8);
+  lv_obj_add_event_cb(fdBtn, fdBtnEvt, LV_EVENT_CLICKED, nullptr);
+  fdIco = lv_obj_create(fdBtn);                                 // small feeder: hopper, drum, a grain
+  lv_obj_remove_style_all(fdIco); lv_obj_set_size(fdIco, 13, 16); lv_obj_clear_flag(fdIco, LV_OBJ_FLAG_CLICKABLE);
+  for (int i = 0; i < 3; i++) { fdIcoPart[i] = lv_obj_create(fdIco); lv_obj_remove_style_all(fdIcoPart[i]); }
+  lv_obj_set_size(fdIcoPart[0], 13, 8); lv_obj_set_pos(fdIcoPart[0], 0, 0);
+  lv_obj_set_style_radius(fdIcoPart[0], 2, 0); lv_obj_set_style_border_width(fdIcoPart[0], 2, 0);
+  lv_obj_set_size(fdIcoPart[1], 6, 6); lv_obj_set_pos(fdIcoPart[1], 3, 8);
+  lv_obj_set_style_radius(fdIcoPart[1], LV_RADIUS_CIRCLE, 0); lv_obj_set_style_border_width(fdIcoPart[1], 2, 0);
+  lv_obj_set_size(fdIcoPart[2], 2, 2); lv_obj_set_pos(fdIcoPart[2], 5, 14); lv_obj_set_style_bg_opa(fdIcoPart[2], LV_OPA_COVER, 0);
+  fdTxt = mkLabel(fdBtn, &font_bc17, C_OK, "FEEDER");
+  lv_obj_add_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
+}
+static void fdBtnColour(lv_color_t c) {
+  lv_obj_set_style_border_color(fdBtn, c, 0); lv_obj_set_style_text_color(fdTxt, c, 0);
+  lv_obj_set_style_border_color(fdIcoPart[0], c, 0); lv_obj_set_style_border_color(fdIcoPart[1], c, 0);
+  lv_obj_set_style_bg_color(fdIcoPart[2], c, 0);
+}
+
 // full-size view: the live page itself, at its own size, on the left of a dark backdrop
 static void openFull(int p) {
   if (!s_pages || p < 0 || p >= s_count) return;
@@ -784,10 +949,12 @@ static void openFull(int p) {
   controlsSetRefill(false);
   s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
   s_wnView = false; lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN); lv_obj_set_width(evBtn, 104); lv_obj_set_x(evBtn, 620);
+  s_schView = false; lv_obj_add_flag(schBox, LV_OBJ_FLAG_HIDDEN);
   s_grView = false; lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
   setTxt(evBtnTxt, p == PG_SYS_ ? "Event log" : "Graph");
-  if (p == PG_SYS_ || grMetric(p) != -2) lv_obj_clear_flag(evBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
-  setTxt(fvTitle, upper(PAGE_NAME[p < 14 ? p : 0]));
+  if (p == PG_SYS_ || p == PG_FEED || grMetric(p) != -2) lv_obj_clear_flag(evBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
+  if (p == PG_FEED) setTxt(evBtnTxt, "Schedule");
+  setTxt(fvTitle, upper(PAGE_NAME[p < 15 ? p : 0]));
   s_holdRow = -1;
   refShow();
   refreshRows();
@@ -844,8 +1011,33 @@ static void almUpdate(const std::vector<Alert>& alerts) {
 // under the button; text that won't fit ends in "...".
 static void placePill() {
   lv_obj_update_layout(lv_obj_get_parent(pill));
-  int left = lv_obj_get_x(hdrTime) + lv_obj_get_width(hdrTime) + 12;
-  int right = lv_obj_get_x(sysBtn) - 12;
+  // What the banner needs: its text without "· SEE ALARMS" / "+2" (those go first when space is short)
+  String core = lv_label_get_text(pillTxt);
+  { int k = core.indexOf("  \xC2\xB7  SEE "); if (k < 0) k = core.indexOf("  +"); if (k > 0) core = core.substring(0, k); }
+  auto tw = [](const char* t) { lv_point_t sz; lv_txt_get_size(&sz, t, &font_bc17, 2, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE); return (int)sz.x; };
+  int need = tw(core.c_str()) + 24 + 15 + 4;
+  // Space is shared with the FEEDER button (if a feeder is set up): first the date and time step aside,
+  // then the FEEDER button drops to its icon; the SYSTEM button is never cut.
+  bool fd = !lv_obj_has_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
+  int sysX = lv_obj_get_x(sysBtn), dateL = lv_obj_get_x(hdrTime), dateR = dateL + tw(lv_label_get_text(hdrTime)) + 12;
+  int fdFull = fd ? 9 + 13 + 6 + tw(lv_label_get_text(fdTxt)) + 9 + 4 : 0, fdIcon = fd ? 9 + 13 + 9 + 4 : 0;
+  int gapFd = fd ? 8 : 0;
+  bool showDate = true, compact = false;
+  if (sysX - gapFd - fdFull - 12 - dateR < need) {
+    showDate = false;
+    if (fd && sysX - gapFd - fdFull - 12 - dateL < need) compact = true;
+  }
+  static int lastDate = -1, lastCompact = -1;
+  if ((int)showDate != lastDate) { if (showDate) lv_obj_clear_flag(hdrTime, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(hdrTime, LV_OBJ_FLAG_HIDDEN); lastDate = showDate; }
+  if ((int)compact != lastCompact) { if (compact) lv_obj_add_flag(fdTxt, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(fdTxt, LV_OBJ_FLAG_HIDDEN); lastCompact = compact; }
+  int left = showDate ? dateR : dateL;
+  int right = sysX - 12;
+  if (fd) {
+    lv_obj_update_layout(fdBtn);
+    lv_obj_align_to(fdBtn, sysBtn, LV_ALIGN_OUT_LEFT_MID, -8, 0);
+    right = sysX - gapFd - (compact ? fdIcon : fdFull) - 12;
+  }
+  (void)fdIcon;
   int room = max(140, right - left), maxw = room - 24 - 15;          // pill padding 12 + 12, dot 8 + gap 7
   lv_point_t sz; lv_txt_get_size(&sz, lv_label_get_text(pillTxt), &font_bc17, 2, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
   if (sz.x > maxw) {                                              // too long: drop "· SEE ALARMS" / "+2" first
@@ -924,12 +1116,30 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
     lv_obj_set_style_bg_color(dotsUi[i], dc, 0);
   }
   const DeviceMeta* devs[] = { &s.control, &s.ato, &s.dose, &s.dose2, &s.mat, &s.run, &s.power,
-                               &s.led[0], &s.led[1], &s.wave[0], &s.wave[1] };
+                               &s.led[0], &s.led[1], &s.wave[0], &s.wave[1], &s.feeder };
   int on = 0, nc = 0;
   for (auto* d : devs) if (d->configured) { nc++; if (d->online) on++; }
   setTxt(hdrDev, (s.internet == 2 ? String("REEFBEAT OFFLINE  \xC2\xB7  ") : s.internet == 3 ? "REEFBEAT " + String(s.cloudOffCount()) + " OFF  \xC2\xB7  " : String(""))
                  + "SYSTEM  \xC2\xB7  " + String(on) + "/" + String(nc) + (fwUpdateAvailable() ? String("  \xC2\xB7  #3DDC97 UPDATE FIRMWARE#") : String("")));
   lv_obj_set_style_text_color(hdrDev, on < nc || s.internet >= 2 ? C_WARN : C_SUB, 0);
+  {   // FEEDER button: next feed time; LOW (amber), EMPTY (red), OFFLINE (amber)
+    const FeederState& f = s.feeder;
+    if (!f.configured) lv_obj_add_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
+    else {
+      lv_obj_clear_flag(fdBtn, LV_OBJ_FLAG_HIDDEN);
+      int st = f.online ? f.levelState : -1;
+      String t = "FEEDER";
+      if (!f.online) t += "  \xC2\xB7  OFFLINE";
+      else if (st == 2) t += "  \xC2\xB7  EMPTY";
+      else if (st == 1) t += "  \xC2\xB7  LOW";
+      else {
+        struct tm tv; int nx, dd, tu, la;
+        if (getLocalTime(&tv, 0) && feederNext(f, tv, nx, dd, tu, la)) { char b[8]; snprintf(b, sizeof b, "%02d:%02d", nx / 60, nx % 60); t += "  \xC2\xB7  " + String(b); }
+      }
+      setTxt(fdTxt, t);
+      fdBtnColour(!f.online || st == 1 ? C_WARN : st == 2 ? C_ALARM : C_OK);
+    }
+  }
   placePill();
 }
 

@@ -18,6 +18,7 @@
 #include "settings.h"
 #include "config.h"
 #include "eventlog.h"
+#include "feeder.h"
 #include <WiFi.h>
 #include <time.h>
 #include <HTTPClient.h>
@@ -714,6 +715,8 @@ static void pollerTask(void*) {
         }
         cloudLast = millis();
       }
+      { static uint32_t feedLast = 0;                         // EHEIM autofeeder+ (if set): every 30 s, or a command
+        if (feederPending() || !feedLast || millis() - feedLast >= 30000UL || force) { feederPoll(); feedLast = millis(); } }
     }
     g_powerAvg.saveIfDue();                 // averages to flash once a minute
     g_probeAvg.saveIfDue();

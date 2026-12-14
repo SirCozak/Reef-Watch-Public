@@ -193,6 +193,25 @@ On the settings page, **Download backup** saves every setting to a file named li
 
 To restore, choose the file under **Restore from a backup file** and press **Restore**. You'll be asked to confirm; the settings are loaded, the unit reconnects if the Wi-Fi changed, and the page reloads. The same file sets up a replacement or a second Reef Watch Pro in one go. Not included: the update password and the manual dose amounts.
 
+## Feeder (EHEIM autofeeder+)
+
+Optional. Enter the feeder's IP address under *EHEIM autofeeder+* on the settings page (blank = no feeder; nothing changes). Reef Watch Pro talks to the feeder over your home Wi-Fi, the same way the EHEIM web page does, and reads it every 30 seconds.
+
+**FEEDER button:** a button next to SYSTEM in the top bar shows the next feed time (*FEEDER · 20:00*). It turns amber for *FEEDER · LOW* or *FEEDER · OFFLINE* and red for *FEEDER · EMPTY*, which is also a red alarm. When the top bar is busy the date and time step aside first, then the button shrinks to its coloured icon, so the banner always fits.
+
+**Feeder view:** tap the button. The dial shows the food level as the ring, the next feed and its turns, and when it last fed today. The buttons (hold to confirm):
+
+| Button | What it does |
+|---|---|
+| Feed now (2 s) | One feed straight away |
+| Skip today (2 s) | No more feeds today (a fasting day); *Feed today after all* undoes it |
+| Drum refilled (5 s) | Tells the feeder the drum is full again |
+| Drum empty – zero (5 s) | Sets the scale's zero point. Only with the drum empty |
+
+**Food level:** the feeder weighs its drum, so the level only works once its zero point is set: empty the drum, hold *Drum empty – zero*, refill, hold *Drum refilled*. After that hold *Drum refilled* each time you top it up.
+
+**Schedule:** tap *Schedule* at the top of the feeder view. Tap the days on or off (M T W T F S S), move each feed with − / + (15 minutes a step), tap its turns to change them (1–3), *Remove* a feed or *+ Add feed* (up to 4). Nothing is sent until you hold *Save* for 2 seconds; the schedule is saved the same way as in the feeder's own web page (the plan, copied to each day that is ticked). The random fasting day and overfeeding protection stay as set in the feeder.
+
 ## ReefBeat cloud status
 
 Each Red Sea device reports whether it is connected to the ReefBeat cloud, and Reef Watch Pro asks every one of them every couple of minutes. When some are not connected (for example during ReefBeat maintenance), the SYSTEM button shows how many in amber, such as **REEFBEAT 4 OFF**, and so does the System view (or the device's name, if it fits: **REEFBEAT OFF: WAVE 1**). When none are connected they show **REEFBEAT OFFLINE** and **REEFBEAT CLOUD OFFLINE**. The event log names the devices that dropped off and when they came back. A device only counts as off after two readings in a row, so a brief blip doesn't raise a warning. This only affects the ReefBeat app – Reef Watch Pro always talks to your devices directly, so everything on it keeps working.

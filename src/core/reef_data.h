@@ -180,6 +180,23 @@ struct WaveState : DeviceMeta {
   int          schedCount = 0;
 };
 
+// EHEIM autofeeder+ (optional, Pro). Read over its local WebSocket (ws://<ip>/ws, FEEDER_DATA).
+struct FeederState : DeviceMeta {
+  String  mac;                     // the feeder's address; every packet is sent "to" it
+  float   weight = NAN;            // drum weight (g) from its scale, after the zero point
+  int     levelPct = -1;           // food level % (level[0])
+  int     levelState = -1;         // level[1]: 0 green, 1 yellow (low), 2 red (empty), 5 measuring
+  int     nFeeds = 0;              // the feeding plan (up to 4 feeds; the feeder's 8th entry)
+  uint8_t days = 0x7F;             // days it applies to: bit 0 Monday .. bit 6 Sunday (entries 1-7 not empty)
+  int16_t feedMin[4] = {0};        // minutes since midnight
+  uint8_t feedTurns[4] = {0};      // drum turns at each feed
+  bool    overfeeding = false, feedingBreak = false, breakDay = false;
+  int     sollReg = 0;             // filter speed change while feeding (kept as it is)
+  String  sync, partner;           // the linked filter (kept as it is)
+  String  config;                  // the whole "configuration" list as the feeder sent it (written back on save)
+  bool    busy = false;            // a command is waiting to be sent
+};
+
 // device index for the ReefBeat cloud bits (same order as the System page's device list)
 enum CloudDev : uint8_t { CLOUD_CONTROL, CLOUD_ATO, CLOUD_DOSE, CLOUD_DOSE2, CLOUD_MAT, CLOUD_RUN, CLOUD_POWER,
                           CLOUD_LED1, CLOUD_LED2, CLOUD_WAVE1, CLOUD_WAVE2, CLOUD_N };
@@ -190,6 +207,7 @@ struct ReefState {
   AtoState     ato;
   DoseState    dose;
   DoseState    dose2;        // optional second ReefDose
+  FeederState  feeder;       // optional EHEIM autofeeder+ (Pro)
   MatState     mat;
   RunState     run;
   PowerState   power;
@@ -206,7 +224,7 @@ int waveCurrentIndex(const WaveState& w, int minutesNow, int* nextIdx = nullptr)
 
 // Display pages, in swipe order (ui.cpp uses the same order)
 enum UiPage : uint8_t { PG_HOME = 0, PG_TEMP, PG_PH, PG_SAL, PG_ORP, PG_ATO, PG_DOSE, PG_DOSE2, PG_MAT,
-                        PG_RUN, PG_POWER, PG_LED, PG_WAVE, PG_SYS, PG_COUNT };
+                        PG_RUN, PG_POWER, PG_LED, PG_WAVE, PG_SYS, PG_FEED, PG_COUNT };   // PG_FEED: EHEIM autofeeder+ (optional)
 
 struct Alert {
   Level   level;

@@ -12,6 +12,7 @@ struct Settings {
   String ipControl, ipAto, ipDose, ipMat;
   String ipRun, ipPower, ipLed1, ipLed2, ipWave1, ipWave2;
   String ipDose2;                              // optional second ReefDose (blank = none)
+  String ipFeeder;                             // optional EHEIM autofeeder+ (Pro; blank = none)
   // Dosing page colours: Red Sea bottle colours from the supplement names, or the owner's own per head
   bool     doseRedSea = true;
   String   doseLabel[8];                       // optional short label per head (ReefDose 1 heads 1-4, ReefDose 2 heads 1-4)
@@ -61,13 +62,13 @@ struct Settings {
   String  otaPass    = OTA_PASSWORD;   // firmware-update password (changeable on the settings page)
   String  webPass;                     // settings-page password (empty = no password); user name "reefwatch"
   String  tempOrder  = "ph,ec,ato,power";   // temperature sources in order of preference
-  uint16_t pagesMask = 0x3F7F;         // bit per page (UiPage order); Home and System always shown; Dosing 2 off
+  uint16_t pagesMask = 0x7F7F;         // bit per page (UiPage order); Home and System always shown; Dosing 2 off; Feeder on
 };
 
 extern Settings g_settings;
 
 // Thread-safe snapshot of the device IPs (poller runs on the other core).
-struct DeviceIps { String control, ato, dose, mat, run, power, led1, led2, wave1, wave2, dose2; };
+struct DeviceIps { String control, ato, dose, mat, run, power, led1, led2, wave1, wave2, dose2, feeder; };
 DeviceIps settingsGetIps();
 String    settingsGetTempOrder();
 void settingsLock();
