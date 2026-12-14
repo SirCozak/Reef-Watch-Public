@@ -1,3 +1,7 @@
+== 1.0.39 ==
+- Lights dial icon: the circle behind the icon is now solid, so it shows on the 7-inch screen (it was too faint to see).
+- Less memory for update checks: the once-a-day check with GitHub, and installing an update, used about 90 KB of the fast memory Wi-Fi relies on. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.
+
 == 1.0.38 ==
 - Lights dial icon: the sun, cloud, sunrise and sunset icons now sit in their own soft circle, lower down and clear of the ring (they ran into it), with the title, program name and figures moved down to make room.
 
@@ -40,7 +44,3 @@
 - Heating and cooling on the temperature dial: a flame and HEATING while the heater is on, a snowflake and COOLING while the cooling fans (or a chiller) are on – taken from the ReefControl Power sockets named heater / cooling, fan or chiller.
 - Screen buttons instead of swiping: round arrow buttons at the left and right edges change dial screen; swiping no longer does (it was slow and often opened a dial by mistake). Auto-rotate is unchanged.
 - Only the round dial opens it: taps in the empty corners around a dial no longer open it.
-
-== 1.0.27 ==
-- ReefMat jam at the end of the roll: a jam once 90 % or more of the expected roll has been used now reads ReefMat jammed – the roll may have run out (dial: ROLL MAY BE OUT), since the ReefMat sometimes jams at the end of a roll instead of reporting it.
-- Roll length recorded at the roll change: when a roll stops at its end (end of roll, or a jam near the end) and a new roll is then fitted, the old roll's real length is recorded for future estimates. A jam earlier on, or a roll swapped while still feeding, records nothing. Kept across restarts.

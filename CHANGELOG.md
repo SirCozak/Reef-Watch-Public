@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.39 — 14 Dec 2026
+- **Lights dial icon:** the circle behind the icon is now solid, so it shows on the 7-inch screen (it was too faint to see).
+- **Less memory for update checks:** the once-a-day check with GitHub, and installing an update, used about 90 KB of the fast memory Wi-Fi relies on. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.
+
 ## Pro 1.0.38 — 14 Dec 2026
 - **Lights dial icon:** the sun, cloud, sunrise and sunset icons now sit in their own soft circle, lower down and clear of the ring (they ran into it), with the title, program name and figures moved down to make room.
 
@@ -215,6 +219,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.34 — 14 Dec 2026
+- **Less memory for update checks:** the once-a-day check with GitHub used about 90 KB of the fast memory Wi-Fi relies on, taking the Lite down to about 56 KB free for a moment. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.
 
 ## 2.0.33 — 14 Dec 2026
 - **Sunrise and sunset ring:** during a staggered sunrise the ring on the lights page now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.

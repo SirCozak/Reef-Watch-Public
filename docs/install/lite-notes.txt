@@ -1,3 +1,6 @@
+== 2.0.34 ==
+- Less memory for update checks: the once-a-day check with GitHub used about 90 KB of the fast memory Wi-Fi relies on, taking the Lite down to about 56 KB free for a moment. That memory now comes from the large PSRAM instead, so a check uses about 18 KB, and the web page stays responsive while an update downloads.
+
 == 2.0.33 ==
 - Sunrise and sunset ring: during a staggered sunrise the ring on the lights page now fills from empty to full over the sunrise (twice the stagger set in ReefBeat – 30 minutes with 15), and during a staggered sunset it empties from full to nothing, so it shows how far through it is. Change the stagger in ReefBeat and the ring follows. The rest of the day the ring shows brightness as before.
 
@@ -38,6 +41,3 @@
 == 2.0.23 ==
 - ReefBeat status per device: Reef Watch now asks each Red Sea device whether it is connected to the ReefBeat cloud (all of them every couple of minutes). Before, it relied on the devices' "internet connected" flag, which stays on during a ReefBeat outage or maintenance, so the warning never showed. When some devices are off the cloud the System page shows the count, e.g. REEFBEAT: 4 OFFLINE (or the name, if it fits); when all are off, REEFBEAT CLOUD OFFLINE as before. The event log names the devices that dropped off and came back. A device counts as off after two readings in a row.
 - Alarm ranges on the settings page: a tick box for Use the ranges set in the ReefBeat app; when ticked, the page shows the normal / warning / critical bands it reads from the ReefControl. Your own ranges now have the same four numbers per probe (critical below, normal from, normal to, critical above) instead of min/max with a 10 % warning band; existing settings carry over unchanged. Salinity unit is a drop-down. ATO, dosing, fleece and calibration settings moved to their own Warnings & maintenance card.
-
-== 2.0.22 ==
-- System page tidied: the firmware version is now directly under SYSTEM, and the line with the IP address is followed by MEM on its own line and then UPTIME (in days and hours after the first day).

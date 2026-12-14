@@ -961,7 +961,11 @@ void uiInit() {
   const int dayY = 58, glowD = 44;              // Lite: icon where the moon sits, same layout day and night
 #endif
   dayGlow = mkCircle(tiles[P_LED], glowD, HEX(0x33301F), 0, dayY);
+#ifdef REEF_PRO
+  lv_obj_set_style_bg_opa(dayGlow, LV_OPA_COVER, 0); show(dayGlow, false);   // the 7" panel washes out a see-through circle
+#else
   lv_obj_set_style_bg_opa(dayGlow, LV_OPA_60, 0); show(dayGlow, false);
+#endif
   dayA = lv_canvas_create(tiles[P_LED]);
   if (!dayBuf) dayBuf = (lv_color_t*)psAlloc(DAY_BUF_N * sizeof(lv_color_t));
   lv_canvas_set_buffer(dayA, dayBuf, DAY_W, DAY_H, LV_IMG_CF_TRUE_COLOR_ALPHA);
@@ -1597,7 +1601,11 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     if (icon != lastIcon) {
       if (icon >= 0) {
         drawDayIcon(icon);
+#ifdef REEF_PRO
+        if (dayGlow) lv_obj_set_style_bg_color(dayGlow, HEX(icon == 4 ? 0x46341F : icon == 5 ? 0x462A25 : icon == 0 ? 0x3E3821 : 0x323A44), 0);
+#else
         if (dayGlow) lv_obj_set_style_bg_color(dayGlow, HEX(icon == 4 ? 0x3A2C1C : icon == 5 ? 0x3A2420 : icon == 0 ? 0x33301F : 0x2B3138), 0);
+#endif
       }
       show(dayA, icon >= 0); if (dayGlow) show(dayGlow, icon >= 0);
       lastIcon = icon;

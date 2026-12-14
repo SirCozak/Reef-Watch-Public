@@ -11,6 +11,24 @@
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
 #include <ArduinoJson.h>
+#include <esp_heap_caps.h>
+#include "mbedtls/platform.h"
+
+// TLS memory in PSRAM. The framework makes mbedTLS take all its memory from fast internal RAM: about 90 KB for
+// a GitHub check (two 16 KB record buffers, the root certificates, the handshake), which took the Lite from
+// ~146 KB down to ~56 KB once a day. While a check or an install runs, mbedTLS allocates from PSRAM instead
+// (fast RAM only if PSRAM is full), then the framework's allocator is put back. Nothing else here uses TLS.
+static void* tlsCalloc(size_t n, size_t size) {
+  void* p = heap_caps_calloc(n, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  return p ? p : heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+static void tlsFree(void* p) { heap_caps_free(p); }
+// what the framework's own allocator does (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC): fast internal RAM only
+static void* tlsCallocInternal(size_t n, size_t size) { return heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
+struct TlsInPsram {
+  TlsInPsram()  { mbedtls_platform_set_calloc_free(tlsCalloc, tlsFree); }
+  ~TlsInPsram() { mbedtls_platform_set_calloc_free(tlsCallocInternal, tlsFree); }
+};
 
 #ifdef REEF_PRO
   #define FW_EDITION "pro"
@@ -71,6 +89,7 @@ static String httpsGet(const String& url, int& code, size_t maxLen) {
 }
 
 static void checkTask(void*) {
+  { TlsInPsram tls;                                         // released before the task ends
   int code = 0;
   String m = httpsGet(String(FW_BASE) + FW_EDITION ".json", code, 4096);
   JsonDocument d;
@@ -87,11 +106,14 @@ static void checkTask(void*) {
     s_fw.latest = v; s_fw.error = ""; s_fw.checkedAt = millis();
     s_fw.state = FwState::Idle; s_nextCheck = millis() + CHECK_EVERY_MS;
   }
+  }
   s_busy = false;
   vTaskDelete(nullptr);
 }
 
 static void installTask(void*) {
+  {
+  TlsInPsram tls;                                           // client and TLS memory released before the task ends
   String url = String(FW_BASE) + "reefwatch-" FW_EDITION "-" + s_fw.latest + ".bin";
   WiFiClientSecure c; c.setCACert(FW_ROOT_CAS); c.setHandshakeTimeout(30); c.setTimeout(30);
   httpUpdate.rebootOnUpdate(false);
@@ -100,6 +122,8 @@ static void installTask(void*) {
   t_httpUpdate_return r = httpUpdate.update(c, url);
   s_installOk = r == HTTP_UPDATE_OK;
   if (!s_installOk) s_fw.error = "update failed: " + httpUpdate.getLastErrorString();
+  c.stop();
+  }
   s_installDone = true;
   vTaskDelete(nullptr);
 }

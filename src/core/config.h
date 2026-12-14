@@ -6,9 +6,9 @@
 
 // Each edition has its own version number
 #ifdef REEF_PRO
-  #define FW_VERSION      "1.0.38"    // Reef Watch Pro
+  #define FW_VERSION      "1.0.39"    // Reef Watch Pro
 #else
-  #define FW_VERSION      "2.0.33"    // Reef Watch Lite
+  #define FW_VERSION      "2.0.34"    // Reef Watch Lite
 #endif
 
 // Edition: Reef Watch Lite (1.28" round display) or Reef Watch Pro (7" touch display, adds device control).
