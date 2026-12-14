@@ -44,6 +44,10 @@ static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
 static lv_obj_t *evBtn, *evBtnTxt, *evBox;      // System view: Event log button and the list it shows
 static lv_obj_t *refBtn;                        // ReefDose view: Refill button (4-part kits)
 static bool s_evView = false;
+static lv_obj_t *wnBtn, *wnBox, *wnLbl;          // System view: What's new (release notes of a waiting update)
+static bool s_wnView = false;
+static String s_wnShown;
+static void sysHdr();
 static uint32_t s_evFilled = 0;
 // graph view (probe, power, ATO and dosing dials)
 static lv_obj_t *grBox, *grChart, *grRange[3], *grRangeTxt[3], *grY[3], *grX[2], *grStat;
@@ -127,7 +131,7 @@ static void refreshRows() {
   if (s_open < 0 || !s_lastState) return;
   s_nRows = controlsRows(s_open, *s_lastState, s_rows);
   for (int i = 0; i < CTL_MAX; i++) {
-    if (i < s_nRows && !s_evView && !s_grView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
+    if (i < (s_wnView ? min(s_nRows, 1) : s_nRows) && !s_evView && !s_grView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
     else lv_obj_add_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN);
   }
 }
@@ -180,11 +184,49 @@ static void evFillPro() {
 }
 static void evSetView(bool on) {
   s_evView = on;
+  if (on && s_wnView) { s_wnView = false; lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN); }
   setTxt(evBtnTxt, on ? "Controls" : "Event log");
   if (on) { lv_obj_clear_flag(evBox, LV_OBJ_FLAG_HIDDEN); evFillPro(); lv_obj_scroll_to_y(evBox, 0, LV_ANIM_OFF);
             setTxt(actMsg, ""); setTxt(fvNote, "Newest first \xC2\xB7 scroll for more \xC2\xB7 full log on the settings page"); }
   else    { lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN); setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back"); }
-  refreshRows();
+  sysHdr(); refreshRows();
+}
+
+// ---- What's new (System view, while an update is waiting): the notes of every newer version -------------
+static void wnFill() {
+  const FwInfo& f = fwInfo();
+  if (f.notes == s_wnShown) return;
+  s_wnShown = f.notes;
+  String out, n = f.notes; n.replace("#", "");
+  int a = 0;
+  while (a <= (int)n.length()) {                    // "Version x.y.z" lines in green, the rest as they are
+    int b = n.indexOf('\n', a); if (b < 0) b = n.length();
+    String line = n.substring(a, b);
+    if (line.startsWith("Version ")) out += (out.length() ? "\n\n" : "") + String("#3DDC97 ") + line + "#";
+    else out += "\n" + line;
+    a = b + 1;
+  }
+  lv_label_set_text(wnLbl, out.length() ? out.c_str() : "No notes for this version");
+  lv_obj_scroll_to_y(wnBox, 0, LV_ANIM_OFF);
+}
+static void wnSetView(bool on) {
+  s_wnView = on;
+  if (on) { s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN); s_wnShown = "\x01"; wnFill();
+            lv_obj_clear_flag(wnBox, LV_OBJ_FLAG_HIDDEN); setTxt(actMsg, "");
+            setTxt(fvNote, "Hold Update firmware to install \xC2\xB7 Routines to go back"); }
+  else    { lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN); setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back"); }
+  sysHdr(); refreshRows();
+}
+static void wnBtnEvt(lv_event_t*) { if (s_holdRow < 0) wnSetView(true); }
+// System view header: title and buttons for the view showing (What's new / controls / event log)
+static void sysHdr() {
+  if (s_open != PG_SYS_) { lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN); return; }
+  bool upd = fwUpdateAvailable() || fwInfo().state == FwState::Downloading || fwInfo().state == FwState::Preparing;
+  setTxt(fvTitle, s_wnView ? "WHAT'S NEW" : s_evView ? "EVENT LOG" : "SYSTEM");
+  if (s_wnView || s_evView || !upd) lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(wnBtn, LV_OBJ_FLAG_HIDDEN);
+  bool shortLog = !s_wnView && !s_evView && upd;   // room for What's new beside it
+  setTxt(evBtnTxt, s_wnView ? "Routines" : s_evView ? "Controls" : shortLog ? "Log" : "Event log");
+  lv_obj_set_width(evBtn, shortLog ? 64 : 104); lv_obj_set_x(evBtn, shortLog ? 660 : 620);
 }
 
 // ---- graph view: the dial's history next to it -------------------------------------------------------
@@ -309,7 +351,8 @@ static void refSetView(bool on) {
 static void refBtnEvt(lv_event_t*) { if (s_holdRow < 0) refSetView(true); }
 static void evBtnEvt(lv_event_t*) {
   if (controlsRefill()) { refSetView(false); return; }
-  if (s_open == PG_SYS_) evSetView(!s_evView); else { grSetView(!s_grView); refShow(); }
+  if (s_open == PG_SYS_ && s_wnView) wnSetView(false);
+  else if (s_open == PG_SYS_) evSetView(!s_evView); else { grSetView(!s_grView); refShow(); }
 }
 
 // - / + and the tick box: change the amount / ratio on the Pro itself, no hold needed
@@ -445,7 +488,9 @@ static void navEvt(lv_event_t* e) {
   if (to < 0 || to >= totalScreens()) return;
   showScreen(to);
 }
-static void sysBtnEvt(lv_event_t*) { if (s_open < 0 && s_pages && PG_SYS_ < s_count) openFull(PG_SYS_); }
+static void sysBtnEvt(lv_event_t*) {
+  if (s_open < 0 && s_pages && PG_SYS_ < s_count) { openFull(PG_SYS_); if (fwUpdateAvailable()) wnSetView(true); }
+}
 static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen); }
 
 // Alerts as the Pro shows them: Coral feeding hides the alerts it causes on purpose and adds its own
@@ -602,6 +647,25 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_add_event_cb(evBtn, evBtnEvt, LV_EVENT_CLICKED, nullptr);
   evBtnTxt = mkLabel(evBtn, &font_bc17, HEX(0x5B8CFF), "Event log"); lv_obj_center(evBtnTxt);
   lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
+  wnBtn = lv_obj_create(backdrop);                  // What's new, green, left of Log (System view, update waiting)
+  lv_obj_remove_style_all(wnBtn);
+  lv_obj_set_size(wnBtn, 104, 30); lv_obj_set_pos(wnBtn, 546, 22);
+  lv_obj_set_style_radius(wnBtn, 15, 0);
+  lv_obj_set_style_border_width(wnBtn, 2, 0); lv_obj_set_style_border_color(wnBtn, C_OK, 0);
+  lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(wnBtn, wnBtnEvt, LV_EVENT_CLICKED, nullptr);
+  { lv_obj_t* t = mkLabel(wnBtn, &font_bc17, C_OK, "What's new"); lv_obj_center(t); }
+  lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN);
+  wnBox = lv_obj_create(backdrop);                  // notes under the Update firmware row, scrolls
+  lv_obj_remove_style_all(wnBox);
+  lv_obj_set_size(wnBox, ROW_W, 372 - (ROW_H + ROW_GAP)); lv_obj_set_pos(wnBox, ROW_X, ROW_Y0 + ROW_H + ROW_GAP);
+  lv_obj_set_style_bg_color(wnBox, HEX(0x161B1F), 0); lv_obj_set_style_bg_opa(wnBox, LV_OPA_COVER, 0);
+  lv_obj_set_style_radius(wnBox, 8, 0); lv_obj_set_style_pad_all(wnBox, 12, 0);
+  lv_obj_set_scroll_dir(wnBox, LV_DIR_VER);
+  wnLbl = mkLabel(wnBox, &font_bc17, C_SUB, "");
+  lv_label_set_recolor(wnLbl, true);
+  lv_obj_set_width(wnLbl, ROW_W - 24); lv_label_set_long_mode(wnLbl, LV_LABEL_LONG_WRAP);
+  lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN);
   refBtn = lv_obj_create(backdrop);                 // left of Graph, in amber like the other refill buttons
   lv_obj_remove_style_all(refBtn);
   lv_obj_set_size(refBtn, 88, 30); lv_obj_set_pos(refBtn, 520, 22);
@@ -719,6 +783,7 @@ static void openFull(int p) {
   s_open = p;
   controlsSetRefill(false);
   s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
+  s_wnView = false; lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN); lv_obj_set_width(evBtn, 104); lv_obj_set_x(evBtn, 620);
   s_grView = false; lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
   setTxt(evBtnTxt, p == PG_SYS_ ? "Event log" : "Graph");
   if (p == PG_SYS_ || grMetric(p) != -2) lv_obj_clear_flag(evBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(evBtn, LV_OBJ_FLAG_HIDDEN);
@@ -728,6 +793,7 @@ static void openFull(int p) {
   refreshRows();
   setTxt(actMsg, "");
   setTxt(fvNote, s_nRows ? "Hold a button to confirm \xC2\xB7 tap outside to go back" : "Nothing to switch here \xC2\xB7 tap to go back");
+  sysHdr();
   lv_obj_clear_flag(backdrop, LV_OBJ_FLAG_HIDDEN);
   lv_obj_move_foreground(backdrop);
   lv_obj_t* t = s_pages[p];
@@ -807,7 +873,11 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
     if (millis() - s_grFilled > 30000) grFill();
   } else if (s_open == PG_SYS_ && s_evView) {     // event list: refresh every 5 s
     if (millis() - s_evFilled > 5000 && lv_obj_get_scroll_y(evBox) < 5) evFillPro();
+  } else if (s_open == PG_SYS_ && s_wnView) {     // What's new: leave it once there is nothing to install
+    if (!fwUpdateAvailable() && fwInfo().state != FwState::Downloading && fwInfo().state != FwState::Preparing) wnSetView(false);
+    else wnFill();
   } else if (s_open == PG_SYS_) {                 // routine progress under the buttons
+    { static bool lastUpd = false; bool u = fwUpdateAvailable(); if (u != lastUpd) { lastUpd = u; sysHdr(); } }
     RoutineStatus r = routineStatus();
     String m = r.active ? (r.test ? String("TEST RUN\n") : String("")) + r.items
                         : (s_nRows <= 4 ? String("The return pump always comes back first; every other item waits its own time after it is running.\nRoutines are edited on the settings page.") : String(""));

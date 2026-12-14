@@ -83,6 +83,7 @@ static lv_obj_t* pageTitle[P_COUNT];           // small caps title per page (ale
 static String    pageTitleText[P_COUNT];
 static lv_color_t pageTitleColor[P_COUNT];
 static lv_obj_t* setupPanel; static lv_obj_t *setupL1, *setupL2, *setupL3;
+static lv_obj_t* setupBack = nullptr;       // Pro: black behind the setup / update pop-up, so nothing around it moves
 
 // ---- helpers ------------------------------------------------------------------
 // Label centred horizontally at screen y (0..240), x offset from the centre
@@ -1048,6 +1049,15 @@ void uiInit() {
   lv_obj_add_flag(pauseRing, LV_OBJ_FLAG_HIDDEN);
 
   rsBuild(top);
+#ifdef REEF_PRO
+  setupBack = lv_obj_create(top);                // the whole 7" screen black behind the round pop-up
+  lv_obj_remove_style_all(setupBack);
+  lv_obj_set_size(setupBack, LV_PCT(100), LV_PCT(100));
+  lv_obj_set_style_bg_color(setupBack, lv_color_black(), 0);
+  lv_obj_set_style_bg_opa(setupBack, LV_OPA_COVER, 0);
+  lv_obj_add_flag(setupBack, LV_OBJ_FLAG_CLICKABLE);   // swallow touches while it is up
+  lv_obj_add_flag(setupBack, LV_OBJ_FLAG_HIDDEN);
+#endif
   setupPanel = lv_obj_create(top);
   lv_obj_remove_style_all(setupPanel);
   lv_obj_set_size(setupPanel, 240, 240);
@@ -1077,8 +1087,10 @@ void uiShowSetup(bool show, const String& l1, const String& l2, const String& l3
     setTxt(setupL1, l1); setTxt(setupL2, l2); String u = l3; u.toUpperCase(); setTxt(setupL3, u);
     lv_obj_align(setupL1, LV_ALIGN_CENTER, 0, 104 - 120);
     lv_obj_clear_flag(setupPanel, LV_OBJ_FLAG_HIDDEN);
+    if (setupBack) lv_obj_clear_flag(setupBack, LV_OBJ_FLAG_HIDDEN);
   } else {
     lv_obj_add_flag(setupPanel, LV_OBJ_FLAG_HIDDEN);
+    if (setupBack) lv_obj_add_flag(setupBack, LV_OBJ_FLAG_HIDDEN);
   }
 #ifdef REEF_PRO
   proSetupHook(show, l1);
@@ -1090,6 +1102,7 @@ void uiShowSetup(bool show, const String& l1, const String& l2, const String& l3
 void uiSetupText(const String& l1, const String& l2, const String& l3) {
   setTxt(setupL1, l1); setTxt(setupL2, l2); String u = l3; u.toUpperCase(); setTxt(setupL3, u);
   lv_obj_clear_flag(setupPanel, LV_OBJ_FLAG_HIDDEN);
+  if (setupBack) lv_obj_clear_flag(setupBack, LV_OBJ_FLAG_HIDDEN);
 }
 #endif
 

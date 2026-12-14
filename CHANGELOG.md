@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.36 — 14 Dec 2026
+- **What's new on the screen:** while an update is waiting, tapping SYSTEM opens on *What's new* – the notes of every version newer than yours, newest first – with *Update firmware* (hold 5 s) above them. *Routines* goes back to the usual System view, which has a green *What's new* button (the event log button is shortened to *Log* beside it). The update row now reads *To 1.0.36 · this unit has 1.0.35*.
+- **Update screen:** the update pop-up and its countdown now sit on a black screen, so nothing around them moves before the screen goes dark.
+
 ## Pro 1.0.35 — 13 Dec 2026
 - **Sun and clouds on the lights dial:** a sun above the title by day; while the program's clouds are actually running it changes to the light, moderate or heavy cloud icon, and the title reads *LIGHTS · CLOUDS*. The bottom line gives today's cloud times from the lights' own schedule (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30* while they run), or *NO CLOUDS*.
 - **Staggered sunrise and sunset:** with ReefBeat's staggered sunrise on, the dial reads *Sunrise* (amber, rising-sun icon) from the first light coming on for twice the stagger, and *Sunset* (orange) for twice the stagger up to the last light going off, with *STAGGERED · 15 MIN* below. A light still waiting shows *on at 10:15*; one already out shows *off*, and one still on its *off* time.

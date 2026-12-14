@@ -779,7 +779,7 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
           r.key = "fwinstall"; r.name = "Update firmware"; r.btn = "Hold 5 s"; r.holdMs = 5000;
           r.enabled = !busy && !rt.active && !rt.starting; r.tone = r.enabled ? Tone::On : Tone::Disabled;
           r.state = busy ? "Installing " + String(f.progress) + " %" : f.state == FwState::Failed ? f.error
-                  : rt.active ? String("After the routine has finished") : "To " + f.latest + String(DOT) + "what's new: settings page";
+                  : rt.active ? String("After the routine has finished") : "To " + f.latest + String(DOT) + "this unit has " FW_VERSION;
           r.caution = f.state == FwState::Failed; r.good = !busy && f.state != FwState::Failed;
           Target t; t.key = r.key; t.kind = K_FW; addTgt(t);
         } }
