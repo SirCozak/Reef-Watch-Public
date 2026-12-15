@@ -1,3 +1,10 @@
+== 1.0.62 ==
+- Clearer ReefDose dials: each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The dials are titled by size – REEFDOSE 4, REEFDOSE 2 – and a 2-head ReefDose gets its own layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).
+- Switched-off heads: a ReefDose head switched off in ReefBeat (its schedule off) shows off in amber where its days left would be, and never counts as empty – before, it raised a false empty alarm.
+- New devices show up by themselves: entering a device's address on the settings page for the first time turns its page on (a second ReefDose used to need Dosing 2 ticked as well). The Pages ticks are only for hiding a page you don't want.
+- Gentler on the autofeeder: the feeder is read every 5 minutes instead of every 30 seconds (every minute while it isn't answering, and straight after a button press), and each connection is closed properly so the feeder frees it at once.
+- Refill for any ReefDose: a ReefDose not on the Red Sea 4-part program (such as a 2-head one) now has Refill too, with one row per head: pick the new bottle's size (250 ml to 5 L) and hold, and that head is set to full; the dial's ring uses that size from then on.
+
 == 1.0.55 ==
 - Clearer top bar:
   - The banner now reads ALL OK (green), WARNING (amber) for any warning, or ATTENTION REQUIRED (red) for any alarm. The details are on the alarms screen, the dials and the SYSTEM and FEEDER buttons, and tapping the banner jumps to the problem. The banner sits right next to the buttons.
@@ -121,6 +128,3 @@
 
 == 1.0.18 ==
 - Dosing dial ring: the bottle levels now grow from the sides of the ring (3 and 9 o'clock) – the top bars upwards, the bottom bars downwards – instead of rising from the bottom.
-
-== 1.0.17 ==
-- Dosing dial: the ring now shows what's left in each bottle out of its full size, filling from the bottom up like a bottle: Part 1 top left, Part 2 top right, Part 3 bottom left, Part 4 bottom right (was four static coloured quarters). Bottle sizes are set per head in the Dosing card on the settings page, defaulting to the Red Sea 4-part Large kit (2000 / 2000 / 1000 / 1000 ml; Part 2 comes as two 2 L bottles). Levels are read from the ReefDose every 10 minutes. Included in backups.

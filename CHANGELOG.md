@@ -5,6 +5,13 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.62 — 15 Dec 2026
+- **Clearer ReefDose dials:** each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The dials are titled by size – *REEFDOSE 4*, *REEFDOSE 2* – and a 2-head ReefDose gets its own layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).
+- **Switched-off heads:** a ReefDose head switched off in ReefBeat (its schedule off) shows *off* in amber where its days left would be, and never counts as empty – before, it raised a false *empty* alarm.
+- **New devices show up by themselves:** entering a device's address on the settings page for the first time turns its page on (a second ReefDose used to need *Dosing 2* ticked as well). The Pages ticks are only for hiding a page you don't want.
+- **Gentler on the autofeeder:** the feeder is read every 5 minutes instead of every 30 seconds (every minute while it isn't answering, and straight after a button press), and each connection is closed properly so the feeder frees it at once.
+- **Refill for any ReefDose:** a ReefDose not on the Red Sea 4-part program (such as a 2-head one) now has **Refill** too, with one row per head: pick the new bottle's size (250 ml to 5 L) and hold, and that head is set to full; the dial's ring uses that size from then on.
+
 ## Pro 1.0.55 — 14 Dec 2026
 - **Clearer top bar:**
   - The banner now reads *ALL OK* (green), *WARNING* (amber) for any warning, or *ATTENTION REQUIRED* (red) for any alarm. The details are on the alarms screen, the dials and the SYSTEM and FEEDER buttons, and tapping the banner jumps to the problem. The banner sits right next to the buttons.
@@ -255,6 +262,12 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.45 — 15 Dec 2026
+- **Clearer ReefDose dials:** each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The pages are titled by size – *REEFDOSE 4*, *REEFDOSE 2* – and a 2-head ReefDose gets its own page layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).
+- **Switched-off heads:** a ReefDose head switched off in ReefBeat (its schedule off) shows *off* in amber where its days left would be, and never counts as empty – before, it raised a false *empty* alarm.
+- **New devices show up by themselves:** entering a device's address on the settings page for the first time turns its page on (a second ReefDose used to need *Dosing 2* ticked as well). The Pages ticks are only for hiding a page you don't want.
+- **Gentler on the autofeeder:** the feeder is read every 5 minutes instead of every 30 seconds (every minute while it isn't answering), and each connection is closed properly so the feeder frees it at once.
 
 ## 2.0.38 — 14 Dec 2026
 - **Feeder page:** the food level now sits in the title above the next feed (*FEEDER · 100%*, *FEEDER · LOW · 18%*), so the bottom line no longer runs off the edge.

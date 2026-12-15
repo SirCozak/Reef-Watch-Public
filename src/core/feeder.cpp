@@ -50,6 +50,16 @@ static bool wsSend(WiFiClient& c, const String& s) {
   for (size_t i = 0; i < n; i++) b[i] = (uint8_t)s[i] ^ mk[i & 3];
   return c.write(hdr, k) == (size_t)k && c.write(b.get(), n) == n;
 }
+// Say goodbye properly (close frame, code 1000) so the feeder frees the connection at once instead of
+// holding it until it times out - it is a small device with few connection slots.
+static void wsClose(WiFiClient& c) {
+  if (!c.connected()) return;
+  uint32_t m = esp_random(); uint8_t mk[4] = {(uint8_t)m, (uint8_t)(m >> 8), (uint8_t)(m >> 16), (uint8_t)(m >> 24)};
+  uint8_t f[8] = {0x88, 0x82, mk[0], mk[1], mk[2], mk[3], (uint8_t)(0x03 ^ mk[0]), (uint8_t)(0xE8 ^ mk[1])};
+  c.write(f, sizeof f);
+  uint32_t until = millis() + 300;                // give it a moment to answer and close its side
+  while (c.connected() && (int32_t)(millis() - until) < 0) { while (c.available()) c.read(); delay(10); }
+}
 static bool wsRecv(WiFiClient& c, String& out, uint32_t until) {   // one whole text message
   out = "";
   for (;;) {
@@ -98,6 +108,7 @@ static bool exchange(const String& ip, String& mac, const String& cmdTitle, cons
     if (d.is<JsonArray>()) { for (JsonObjectConst o : d.as<JsonArrayConst>()) look(o); }
     else look(d.as<JsonObjectConst>());
   }
+  wsClose(c);
   c.stop();
   return got;
 }

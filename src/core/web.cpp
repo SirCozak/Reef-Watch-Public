@@ -511,6 +511,14 @@ static void handlePostSettings() {
   auto argI = [](const char* k, int& v)   { if (server.hasArg(k) && server.arg(k).length()) v = server.arg(k).toInt(); };
 
   settingsLock();
+  // a device's address entered for the first time turns its dial on (the Pages ticks are for hiding one)
+  struct DevPg { String* ip; uint16_t bits; } devPg[] = {
+    {&s.ipControl, (1u << PG_TEMP) | (1u << PG_PH) | (1u << PG_SAL) | (1u << PG_ORP)}, {&s.ipAto, 1u << PG_ATO},
+    {&s.ipDose, 1u << PG_DOSE}, {&s.ipDose2, 1u << PG_DOSE2}, {&s.ipMat, 1u << PG_MAT}, {&s.ipRun, 1u << PG_RUN},
+    {&s.ipPower, 1u << PG_POWER}, {&s.ipLed1, 1u << PG_LED}, {&s.ipLed2, 1u << PG_LED}, {&s.ipWave1, 1u << PG_WAVE},
+    {&s.ipWave2, 1u << PG_WAVE}, {&s.ipFeeder, 1u << PG_FEED} };
+  bool hadIp[sizeof devPg / sizeof devPg[0]];
+  for (size_t i = 0; i < sizeof devPg / sizeof devPg[0]; i++) hadIp[i] = devPg[i].ip->length() > 0;
   String oldSsid = s.wifiSsid, oldSsid2 = s.wifiSsid2;
   argS("ssid", s.wifiSsid);
   if (server.hasArg("pass") && server.arg("pass").length()) s.wifiPass = server.arg("pass");
@@ -590,6 +598,8 @@ static void handlePostSettings() {
     for (int p = 1; p <= 14; p++) if (p != PG_SYS && server.hasArg("pg" + String(p))) m |= (1u << p);
     s.pagesMask = m;
   }
+  for (size_t i = 0; i < sizeof devPg / sizeof devPg[0]; i++)
+    if (!hadIp[i] && devPg[i].ip->length()) s.pagesMask |= devPg[i].bits;
   String pwMsg;
   if (server.hasArg("webPassSet")) {
     if (server.hasArg("webPassOff")) { if (s.webPass.length()) pwMsg += " Settings page password removed."; s.webPass = ""; }

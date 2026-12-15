@@ -209,6 +209,8 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     for (int i = 0; i < 4; i++) {
       const DoseHead& h = d.heads[i];
       if (!h.present || (isnan(h.remainingDays) && h.stockLevel.isEmpty())) continue;
+      if (h.stockLevel == "no_auto_dose") continue;
+      if (h.state.length() && h.state != "on") continue;   // head switched off: its days left mean nothing  // no daily dose set up: 0 days left means nothing, not empty
       String nm = h.name.length() ? h.name : dev + " head " + String(i + 1);
       // Running low is NOT an alert (the Dose page shows it in amber); only an empty container
       // takes over the screen.

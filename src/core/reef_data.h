@@ -78,6 +78,7 @@ struct DoseHead {
   float  dosedTodayMl  = NAN;         // auto + manual dosed so far today (ml)
   float  dailyMl       = NAN;
   float  manualTodayMl = NAN;         // "manual_dosed_today" (ml)
+  String state;                       // "state": "on" / "off" (head switched off in ReefBeat)
   String stockLevel;                  // "stock_level": "high", ... as reported         // daily target (ml), "daily_dose"
 };
 

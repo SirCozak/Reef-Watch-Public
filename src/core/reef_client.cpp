@@ -318,6 +318,7 @@ static void pollDose(int which) {            // 0 = ReefDose, 1 = optional secon
       dh.dailyMl       = firstNum(h, {"daily_dose"});
       dh.manualTodayMl = m;
       dh.stockLevel    = str(h["stock_level"]);
+      dh.state         = str(h["state"]);
       // dashboard gives "supplement" as a plain string ("Part 1: Calcium & Magnesium");
       // use the part before ":" until /head/<n>/settings supplies display_name.
       if (dh.name.isEmpty() && h["supplement"].is<const char*>()) {
@@ -715,8 +716,12 @@ static void pollerTask(void*) {
         }
         cloudLast = millis();
       }
-      { static uint32_t feedLast = 0;                         // EHEIM autofeeder+ (if set): every 30 s, or a command
-        if (feederPending() || !feedLast || millis() - feedLast >= 30000UL || force) { feederPoll(); feedLast = millis(); } }
+      { static uint32_t feedLast = 0;                         // EHEIM autofeeder+ (if set): every 5 min (its level only
+        // changes when it feeds; a small device, so it isn't asked more than it needs), every minute while it
+        // isn't answering, and straight away for a command
+        bool fdOn = false; reefStateUpdate([](ReefState& s, void* p) { *(bool*)p = s.feeder.online; }, &fdOn);
+        uint32_t every = fdOn ? 300000UL : 60000UL;
+        if (feederPending() || !feedLast || millis() - feedLast >= every || force) { feederPoll(); feedLast = millis(); } }
     }
     g_powerAvg.saveIfDue();                 // averages to flash once a minute
     g_probeAvg.saveIfDue();

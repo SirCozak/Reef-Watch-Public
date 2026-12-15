@@ -907,20 +907,20 @@ void uiInit() {
     mkTitle(pg, C_TEXT, 46, k ? "REEFDOSE 2" : "REEFDOSE");
     for (int i = 0; i < 4; i++) {
       int y = 80 + i * 26;
-      doseName[k][i] = mkLblW(t, &font_bc17, C_PART[i], y, -69, 56, LV_TEXT_ALIGN_RIGHT);
+      doseName[k][i] = mkLblW(t, &font_bc17, C_PART[i], y, 0, 150, LV_TEXT_ALIGN_CENTER);
       lv_obj_t* bar = doseBar[k][i] = lv_bar_create(t);
-      lv_obj_set_size(bar, 36, 6);
+      lv_obj_set_size(bar, 86, 8);
       lv_obj_align(bar, LV_ALIGN_CENTER, -15, y - 120);
       lv_bar_set_range(bar, 0, 100);
       lv_obj_set_style_bg_color(bar, HEX(0x3A3E45), LV_PART_MAIN);
       lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_MAIN);
       lv_obj_set_style_bg_color(bar, C_PART[i], LV_PART_INDICATOR);
-      lv_obj_set_style_radius(bar, 3, LV_PART_MAIN);
-      lv_obj_set_style_radius(bar, 3, LV_PART_INDICATOR);
-      doseMl[k][i]   = mkLblW(t, &font_bc17, C_SUB, y, 30, 46, LV_TEXT_ALIGN_CENTER);
-      doseDays[k][i] = mkLblW(t, &font_bc17, C_TEXT, y, 70, 30, LV_TEXT_ALIGN_RIGHT);
+      lv_obj_set_style_radius(bar, 4, LV_PART_MAIN);
+      lv_obj_set_style_radius(bar, 4, LV_PART_INDICATOR);
+      doseMl[k][i]   = mkLblW(t, &font_bc17, C_SUB, y, -71, 44, LV_TEXT_ALIGN_RIGHT);    // placed by the update
+      doseDays[k][i] = mkLblW(t, &font_bc17, C_TEXT, y, 69, 40, LV_TEXT_ALIGN_LEFT);
     }
-    doseFoot[k] = mkLbl(t, &font_inter10, C_LBL, 186, "ML TODAY \xC2\xB7 DAYS LEFT");
+    doseFoot[k] = mkLbl(t, &font_inter10, C_LBL, 186, "");      // only for OFFLINE / SET IP / NO HEAD DATA
   }
 
   // 8 Mat
@@ -1424,9 +1424,8 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     if (isnan(v)) return "--";
     return (fabsf(v - roundf(v)) < 0.05f) ? String((int)roundf(v)) : String(v, 1);
   };
-  // Shorten a name to fit the 56 px name column, ending in an ellipsis
-  auto fitName = [](String nm) -> String {
-    const int W = 56;
+  // Shorten a name to fit the name column (56 px; 76 px on a 2-head ReefDose), ending in an ellipsis
+  auto fitName = [](String nm, int W) -> String {
     lv_point_t sz; lv_txt_get_size(&sz, nm.c_str(), &font_bc17, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     if (sz.x <= W) return nm;
     while (nm.length() > 1) {
@@ -1439,6 +1438,31 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
   };
   for (int k = 0; k < 2; k++) {
     const DoseState& d = k ? s.dose2 : s.dose;
+    // Each head: its name centred, and under it a bar for today's dosing with ml today on the left and
+    // days left on the right. A 2-head ReefDose: the two heads sit in the middle with longer bars, and each
+    // has half the ring (head 1 the left half, head 2 the right, filling up from the bottom). 4 heads: a
+    // quarter each.
+    bool two = d.online && d.headCount == 2;
+    int nameW = two ? 170 : 150;
+    {
+      static int8_t lastTwo[2] = {-1, -1};
+      if (lastTwo[k] != (int8_t)two) {
+        lastTwo[k] = two;
+        int pg = k ? P_DOSE2 : P_DOSE;
+        lv_obj_align(pageTitle[pg], LV_ALIGN_CENTER, 0, (two ? 66 : 42) - 120);
+        int bw = two ? 110 : 86;
+        for (int i = 0; i < 4; i++) {
+          int yn = two ? 100 + i * 48 : 64 + i * 34, yb = yn + 17;
+          lv_obj_set_width(doseName[k][i], nameW); lv_obj_align(doseName[k][i], LV_ALIGN_CENTER, 0, yn - 120);
+          lv_obj_set_width(doseBar[k][i], bw);     lv_obj_align(doseBar[k][i], LV_ALIGN_CENTER, 0, yb - 120);
+          lv_obj_set_width(doseMl[k][i], 44);      lv_obj_align(doseMl[k][i], LV_ALIGN_CENTER, -(bw / 2 + 6 + 22), yb - 120);
+          lv_obj_set_width(doseDays[k][i], 40);    lv_obj_align(doseDays[k][i], LV_ALIGN_CENTER, bw / 2 + 6 + 20, yb - 120);
+          int q = DOSE_QUARTER[i];
+          if (two) arcSet(doseRing[k], doseTrk[k][i], i == 0 ? 500 : 0, i == 0 ? 983 : i == 1 ? 483 : 0, C_TRACK);
+          else     arcSet(doseRing[k], doseTrk[k][i], q * 250, q * 250 + 233, C_TRACK);
+        }
+      }
+    }
     for (int i = 0; i < 4; i++) {
       const DoseHead& h = d.heads[i];
       bool vis = h.present && d.online;
@@ -1454,27 +1478,43 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
         int bottle = cfg.doseBottleMl[k * 4 + i];
         float f = vis && bottle > 0 && !isnan(h.containerMl) ? constrain(h.containerMl / bottle, 0.f, 1.f) : 1.f;
         int q = DOSE_QUARTER[i], len = (int)(233 * f), a0 = q * 250, a1 = q * 250 + 233;
+        if (two) {                                  // halves: head 1 left (500..983), head 2 right (0..483), from the bottom up
+          int hl = (int)(483 * f);
+          if (i == 0)      arcSet(doseRing[k], doseArc[k][i], 500, 500 + hl, col);
+          else if (i == 1) arcSet(doseRing[k], doseArc[k][i], 483 - hl, 483, col);
+          else             arcSet(doseRing[k], doseArc[k][i], 0, 0, C_TRACK);
+        }
         // top bars grow upwards and bottom bars downwards from the sides of the ring (3 and 9 o'clock)
-        if (q == 0 || q == 2) arcSet(doseRing[k], doseArc[k][i], a1 - len, a1, vis ? col : C_TRACK);
+        else if (q == 0 || q == 2) arcSet(doseRing[k], doseArc[k][i], a1 - len, a1, vis ? col : C_TRACK);
         else                  arcSet(doseRing[k], doseArc[k][i], a0, a0 + len, vis ? col : C_TRACK);
       }
       if (!vis) continue;
       const String& lbl = cfg.doseLabel[k * 4 + i];
-      if (lbl.length()) setTxt(doseName[k][i], fitName(lbl));
-      else { int pi = nm.indexOf(":"); setTxt(doseName[k][i], fitName(pi > 0 ? nm.substring(0, pi) : nm)); }
+      if (lbl.length()) setTxt(doseName[k][i], fitName(lbl, nameW));
+      else { int pi = nm.indexOf(":"); setTxt(doseName[k][i], fitName(pi > 0 ? nm.substring(0, pi) : nm, nameW)); }
       setCol(doseName[k][i], col);
       lv_obj_set_style_bg_color(doseBar[k][i], col, LV_PART_INDICATOR);
       float pct = (!isnan(h.dosedTodayMl) && !isnan(h.dailyMl) && h.dailyMl > 0) ? 100.f * h.dosedTodayMl / h.dailyMl : 0;
       lv_bar_set_value(doseBar[k][i], (int)constrain(pct, 0.f, 100.f), LV_ANIM_OFF);
       setTxt(doseMl[k][i], ml(h.dosedTodayMl) + "/" + ml(h.dailyMl));
       float days = h.remainingDays;
+      // head switched off in ReefBeat: its schedule is off, which the dashboard reports as "no_auto_dose"
+      if ((h.state.length() && h.state != "on") || h.stockLevel == "no_auto_dose") { setTxt(doseDays[k][i], "off"); setCol(doseDays[k][i], C_WARN); continue; }
       Level l = isnan(days) ? Level::Unknown : days < 1 ? Level::Alarm : days < cfg.doseWarnDays ? Level::Warn : Level::Ok;
       setTxt(doseDays[k][i], fmt(days, 0) + "d"); setCol(doseDays[k][i], levelColor(l, C_TEXT));
     }
     lv_obj_invalidate(doseRing[k].m);
-    String dev = k ? "REEFDOSE 2" : "REEFDOSE";
+    // title by size: REEFDOSE 4 / REEFDOSE 2 (a second unit of the same size adds "· 2")
+    String dev;
+    {
+      auto heads = [](const DoseState& x) { int n = x.headCount; if (!n && x.model.indexOf('2') >= 0) n = 2; if (!n && x.model.indexOf('4') >= 0) n = 4; return n; };
+      int n = heads(d), other = heads(k ? s.dose : s.dose2);
+      dev = n ? "REEFDOSE " + String(n) : String(k ? "REEFDOSE 2" : "REEFDOSE");
+      if (k && n && other == n && s.dose.configured) dev += String(DOT) + "2";
+      pageTitleText[k ? P_DOSE2 : P_DOSE] = dev;
+    }
     setTxt(doseFoot[k], !d.configured ? "SET " + dev + " IP" : !d.online ? dev + " OFFLINE"
-                     : d.headCount == 0 ? String("NO HEAD DATA") : String("ML TODAY \xC2\xB7 DAYS LEFT"));
+                     : d.headCount == 0 ? String("NO HEAD DATA") : String(""));
   }
 
   // ---- 8 Mat -------------------------------------------------------------------
