@@ -510,7 +510,8 @@ static bool headFillRun(int w, int h, int& code) {
 }
 static void headRefillRows(CtlRow* out, int& n, int w, const DoseState& d) {
   String key = w ? "dev:dose2" : "dev:dose";
-  auto hn = [&](int h) { return d.heads[h].name.length() ? d.heads[h].name : "Head " + String(h + 1); };
+  auto hn = [&](int h) { const String& l = g_settings.doseLabel[w * 4 + h];
+    return l.length() ? l : d.heads[h].name.length() ? d.heads[h].name : "Head " + String(h + 1); };
   if (n < CTL_MAX) {                                        // what's in the bottles now
     CtlRow& r = out[n++];
     r.key = "dleft" + String(w); r.name = "Left now";
@@ -606,7 +607,8 @@ static void doseRows(CtlRow* out, int& n, int w, const DoseState& d, const Strin
     CtlRow& r = out[n++];
     r.kind = 1; r.value = mlTxt(m.ml[h]);
     r.key = "dhead" + String(w) + String(h);
-    r.name = hd.name.length() ? hd.name : "Head " + String(h + 1);
+    const String& lbl = g_settings.doseLabel[w * 4 + h];    // the short label from the settings page, if set
+    r.name = lbl.length() ? lbl : hd.name.length() ? hd.name : "Head " + String(h + 1);
     int lead = 0; while (lead < 3 && !(s_daily[w][lead] > 0)) lead++;
     bool leadRow = four && m.ratio && h == lead;               // ratio on: this part's Dose queues every part
     r.btn = "Dose";
@@ -660,6 +662,7 @@ void controlsToggle(const String& key) {
 
 int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
   int n = 0;
+  for (int i = 0; i < CTL_MAX; i++) out[i] = CtlRow();   // start clean: a - / + or tick box must not carry over from another page
   RoutineStatus rt = routineStatus();
   String busy = (rt.name.length() ? rt.name : String("Routine")) + " running";
   int retNo = 0; bool retOff = returnPaused(s, &retNo);

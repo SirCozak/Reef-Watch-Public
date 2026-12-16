@@ -121,3 +121,4 @@ void displayInit() {
 
 void     displaySetBrightness(uint8_t level) { tft.setBrightness(level); }
 uint32_t displayLastTouchMs() { return s_lastTouch; }
+void displayPoke() { s_lastTouch = millis(); }   // counts as a touch (screenshots from the web page)

@@ -1,6 +1,6 @@
 # Reef Watch Pro – User Manual
 
-Version 1.0.10 · 10 November 2026
+Reef Watch by SirCozak · free and open source · github.com/SirCozak/Reef-Watch-Public
 
 ## Introduction
 
@@ -25,13 +25,13 @@ Setup takes about five minutes: power it on, give it your Wi-Fi, then let it fin
 1. **Power it on.** Plug a USB-C power supply into either USB-C port. The screen shows a Wi-Fi setup panel the first time.
 2. **Join the setup network.** On your phone, join the Wi-Fi network **ReefWatchPro-Setup** (password `reefsetup`). The settings page usually opens by itself; if not, browse to `http://192.168.4.1`.
 3. **Enter your home Wi-Fi** name and password and press **Save settings**. Reef Watch Pro connects and the setup network disappears.
-4. **Open the settings page** from any device on your Wi-Fi: `http://reefwatchpro.local/`. If `.local` addresses don't work on your network, use the IP address shown in the System view (tap **SYSTEM** at the top right).
+4. **Open the settings page** from any device on your Wi-Fi: `http://reefwatchpro.local/`. If `.local` addresses don't work on your network, use the IP address shown in the System view (tap SYSTEM at the top right).
 5. **Find your devices.** Press **Scan network for devices**, then copy each device's address into its box and press **Save settings**. Devices you don't have stay blank.
 6. **Reserve the addresses.** In your router, give each Red Sea device and the Reef Watch Pro a fixed (reserved) address, so they never change.
 
 Within a minute the dials fill with live readings. Probe target ranges come from the ReefBeat app automatically.
 
-**If Wi-Fi drops:** Reef Watch Pro tries to reconnect every 30 seconds. After 10 minutes without Wi-Fi it restarts itself, just as unplugging it would; routines and waiting manual doses carry on after the restart. If it stays connected but no device has answered for 2 minutes, it rejoins the Wi-Fi, and restarts if that doesn't help. The System view shows the firmware version under its title and, below the IP address, **MEM** – the unit's free fast memory, which Wi-Fi relies on – and **UPTIME**, the time since restart. MEM is normally above 150K; amber below 40K means something is wrong, and a warning is added to the event log.
+**If Wi-Fi drops:** Reef Watch Pro tries to reconnect every 30 seconds. After 10 minutes without Wi-Fi it restarts itself, just as unplugging it would; routines and waiting manual doses carry on after the restart. If it stays connected but no device has answered for 2 minutes, it rejoins the Wi-Fi, and restarts if that doesn't help. The System view shows the firmware version under its title and, below the IP address, MEM – the unit's free fast memory, which Wi-Fi relies on – and then UPTIME, the time since restart. MEM is normally above 150K; amber below 40K means something is wrong, and a warning is added to the event log.
 
 **Pages you don't need:** entering a device's address on the settings page turns its dial on; untick it under **Pages** and the dial disappears (its alerts still show).
 
@@ -39,18 +39,35 @@ Within a minute the dials fill with live readings. Probe target ranges come from
 
 The dashboard shows up to six round dials per screen on two screens; each dial is the same page as on Reef Watch Lite, so the two always match.
 
+<img src="images/screen1.png" alt="Screen 1: Temperature, pH, Salinity, ORP and both ReefDose dials, with the top bar above" width="560">
+
 | Screen | Dials |
 | --- | --- |
 | 1 | Temperature, pH, Salinity, ORP, Dosing, Dosing 2 (with a second ReefDose) |
 | 2 | Power, Lights, Flow, Pumps, ATO, ReefMat |
 
-The Temperature dial shows a flame and HEATING while the heater is on, and a snowflake and COOLING while the cooling fans are on. By day the Lights dial shows a sun in a small circle above its title, or the light, medium or heavy cloud icon while the program's clouds are actually running (*LIGHTS · CLOUDS*), with today's cloud times along the bottom (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30*). With ReefBeat's staggered sunrise on, it reads *Sunrise* (amber) from the first light coming on for twice the stagger, and *Sunset* (orange) for twice the stagger up to the last light going off (the ring fills over the sunrise and empties over the sunset), with *STAGGERED · 15 MIN* below and each light's *on at* or *off* time. From your lights' sunset to their sunrise the Lights dial shows a night look with tonight's moon phase: *Moonlight* while the moon channel is on, then *Night*, or *New moon* at new moon. It follows the lights' own schedule; lights switched off show *OFF BY REEF WATCH* or *OFF UNEXPECTEDLY* instead. A second ReefDose, if you have one, adds its own dial next to the first. A head switched off in ReefBeat (its schedule off) shows *off* in amber instead of its days left, and never counts as empty. Each head shows its name, and under it a bar for today's dosing with the ml dosed today on the left and the days of supplement left on the right. The dial is titled by the ReefDose's size: REEFDOSE 4 or REEFDOSE 2. With a 2-head ReefDose the two heads sit in the middle with longer bars, and each head's bottle level uses half the ring (head 1 the left half, head 2 the right, filling up from the bottom). The System view – routines, event log, firmware version – opens from the **SYSTEM** button at the top right, which also shows how your devices are doing (see Top bar). Pages unticked on the settings page are left out and the rest move up; a bottom row with fewer than three dials is centred.
+<img src="images/screen2.png" alt="Screen 2: Power, Lights, Flow, Pumps, ATO and ReefMat" width="560">
+
+**What the dials show:**
+
+- **Temperature:** a flame and *HEATING* while the heater is on, a snowflake and *COOLING* while the fans are on.
+- **Lights by day:** a sun above the title, or a light, medium or heavy cloud while the program's clouds are running (*LIGHTS · CLOUDS*), with today's cloud times along the bottom (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30*).
+- **Staggered sunrise and sunset:** *Sunrise* (amber) from the first light coming on, and *Sunset* (orange) up to the last light going off, each lasting twice the stagger set in ReefBeat. The ring fills over the sunrise and empties over the sunset, with *STAGGERED · 15 MIN* and each light's *on at* or *off* time below.
+- **Lights at night:** from sunset to sunrise, tonight's moon phase – *Moonlight* while the moon channel is on, then *Night*, or *New moon*. Lights switched off show *OFF BY REEF WATCH* or *OFF UNEXPECTEDLY* instead.
+- **Dosing:** each head's name, with a bar under it for today's dosing – ml dosed today on the left, days of supplement left on the right. The dial is titled by the ReefDose's size: *REEFDOSE 4* or *REEFDOSE 2*. A second ReefDose adds its own dial next to the first. On a 2-head ReefDose each head has half the ring (head 1 the left half, head 2 the right, filling up from the bottom). A head switched off in ReefBeat (its schedule off) shows *off* in amber and never counts as empty.
+- **Pages you've unticked** on the settings page are left out and the rest move up; a bottom row with fewer than three dials is centred.
 
 **Moving between screens:** tap the round arrow buttons at the left and right edges of the screen (‹ goes back, › goes forward; the one with nowhere to go is dimmed). The dots at the bottom show which screen you're on. Swiping doesn't change screen, so a finger dragged across a dial never opens it by mistake.
 
 **Auto-rotate:** with nobody touching it, the display switches screen every 20 seconds. A touch pauses this for a minute. Turn it off or change the time under **Display** on the settings page.
 
-**Top bar:** the date and time, a status banner, the FEEDER button (if you have a feeder) and the SYSTEM button. The banner reads *ALL OK* in green, *WARNING* in amber when there is a warning, or *ATTENTION REQUIRED* in red when there is an alarm. The SYSTEM button shows how your devices are doing: *SYSTEM · ONLINE · 10/10* in green; *SYSTEM · DEVICE OFFLINE · 7/10* in amber when some aren't answering; *SYSTEM · REEFBEAT OFFLINE · 7/10* in amber when some can't reach the ReefBeat cloud (they still work locally). The count is the devices that are fine. A device not answering takes priority over ReefBeat: while one is offline the button shows *DEVICE OFFLINE*, and any ReefBeat cloud problems can still be seen in the System view (tap SYSTEM). If none answer at all – usually Reef Watch itself has lost Wi-Fi – it shows *0/10* in red with a *No devices answering* alarm. When the top bar is short of room the date steps aside; the time always stays.
+**Top bar:** from left to right, the date and time, a status banner, the FEEDER button (if you have a feeder) and the SYSTEM button.
+
+<img src="images/topbar.png" alt="The top bar: time, ALL OK banner, FEEDER and SYSTEM buttons" width="560">
+
+- **Banner:** *ALL OK* in green, *WARNING* in amber when there is a warning, or *ATTENTION REQUIRED* in red when there is an alarm. Tap it to jump to the problem.
+- **SYSTEM button:** how your devices are doing, and the way into the System view (routines, event log, firmware). *SYSTEM · ONLINE · 10/10* in green; *DEVICE OFFLINE · 7/10* in amber when some aren't answering; *REEFBEAT OFFLINE · 7/10* in amber when some can't reach the ReefBeat cloud (they still work locally). The count is the devices that are fine. A device not answering takes priority over ReefBeat – ReefBeat problems can still be seen in the System view. If none answer at all (usually Reef Watch has lost Wi-Fi) it shows *0/10* in red with a *No devices answering* alarm.
+- **Short of room:** the date steps aside; the time always stays.
 
 **Alerts:**
 
@@ -69,6 +86,8 @@ Tap any dial (on the round dial itself) to open it full size with its controls b
 
 **Going back:** tap anywhere outside the controls. The view also closes by itself after a minute without a touch.
 
+<img src="images/power.png" alt="The Power dial opened: each socket with its button, hold to use" width="560">
+
 | Dial | Controls |
 | --- | --- |
 | Temperature | Disable / Enable the pH/Temp and Salinity/Temp probes |
@@ -86,27 +105,77 @@ Tap any dial (on the round dial itself) to open it full size with its controls b
 
 **Resume skimmer** is only active when the skimmer has stopped, for example after a full cup. Empty the cup first, then hold the button.
 
-**Resume ATO** is only active when the ATO has stopped (reservoir empty, pump timeout, pump blocked and so on); the ReefATO+ row above it says why, for example *Stopped · pump timeout*, and the stop is also a red alarm that holds the screen. Fix the cause first, then hold the button. Resume ReefMat works the same way: it lights up when the ReefMat reports a jam or a finished roll. The ReefMat's roll counter is only an estimate: when it reaches 0 while the ReefMat is still running, the ReefMat dial shows *COUNTER AT 0* and how far past it you are, with an amber *Fleece nearly finished* warning. The red *Fleece roll finished* alarm comes only when the ReefMat itself reports the roll has run out; Reef Watch Pro then records how much the roll really gave and uses that for the next roll's days and metres left. If the ReefMat jams once 90% or more of the roll has been used, the alarm reads *ReefMat jammed – the roll may have run out*; when you then fit a new roll and hold New roll fitted, the old roll's real length is recorded. A jam earlier in the roll, or swapping a roll that was still feeding, records nothing. Clear the jam (or fit the new roll) first. Advance fleece moves the fleece on one step, so you can check it feeds. New roll fitted (5-second hold) tells the ReefMat a fresh roll is in and resets its roll counter to the roll type it already knows; use it only after fitting a full roll. The ring on the ReefMat dial shows the roll left as a share of a new roll; set the roll length under **ReefMat new roll length** on the settings page (35 m for a ReefMat 1200, the default). Reservoir refilled (2-second hold, on the ATO dial) tells the ReefATO+ its reservoir is full again: the volume left is reset to the ATO reservoir size set on the settings page, in litres (for example 60). Until a size is set the button stays grey. The ring on the ATO dial shows the water left as a share of this size: full when just refilled, shrinking as it empties. Setting it a little below the real capacity gives a safety margin so the reservoir never runs dry before the ATO warns you. After a reset the ReefATO+ starts its usage averages again and has no days-left figure for a while; the ATO dial then shows **estimated days**, worked out from Reef Watch Pro's own record: its daily top-up totals for up to 14 days, or the ATO's last daily average (which the Pro keeps), or today's top-up so far. The **AVG** line above TODAY shows the daily average used.
+### ATO
+
+<img src="images/ato.png" alt="The ReefATO+ dial opened: Resume ATO and Reservoir refilled" width="560">
+
+- **Resume ATO** is only active when the ATO has stopped (reservoir empty, pump timeout, pump blocked and so on). The ReefATO+ row above it says why, for example *Stopped · pump timeout*, and the stop is also a red alarm that holds the screen. Fix the cause first, then hold the button.
+- **Reservoir refilled** (2-second hold) tells the ReefATO+ its reservoir is full again: the volume left is reset to the *ATO reservoir size* on the settings page, in litres (for example 60). Until a size is set the button stays grey. Setting it a little below the real capacity gives a safety margin.
+- **The ring** shows the water left as a share of that size: full when just refilled, shrinking as it empties.
+- **After a reset** the ReefATO+ starts its averages again and has no days-left figure for a while, so the dial shows estimated days from Reef Watch Pro's own record – its daily top-up totals for up to 14 days, the ATO's last daily average, or today's top-up so far. The *AVG* line shows the daily average used.
+
+### ReefMat
+
+<img src="images/mat.png" alt="The ReefMat dial opened: Resume, Advance fleece and New roll fitted" width="560">
+
+- **Resume ReefMat** lights up when the ReefMat reports a jam or a finished roll. Clear the jam (or fit the new roll) first.
+- **Advance fleece** moves the fleece on one step, so you can check it feeds.
+- **New roll fitted** (5-second hold) tells the ReefMat a fresh roll is in and resets its roll counter. Use it only after fitting a full roll.
+- **The ring** shows the roll left as a share of a new roll. Set the roll length under *ReefMat new roll length* on the settings page (35 m for a ReefMat 1200, the default).
+- **Counter at 0:** the roll counter is only an estimate. When it reaches 0 while the ReefMat still runs, the dial shows *COUNTER AT 0* and how far past it you are, with an amber *Fleece nearly finished* warning. The red *Fleece roll finished* alarm comes only when the ReefMat itself says the roll has run out; Reef Watch Pro then records how much the roll really gave and uses it for the next roll.
+- **A jam near the end:** if the ReefMat jams with 90% or more of the roll used, the alarm reads *ReefMat jammed – the roll may have run out*. Fit a new roll and hold *New roll fitted*, and the old roll's real length is recorded.
 
 If a button can't send its command, the row says why, for example *Not sent: Another command is still being sent* or *Not sent: No Wi-Fi connection right now*, and it is noted in the event log.
 
 **Disabling a probe** stops its readings and alarms on the ReefControl, exactly as in the ReefBeat app. Its dial then shows *no reading · probe disabled* and Reef Watch takes the water temperature from the next probe in line.
 
-**Dosing dial ring:** The ring shows what's left in each bottle out of its full size, each bar growing from the side of the ring (top bars upwards, bottom bars downwards): Part 1 top left, Part 2 top right, Part 3 bottom left, Part 4 bottom right. Set each bottle's full size on the settings page (Dosing card); the Red Sea 4-part Large kit is the default (2000 / 2000 / 1000 / 1000 ml).
+### Dosing
 
-**Manual doses** are set on the Dosing dial. Each part has − and + to choose its amount (0.5 ml steps up to 2 ml, then 1 ml), and the amounts are remembered. A manual dose can never be more than that part's daily dose. If the ReefDose runs a Red Sea 4-part program, a **Keep in ratio** tick box appears (ticked by default): set the amount on Part 1 and hold its **Dose** – the other parts are queued automatically in the same ratio as their daily doses (Parts 2–4 show their amount and "follows Part 1"). Untick it, or with any other program, to dose each part on its own with its **Dose** button, or all of them with **Dose all**. A part the ReefDose has already dosed or queued manually itself is skipped, so nothing is doubled.
+**The ring** shows what's left in each bottle out of its full size. On a 4-head ReefDose: Part 1 top left, Part 2 top right, Part 3 bottom left, Part 4 bottom right, top bars growing upwards and bottom bars downwards. Set each bottle's full size on the settings page (Dosing card); the Red Sea 4-part Large kit is the default (2000 / 2000 / 1000 / 1000 ml).
 
-**Refill** (4-part program): when you put new bottles on, tap **Refill** at the top of the Dosing dial (next to Graph). The top line shows what the ReefDose thinks is left in Parts 1–4. Hold the button for your pack size for 2 seconds: **Small kit** sets 0.5 / 1 / 0.25 / 0.25 L, **Medium kit** 1 / 2 / 0.5 / 0.5 L and **Large kit** 2 / 2 / 1 / 1 L. The Large pack's Part 2 comes as two 2 L bottles used one after the other, so Large kit sets Part 2 to 2 L; when the first Part 2 bottle runs out and you put the second one on, hold **Part 2 bottle**, which sets Part 2 to 2 L and leaves the other parts alone. The bottle sizes on the settings page are updated to match, so the ring on the Dosing dial starts full. On a 4-part program the ReefDose keeps the parts in ratio and may rescale the others when one changes (setting Part 1 to 2 L in the app can put Part 2 at 4 L), so Reef Watch Pro sets Part 1 first, then the others, reads all four back and sets again any that moved; when it's done the button's line turns green. If a level still won't stay, the line says which part and what it reads – check it in the ReefBeat app. **Back** returns to the dosing controls.
+<img src="images/dose4.png" alt="The ReefDose 4 dial opened: Keep in ratio, manual dose amounts, Refill and Graph" width="560">
 
-**Refill** (any other ReefDose, such as a 2-head one or heads with your own supplements): tap **Refill** and each head has its own row. Choose the new bottle's size with − / + (250 ml, 500 ml, 1 L, 2 L or 5 L; it starts at the size used last time) and hold **Hold 2 s**: that head is set to full on the ReefDose, so ReefBeat shows it too, and the ring on the dial uses that size from then on. The top line shows what each head has left now. Refilling in ReefBeat instead still works – the dial reads the new level.
+**Manual doses:**
 
-**Manual doses never disturb the schedule.** Before each one, Reef Watch Pro reads the ReefDose's list of upcoming scheduled doses and waits for a gap at least 10 minutes from any scheduled dose and from the previous manual dose, so two parts never meet in the tank and every scheduled dose still happens on time. While it waits, Part 1 shows "Sent", the next part shows when it is due and the rest "Queued", and the button becomes **Cancel**. If the schedule cannot be read, it waits and tries again rather than guessing. With a busy schedule only about one gap an hour is free, so Dose all for four parts can take three to four hours. Waiting doses are saved: if Reef Watch Pro restarts (power cut or firmware update) it carries on with the parts still to go, and a part that has already gone in is never sent twice.
+- Each head has − and + to choose its amount (0.5 ml steps up to 2 ml, then 1 ml). The amounts are remembered. A manual dose can never be more than that head's daily dose.
+- **Keep in ratio** (Red Sea 4-part program only, ticked by default): set the amount on Part 1 and hold its **Dose** – the other parts are queued in the same ratio as their daily doses, and show "follows Part 1".
+- Untick it, or with any other program, to dose each head on its own with its **Dose** button, or all of them with **Dose all**.
+- A head the ReefDose has already dosed or queued manually itself is skipped, so nothing is doubled.
+
+**Refill, 4-part program:** when you put new bottles on, tap **Refill** at the top of the Dosing dial (next to Graph). The top line shows what the ReefDose thinks is left in Parts 1–4. Hold the button for your pack size for 2 seconds:
+
+- **Small kit** – 0.5 / 1 / 0.25 / 0.25 L
+- **Medium kit** – 1 / 2 / 0.5 / 0.5 L
+- **Large kit** – 2 / 2 / 1 / 1 L. The Large pack's Part 2 comes as two 2 L bottles used one after the other, so it sets Part 2 to 2 L.
+- **Part 2 bottle** – when the first Part 2 bottle runs out and you put the second one on: sets Part 2 to 2 L and leaves the others alone.
+
+<img src="images/dose4_refill.png" alt="Refill on a 4-part program: what's left now and the kit buttons" width="560">
+
+The bottle sizes on the settings page are updated to match, so the ring starts full. The ReefDose keeps 4-part programs in ratio and may rescale the other parts when one changes, so Reef Watch Pro sets Part 1 first, then the others, reads all four back and sets again any that moved; the button's line turns green when it's done. If a level won't stay, the line says which part and what it reads – check it in the ReefBeat app. **Back** returns to the dosing controls.
+
+**Refill, any other ReefDose** (a 2-head one, or heads with your own supplements): tap **Refill** and each head has its own row.
+
+1. Choose the new bottle's size with − / + (250 ml, 500 ml, 1 L, 2 L or 5 L). It starts at the size used last time.
+2. Hold **Hold 2 s**. That head is set to full on the ReefDose, so ReefBeat shows it too, and the ring uses that size from then on.
+
+<img src="images/dose2_refill.png" alt="Refill on a 2-head ReefDose: one row per head with the new bottle's size" width="560">
+
+The top line shows what each head has left now. Refilling in ReefBeat instead still works – the dial reads the new level.
+
+**Manual doses never disturb the schedule:**
+
+- Before each one, Reef Watch Pro reads the ReefDose's upcoming scheduled doses and waits for a gap at least 10 minutes from any scheduled dose and from the previous manual dose, so two parts never meet in the tank.
+- While it waits, the first part shows *Sent*, the next shows when it's due and the rest *Queued*; the button becomes **Cancel**.
+- If the schedule can't be read, it waits and tries again rather than guessing. With a busy schedule only about one gap an hour is free, so Dose all for four parts can take three to four hours.
+- Waiting doses are saved: after a restart (power cut or firmware update) it carries on with the parts still to go, and a part that has gone in is never sent twice.
 
 **Return pump off:** turning the return pump off on the Pumps dial runs the **Sump maintenance** routine, so the skimmer, heater, UV, ozone, ATO, ReefDose and ReefMat go off with it. *Turn on* brings them back in the safe order (see Routines).
 
 ## Routines
 
 Routines switch a group of equipment off with one button and bring it back in a safe order; tap **SYSTEM** at the top right to find them.
+
+<img src="images/system.png" alt="The System view: your routines, each with Start, and the Event log button" width="560">
 
 **One rule, always:** the return pump comes back first. Every other item waits its own number of minutes after the return pump has been confirmed running. This stops the sump overflowing and the skimmer flooding while the water level settles.
 
@@ -199,21 +268,34 @@ To restore, choose the file under **Restore from a backup file** and press **Res
 
 Optional. Enter the feeder's IP address under *EHEIM autofeeder+* on the settings page (blank = no feeder; nothing changes). Reef Watch Pro talks to the feeder over your home Wi-Fi, the same way the EHEIM web page does, and reads it every 5 minutes (every minute while it isn't answering, and straight after any button you press).
 
-**FEEDER button:** a button next to SYSTEM in the top bar shows how much food is left (*FEEDER · 98%*); the next feed time is on the feeder dial. It turns amber when the food is low (*FEEDER · 18%*) or for *FEEDER · OFFLINE* and red for *FEEDER · EMPTY*, which is also a red alarm. The banner sits right-aligned next to the buttons, with the same gap as between them.
+**FEEDER button:** next to SYSTEM in the top bar, showing how much food is left (*FEEDER · 98%*). It turns amber when the food is low or for *FEEDER · OFFLINE*, and red for *FEEDER · EMPTY*, which is also a red alarm. The next feed time is on the feeder dial.
 
 **Feeder view:** tap the button. The dial shows the food level as the ring, the next feed and its turns, and when it last fed today. The buttons (hold to confirm):
 
+<img src="images/feeder.png" alt="The feeder view: next feed on the dial, and the feeder's buttons" width="560">
+
 | Button | What it does |
-|---|---|
+| --- | --- |
 | Feed now (2 s) | One feed straight away |
-| Skip today (2 s) | No more feeds today (a fasting day); *Feed today after all* undoes it. Resets the feeder's food level to 100% |
+| Skip today (2 s) | No more feeds today (a fasting day); Feed today after all undoes it. Resets the feeder's food level to 100% |
 | Drum refilled (5 s) | Tells the feeder the drum is full again |
 | Drum empty – zero (5 s) | Sets the scale's zero point. Only with the drum empty |
 | Overfeed protection (2 s) | Turns the feeder's overfeed protection on or off: when on, feeds started by touching the feeder are limited to 3 turns a day (scheduled feeds are not affected). Resets the feeder's food level to 100% |
 
 **Food level:** the feeder weighs its drum, so the level only works once its zero point is set: empty the drum, hold *Drum empty – zero*, refill, hold *Drum refilled*. After that hold *Drum refilled* each time you top it up.
 
-**Schedule:** tap *Schedule* at the top of the feeder view. Tap the days on or off (M T W T F S S), move each feed with − / + (15 minutes a step), tap its turns to change them (1 or 2, the feeder's limit), *Remove* a feed or *+ Add feed* (up to 4). Nothing is sent until you hold *Save* for 2 seconds; the schedule is saved the same way as in the feeder's own web page (the plan, copied to each day that is ticked). Saving resets the feeder's food level to 100% (the feeder does this whenever its settings are saved, from its own web page too), so press *Drum refilled* or zero it again if the drum isn't full. *Skip today* and *Overfeed protection* do the same, so each says *Warning: resets food level to 100%*, and the schedule says *Warning: saving resets food level to 100%* under *Save*. The touch area on the feeder itself can't be switched off; overfeed protection is the only limit on it. The random fasting day stays as set in the feeder.
+**Schedule:** tap *Schedule* at the top of the feeder view.
+
+<img src="images/feeder_sched.png" alt="The feeder schedule: days, feed times, turns, Add feed and Save" width="560">
+
+- Tap the days on or off (M T W T F S S). The days apply to every feed.
+- Move each feed with − / + (15 minutes a step), and tap its turns to choose 1 or 2 (the feeder's limit).
+- *Remove* a feed, or *+ Add feed* (up to 4).
+- Nothing is sent until you hold *Save* for 2 seconds. It's saved the same way as the feeder's own web page does it.
+
+**Resets the food level:** the feeder resets its level to 100% whenever its settings are saved – from its own web page too. Saving the schedule, *Skip today* and *Overfeed protection* all do this, so each says *Warning: resets food level to 100%*. Afterwards, hold *Drum refilled* or zero it again if the drum isn't full.
+
+The touch area on the feeder itself can't be switched off; overfeed protection is the only limit on it. The random fasting day stays as set in the feeder.
 
 ## ReefBeat cloud status
 
@@ -222,6 +304,8 @@ Each Red Sea device reports whether it is connected to the ReefBeat cloud, and R
 ## Graphs
 
 Reef Watch Pro keeps a history of your readings so you can see trends, not just the number right now.
+
+<img src="images/temp_graph.png" alt="A temperature graph: 24 h, 7 days or 30 days" width="560">
 
 - **On the screen:** open the Temperature, pH, Salinity, ORP or Power dial and press **Graph**. Choose **24 h**, **7 days** or **30 days**; the minimum, average and maximum are shown underneath. On the ATO dial the graph shows the top-up per day, and on the Dosing dial the amount dosed per part per day, for the last 14 days. Press **Controls** to go back.
 - **On the settings page:** **Open graphs** shows every reading over 24 hours, 7 days or 30 days, plus top-up and dosing per day for the last 30 days.
@@ -232,9 +316,11 @@ Reef Watch Pro keeps a history of your readings so you can see trends, not just 
 
 Reef Watch Pro keeps a log of everything that happens to your devices, so you can always see what changed and who changed it.
 
+<img src="images/events.png" alt="The event log on the Pro, newest first" width="560">
+
 - **What it records:** every device switched on or off or changing mode; devices going offline and coming back; pumps paused and running; Power sockets switched; probes disabled or enabled; alerts starting and clearing; every command the Pro sends and whether it worked; routine steps; and manual doses.
 - **Who did it:** entries caused by the Pro are tagged *Reef Watch*. A change the Pro did not make, for example something switched off in the ReefBeat app, says *(not from Reef Watch)*.
-- **On the screen:** tap **SYSTEM** at the top right and press **Event log** for the latest 40 entries (scroll for more). Press **Controls** to go back.
+- **On the screen:** **tap SYSTEM at the top right** and press **Event log** for the latest 40 entries (scroll for more). Press **Controls** to go back.
 - **On the settings page:** **Open event log** shows the last 30 days, with filters by type and device and a **Download CSV** button for a spreadsheet.
 - **It can't fill up:** the log never uses more than 256 KB of the unit's storage. When it is full the oldest half is dropped, and nothing older than 30 days is shown. The same event repeated within 10 minutes is counted (for example *offline (x3)*) instead of logged again. Restarts and updates keep the log; a factory reset clears it.
 
@@ -242,14 +328,22 @@ Reef Watch Pro keeps a log of everything that happens to your devices, so you ca
 
 Updates install over Wi-Fi and take about a minute; your settings and routines are kept.
 
-**New versions:** once a day Reef Watch Pro asks GitHub, where Reef Watch is published, whether there is a newer version. When there is, the SYSTEM button shows **UPDATE FIRMWARE** in green. Tap SYSTEM: it opens on **What's new**, the notes of every version newer than yours (scroll for older ones if you are a few behind), with **Update firmware** above them. Hold it for 5 seconds; the screen turns black around the *Updating firmware* pop-up, which shows the download progress; after a 10-second countdown the screen goes dark for about 20 seconds while the update is written, and the Pro restarts by itself. If the download stops making progress for 90 seconds (the connection to GitHub dropped), the Pro says *Update stalled* and restarts on the version it had; try again later. **Routines** goes back to the usual System view, where a green **What's new** button brings the notes back while the update is waiting. The **Firmware update** card on the settings page shows the same notes, with **Install** (it needs the update password) and **Check now**. Nothing installs by itself. To stop it asking GitHub, set *Check for firmware updates once a day* to 0 on the settings page.
+**New versions:** once a day Reef Watch Pro asks GitHub, where Reef Watch is published, whether there is a newer version. When there is, the SYSTEM button shows **UPDATE FIRMWARE** in green. To install it:
+
+1. Tap **SYSTEM**. It opens on **What's new** – the notes of every version newer than yours – with **Update firmware** above them.
+2. Hold **Update firmware** for 5 seconds. The screen turns black around the *Updating firmware* pop-up, which shows the download progress.
+3. After a 10-second countdown the screen goes dark for about 20 seconds while the update is written, and the Pro restarts by itself.
+
+If the download stops for 90 seconds (the connection to GitHub dropped), the Pro says *Update stalled* and restarts on the version it had; try again later. **Routines** goes back to the usual System view, where a green **What's new** button brings the notes back while the update waits.
+
+The **Firmware update** card on the settings page shows the same notes, with **Install** (it needs the update password) and **Check now**. Nothing installs by itself. To stop it asking GitHub, set *Check for firmware updates once a day* to 0 on the settings page.
 
 To install from a file instead:
 
 1. Download the new **update file** (`reefwatch-pro-x.y.z.bin`) from the Reef Watch releases page.
 2. Open the settings page and scroll to **Firmware update**.
 3. Choose the file, enter the update password (`reefota` unless you changed it) and press **Upload & install**.
-4. The screen turns black around the *Updating firmware – do not unplug* pop-up, which shows the download progress. The whole update is downloaded first; then the pop-up shows *Warning – install starting in 10…* (*screen will go blank for 20 seconds – do not unplug*) and the screen goes dark while the update is written (writing flash interrupts the picture). This is normal: don't unplug it; the Pro restarts by itself. The dials come back after the restart.
+4. The screen turns black around the *Updating firmware – do not unplug* pop-up, which shows the download progress. The whole update is downloaded first; then the pop-up shows Warning – install starting in 10… (screen will go blank for 20 seconds – do not unplug) and the screen goes dark while the update is written (writing flash interrupts the picture). This is normal: don't unplug it; the Pro restarts by itself. The dials come back after the restart.
 
 **Do not unplug** Reef Watch Pro during an update. If an update is interrupted, the previous version keeps running; simply try again.
 
@@ -273,14 +367,14 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 | Dosing | Red Sea bottle colours or your own; short labels per head; a second ReefDose |
 | Pages | Which dials are shown |
 | Routines | **Edit routines** opens the routine editor |
-| Passwords | Change the firmware update password (the page warns while it is still `reefota`); set an optional settings page password (user name *reefwatch*) |
+| Passwords | Change the firmware update password (the page warns while it is still reefota); set an optional settings page password (user name reefwatch) |
 | About | Licence (free, open source, GPL-3.0; not affiliated with Red Sea), credits, project and sponsor links |
 | Firmware update | Install a new version (see Updating the firmware) |
 | Raw device data | What a device reports, for troubleshooting |
 
 **Brightness on the Pro:** the 7-inch backlight is on or off only. Any brightness above 0 means on; a night brightness of 0 turns the screen off during the night hours, and a touch wakes it.
 
-**Resetting:** open **SYSTEM** and hold the dial on the left for 10 seconds for *Reset password* (update password back to `reefota`, settings page password removed) or *Factory reset* (erases all settings, including Wi-Fi, and starts setup again; your routines are kept).
+**Resetting:** open SYSTEM and hold the dial on the left for 10 seconds for *Reset password* (update password back to `reefota`, settings page password removed) or *Factory reset* (erases all settings, including Wi-Fi, and starts setup again; your routines are kept).
 
 ## Troubleshooting and FAQ
 
@@ -289,10 +383,10 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 | A dial says *offline* | Check the device works in the ReefBeat app, then check its address on the settings page. If your router gave it a new address, update it there and reserve it in your router. |
 | A button stays grey | It isn't available right now; its second line says why (for example *return pump must be on first*, or a routine is running). |
 | A control says *Didn't work* | The device didn't accept the command. Check it is online and try again. The number shown is the device's reply, useful if you report it. |
-| Something is off and I don't know why | Look at the dial's title: *OFF BY REEF WATCH* (amber) means the Pro or a routine did it; *OFF UNEXPECTEDLY* (red) means something else did (the ReefBeat app or cloud, or the device). The event log says when. A running routine shows on the System view. |
+| Something is off and I don't know why | Look at the dial's title: *OFF BY REEF WATCH* (amber) means the Pro or a routine did it; *OFF UNEXPECTEDLY* (red) means something else did (the ReefBeat app or cloud, or the device). The event log says when. A running routine shows in the System view. |
 | The screen went dark | An update is installing (it comes back by itself), or night brightness is 0 and it's night (touch to wake). |
 | *Update failed – back on the previous version* | The new firmware didn't start properly, so Reef Watch Pro went back to the old one. Nothing is lost; try the update again or report it. |
-| Forgotten the update password | Open **SYSTEM** and hold the dial on the left for 10 seconds and choose *Reset password*. |
+| Forgotten the update password | Open SYSTEM and hold the dial on the left for 10 seconds and choose *Reset password*. |
 
 **Does it change my ReefBeat settings?** No. It only reads your devices and switches them off and on when you ask. Programs, schedules and ranges stay as you set them in ReefBeat.
 

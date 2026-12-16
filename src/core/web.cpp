@@ -21,6 +21,9 @@
 #include "config.h"
 #include "ui.h"
 #include "display.h"
+#ifdef REEF_PRO
+String proUiCommand(const String& cmd, int arg);   // src/pro/pro_shell.cpp
+#endif
 #include "safeboot.h"
 #include <WebServer.h>
 #include <Update.h>
@@ -787,6 +790,10 @@ void webStart() {
   server.on("/api/state", HTTP_GET, A(handleState));
   server.on("/api/screenshot", HTTP_GET, A(handleScreenshot));
 #ifdef REEF_PRO
+  // GET /api/ui?do=screen|open|close|sched|refill|events|whatsnew|graph&n=<number>   (Pro: views for screenshots)
+  server.on("/api/ui", HTTP_GET, A([] {
+    server.send(200, "text/plain", proUiCommand(server.arg("do"), server.hasArg("n") ? server.arg("n").toInt() : 1));
+  }));
   // GET /api/routine                         -> status
   // GET /api/routine?pw=<update pw>&start=<n>[&test=1] | &end=1   (Pro only)
   server.on("/api/routine", HTTP_GET, A([] {

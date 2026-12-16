@@ -1,3 +1,7 @@
+== 1.0.65 ==
+- Controls tidied: after opening the Dosing dial, other dials' buttons could show a stray − / + amount (for example on Skip today or a routine); each dial now starts clean. Long titles in the full-size view no longer run under the Graph button (the Power dial is just POWER), and dosing rows use the head's short label from the settings page.
+- Manual with pictures: the user manual now has screenshots of the dashboard, the top bar and each dial's controls, with the long sections split into steps and lists. The web interface can open any dial or view for a screenshot, which is how the pictures were taken.
+
 == 1.0.62 ==
 - Clearer ReefDose dials: each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The dials are titled by size – REEFDOSE 4, REEFDOSE 2 – and a 2-head ReefDose gets its own layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).
 - Switched-off heads: a ReefDose head switched off in ReefBeat (its schedule off) shows off in amber where its days left would be, and never counts as empty – before, it raised a false empty alarm.
@@ -125,6 +129,3 @@
 - Routine countdowns on the System dial: while a routine runs, the device count makes way for the routine's name and a countdown per item, grouped when items come back together (e.g. Coral feeding: Return pump 12:34, Skimmer, UV, Ozone 27:34 – 15 min after the return pump). Routines without a timer (e.g. Water change) show how long they have been running. The dial returns to normal when the routine ends.
 - Fix: routines missing the ReefPower sockets. If the default routines are made before the ReefPower's sockets are known (first start or after a factory reset), the heater, fans, UV and ozone were left out for good – so Coral feeding didn't switch the UV and ozone off. The Pro now notes this and rebuilds the defaults once the sockets are seen (only if the routines haven't been edited). Routines are also in the settings backup (since 1.0.14).
 - Releases of the Pro alone now go through the same release check (memory, web stress test, devices online).
-
-== 1.0.18 ==
-- Dosing dial ring: the bottle levels now grow from the sides of the ring (3 and 9 o'clock) – the top bars upwards, the bottom bars downwards – instead of rising from the bottom.

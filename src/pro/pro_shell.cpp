@@ -39,7 +39,7 @@ static constexpr int PER_SCREEN = PRO_COLS * PRO_ROWS;
 static const uint8_t ORDER1[] = { 1, 2, 3, 4, 6, 7 };              // temp, pH, salinity, ORP, ReefDose, (ReefDose 2)
 static const uint8_t ORDER2[] = { 10, 11, 12, 9, 5, 8 };           // power, lights, flow, pumps, ATO, ReefMat
 static const char* PAGE_NAME[] = { "Overview", "Temperature", "pH", "Salinity", "ORP", "ReefATO+", "ReefDose",
-                                   "ReefDose 2", "ReefMat", "Pumps \xC2\xB7 ReefRun", "Power \xC2\xB7 ReefControl Power",
+                                   "ReefDose 2", "ReefMat", "Pumps \xC2\xB7 ReefRun", "Power",
                                    "Lights \xC2\xB7 ReefLED", "Flow \xC2\xB7 ReefWave", "System", "Feeder" };
 
 static lv_obj_t *grid, *hdrTime, *pill, *pillDot, *pillTxt, *hdrDev, *sysBtn, *sysArrow;
@@ -352,6 +352,7 @@ static void grBuild(lv_obj_t* parent) {
 static void refShow() {
   bool has = s_open >= 0 && s_lastState && controlsHasRefill(s_open, *s_lastState) && !s_grView && !controlsRefill();
   if (has) lv_obj_clear_flag(refBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(refBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_width(fvTitle, has ? 98 : 196);
 }
 static void refSetView(bool on) {
   controlsSetRefill(on);
@@ -645,6 +646,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_add_event_cb(backdrop, backdropEvt, LV_EVENT_CLICKED, nullptr);
   fvTitle = mkLabel(backdrop, &font_bc24, C_TEXT, "");
   lv_obj_set_pos(fvTitle, 420, 24);
+  lv_obj_set_width(fvTitle, 196); lv_label_set_long_mode(fvTitle, LV_LABEL_LONG_DOT);   // never runs under the buttons
   fvNote = mkLabel(backdrop, &font_bc17, C_LBL, "");
   lv_obj_set_pos(fvNote, ROW_X, 448);
   buildActions(backdrop);
@@ -987,6 +989,26 @@ static void closeFull() {
 }
 void proAttachTap(lv_obj_t* page, int index) { (void)page; (void)index; }
 int proOpenPage() { return s_open; }
+
+// For screenshots (manual pictures): show a screen, open a dial, or switch the full-size view's mode.
+// Same as the matching taps; nothing is sent to any device. Runs on the UI loop (the web server's).
+String proUiCommand(const String& cmd, int arg) {
+  displayPoke();                                   // counts as a touch, so the view stays open for the picture
+  if (cmd == "close")  { closeFull(); return "closed"; }
+  if (cmd == "screen") { closeFull(); showScreen(arg); return "screen " + String(s_screen + 1); }
+  if (cmd == "open") {
+    if (arg < 0 || arg >= s_count) return "no such page";
+    if (s_open >= 0) closeFull();
+    openFull(arg); return s_open == arg ? "opened " + String(arg) : String("not shown");
+  }
+  if (s_open < 0) return "open a dial first";
+  if (cmd == "sched")    { if (s_open != PG_FEED) return "feeder only"; schSetView(arg != 0); return "schedule"; }
+  if (cmd == "refill")   { if (!s_lastState || !controlsHasRefill(s_open, *s_lastState)) return "no refill here"; refSetView(arg != 0); return "refill"; }
+  if (cmd == "events")   { if (s_open != PG_SYS_) return "system only"; evSetView(arg != 0); return "events"; }
+  if (cmd == "whatsnew") { if (s_open != PG_SYS_) return "system only"; wnSetView(arg != 0); return "whats new"; }
+  if (cmd == "graph")    { grSetView(arg != 0); refShow(); return "graph"; }
+  return "unknown";
+}
 
 // The Alarms screen follows the red alerts: on while there is one, holding one dial per page with a red
 // alarm (a page hidden in settings is named on the label instead). A new alarm goes straight there.

@@ -161,3 +161,4 @@ void displayInit() {
 // The 7" backlight is on/off only (CH422G output), so any non-zero level means on.
 void displaySetBrightness(uint8_t level) { exioSet(EXIO_BL, level > 0); }
 uint32_t displayLastTouchMs() { return s_lastTouch; }
+void displayPoke() { s_lastTouch = millis(); }   // counts as a touch (screenshots from the web page)

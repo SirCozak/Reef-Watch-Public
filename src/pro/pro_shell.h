@@ -10,6 +10,7 @@ void      proLayout(lv_obj_t* const* pages, int count, uint32_t enabledMask);   
 void      proAttachTap(lv_obj_t* page, int index);             // tap a dial -> full-size view
 void      proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alerts);
 int       proOpenPage();                                       // page shown full size, or -1
+String    proUiCommand(const String& cmd, int arg);            // screenshots: screen / open / close / sched / refill / events / whatsnew / graph
 void      proSetupHook(bool show, const String& l1);           // firmware update: notice, then dark screen
 void      proAutoTick(const std::vector<Alert>& alerts);         // rotate dial screens / hold on problems
 const std::vector<Alert>& proAlerts(const std::vector<Alert>& in, Level& overall);   // Pro view of the alerts

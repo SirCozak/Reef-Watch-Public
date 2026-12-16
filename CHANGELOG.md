@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.65 — 16 Dec 2026
+- **Controls tidied:** after opening the Dosing dial, other dials' buttons could show a stray − / + amount (for example on *Skip today* or a routine); each dial now starts clean. Long titles in the full-size view no longer run under the Graph button (the Power dial is just *POWER*), and dosing rows use the head's short label from the settings page.
+- **Manual with pictures:** the user manual now has screenshots of the dashboard, the top bar and each dial's controls, with the long sections split into steps and lists. The web interface can open any dial or view for a screenshot, which is how the pictures were taken.
+
 ## Pro 1.0.62 — 15 Dec 2026
 - **Clearer ReefDose dials:** each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The dials are titled by size – *REEFDOSE 4*, *REEFDOSE 2* – and a 2-head ReefDose gets its own layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).
 - **Switched-off heads:** a ReefDose head switched off in ReefBeat (its schedule off) shows *off* in amber where its days left would be, and never counts as empty – before, it raised a false *empty* alarm.
