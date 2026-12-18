@@ -24,9 +24,9 @@ Setup takes about five minutes: power it on, give it your Wi-Fi, then let it fin
 
 1. **Power it on.** Plug a USB-C power supply into either USB-C port. The screen shows a Wi-Fi setup panel the first time.
 2. **Join the setup network.** On your phone, join the Wi-Fi network **ReefWatchPro-Setup** (password `reefsetup`). The settings page usually opens by itself; if not, browse to `http://192.168.4.1`.
-3. **Enter your home Wi-Fi** name and password and press **Save settings**. Reef Watch Pro connects and the setup network disappears.
+3. **Enter your home Wi-Fi** name and password and press **Save changes** in the bar at the bottom. Reef Watch Pro connects and the setup network disappears.
 4. **Open the settings page** from any device on your Wi-Fi: `http://reefwatchpro.local/`. If `.local` addresses don't work on your network, use the IP address shown in the System view (tap SYSTEM at the top right).
-5. **Find your devices.** Press **Scan network for devices**, then copy each device's address into its box and press **Save settings**. Devices you don't have stay blank.
+5. **Find your devices.** Press **Scan network for devices**, then copy each device's address into its box and press **Save changes**. Devices you don't have stay blank.
 6. **Reserve the addresses.** In your router, give each Red Sea device and the Reef Watch Pro a fixed (reserved) address, so they never change.
 
 Within a minute the dials fill with live readings. Probe target ranges come from the ReefBeat app automatically.
@@ -76,7 +76,7 @@ The dashboard shows up to six round dials per screen on two screens; each dial i
 - **Alarms screen:** while there is a red alarm (a leak, an ATO stop, a reading outside its critical range, an empty container, a device off unexpectedly…), an extra screen appears after the others, shown by a red dot. It holds only the dials with a red alarm – one row for up to three, two rows for more – each with the reason in red as its title, and *ALARMS · 2 NEED YOU* along the bottom (an alarm whose dial is hidden in settings is named there). The Pro goes straight to it and stays there instead of rotating. The round buttons still take you to the other screens; after a minute without a touch it comes back. Tap a dial to open it and use its controls (Resume ATO, Turn on…). When every red alarm has cleared the screen disappears and auto-rotate carries on.
 - Amber problems that need you, such as a full skimmer cup, stop the auto-rotate on the screen that shows them. Ordinary warnings don't.
 - A device switched off from the Pro or by a routine shows *OFF BY REEF WATCH* in amber in its dial's title (top bar: for example *UV STERILISER OFF BY REEF WATCH*). Switched off by anything else – the ReefBeat app or cloud, or the device itself – it shows *OFF UNEXPECTEDLY* in red, which is an alarm (see Alarms screen). This covers ReefDose, ATO, ReefMat, lights, wave pumps, a paused return pump or skimmer, and any named Power socket set to off (the Power dial also names it in amber, for example UV OFF). It is also listed in the top bar until it's back on, so it isn't forgotten. Every device is read every 30 seconds, and again 5 seconds after you use a button or a routine step, so the dial shows the result almost straight away.
-- **After a network drop:** some ReefBeat devices switch themselves off just after the Wi-Fi or the ReefBeat cloud drops, for example when the router restarts. If that happens within 10 minutes of a device coming back, Reef Watch Pro puts it back the way it was and shows *REEFLED 1 PUT BACK ON* (for example) in amber for 10 minutes; the event log says why. It does this at most twice an hour per device, and never for something switched off from the Pro, by a routine, or in the ReefBeat app with no network drop just before – those keep their alarm. Turn it off on the settings page (*Switch devices back on after a network drop*).
+- **After a network drop:** some ReefBeat devices switch themselves off just after the Wi-Fi or the ReefBeat cloud drops, for example when the router restarts. If that happens within 10 minutes of a network drop – any device dropping off or coming back, however briefly – Reef Watch Pro puts it back the way it was and shows *REEFLED 1 PUT BACK ON* (for example) in amber for 10 minutes; the event log says why. It does this at most twice an hour per device, and never for something switched off from the Pro, by a routine, or in the ReefBeat app with no network drop just before – those keep their alarm. Turn it off on the settings page (*Switch devices back on after a network drop*).
 
 ## Controls
 
@@ -181,6 +181,8 @@ Routines switch a group of equipment off with one button and bring it back in a 
 
 **Starting a routine:** hold its button for 2 seconds. Reef Watch switches the other items off first and the return pump last. Items that are already off when a routine starts are left alone.
 
+**While it runs:** the System view with the routine's countdown comes up and stays on screen until the routine ends, however it was started (the Pro, the settings page or its schedule). You can still open another dial; after a minute without a touch the countdown comes back. 15 seconds after the routine ends, the dials return.
+
 **Ending it:**
 
 - **Timed** routines (such as Coral feeding) end by themselves. *End now* ends one early.
@@ -245,7 +247,7 @@ Reef Watch Pro can be used somewhere else and still show and control your tank. 
 
 1. **On the router:** switch on the WireGuard server and add a client for the Pro (its own client, separate from a Reef Watch Lite). Switch on the pre-shared key if the router offers it; the router creates it for you. Export (download) the client's config file.
 2. **Second Wi-Fi:** on the settings page, under **Wi-Fi**, enter the other place's network as the **second network**. The first network is treated as home.
-3. **VPN:** in the **VPN** section, tick **Use the VPN when away from home**, open the config file in a text editor and paste all of it into the box. Fill in **Router port** only if it differs from the one in the config. Press **Save settings**.
+3. **VPN:** in the **VPN** section, tick **Use the VPN when away from home**, open the config file in a text editor and paste all of it into the box. Fill in **Router port** only if it differs from the one in the config. Press **Save changes**.
 4. **Check:** the status line under the box shows *on home Wi-Fi - not needed* at home. Away from home it shows *connected*, and the System view reads **VPN HOME**.
 
 The VPN is only used when the Pro is not on your home Wi-Fi. If the tunnel can't connect, the status line says why and the Pro tries again every minute; connections and disconnections are in the event log. Controls, routines and manual doses work through the VPN, but they need it to stay connected: keep the Pro at home if you rely on routines.
@@ -266,7 +268,7 @@ To restore, choose the file under **Restore from a backup file** and press **Res
 
 ## Feeder (EHEIM autofeeder+)
 
-Optional. Enter the feeder's IP address under *EHEIM autofeeder+* on the settings page (blank = no feeder; nothing changes). Reef Watch Pro talks to the feeder over your home Wi-Fi, the same way the EHEIM web page does, and reads it every 5 minutes (every minute while it isn't answering, and straight after any button you press).
+Optional. Enter the feeder's IP address under *EHEIM autofeeder+* on the settings page (blank = no feeder; nothing changes). Reef Watch Pro talks to the feeder over your home Wi-Fi, the same way the EHEIM web page does, and reads it every 5 minutes (every minute while it isn't answering, and 5, 20 and 60 seconds after any button you press, so an alert clears within seconds).
 
 **FEEDER button:** next to SYSTEM in the top bar, showing how much food is left (*FEEDER · 98%*). It turns amber when the food is low or for *FEEDER · OFFLINE*, and red for *FEEDER · EMPTY*, which is also a red alarm. The next feed time is on the feeder dial.
 
@@ -279,10 +281,10 @@ Optional. Enter the feeder's IP address under *EHEIM autofeeder+* on the setting
 | Feed now (2 s) | One feed straight away |
 | Skip today (2 s) | No more feeds today (a fasting day); Feed today after all undoes it. Resets the feeder's food level to 100% |
 | Drum refilled (5 s) | Tells the feeder the drum is full again |
-| Drum empty – zero (5 s) | Sets the scale's zero point. Only with the drum empty |
+| Drum empty – zero (5 s) | Sets the scale's zero point. Take the drum off the feeder first, as EHEIM's instructions say |
 | Overfeed protection (2 s) | Turns the feeder's overfeed protection on or off: when on, feeds started by touching the feeder are limited to 3 turns a day (scheduled feeds are not affected). Resets the feeder's food level to 100% |
 
-**Food level:** the feeder weighs its drum, so the level only works once its zero point is set: empty the drum, hold *Drum empty – zero*, refill, hold *Drum refilled*. After that hold *Drum refilled* each time you top it up.
+**Food level:** the feeder weighs its drum, so the level only works once its zero point is set: take the drum off the feeder, hold *Drum empty – zero*, put it back filled, hold *Drum refilled*. If the drum or hopper has been off the feeder and the level looks wrong (or *Feeder empty* comes up with food in it), do this again. After that hold *Drum refilled* each time you top it up.
 
 **Schedule:** tap *Schedule* at the top of the feeder view.
 
@@ -353,7 +355,14 @@ To install from a file instead:
 
 ## Settings page
 
-Everything about Reef Watch Pro is set on its settings page at `http://reefwatchpro.local/`; press **Save settings** after a change.
+Everything about Reef Watch Pro is set on its settings page at `http://reefwatchpro.local/`.
+
+<img src="images/settings.png" alt="The settings page: the menu on the left and one section at a time" width="560">
+
+- **Menu:** the list on the left (a row of tabs on a phone) opens one section at a time, grouped as Setup, Screen, Alerts, System and Tools.
+- **Saving:** as soon as you change something, a bar appears at the bottom, for example *2 unsaved changes · Pages, Wi-Fi*. **Save changes** sends only what you changed; **Undo** puts it all back.
+- **Changed but not saved** boxes, and their sections in the menu, are marked in amber, and the page asks before you leave with unsaved changes.
+- Buttons that do something straight away (Scan, Check now / Install, Download backup, Open graphs, Open event log) work on their own and don't need saving.
 
 | Section | What it sets |
 | --- | --- |

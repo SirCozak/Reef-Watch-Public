@@ -721,7 +721,7 @@ static void pollerTask(void*) {
         // isn't answering, and straight away for a command
         bool fdOn = false; reefStateUpdate([](ReefState& s, void* p) { *(bool*)p = s.feeder.online; }, &fdOn);
         uint32_t every = fdOn ? 300000UL : 60000UL;
-        if (feederPending() || !feedLast || millis() - feedLast >= every || force) { feederPoll(); feedLast = millis(); } }
+        if (feederPending() || feederFollowDue() || !feedLast || millis() - feedLast >= every || force) { feederPoll(); feedLast = millis(); } }
     }
     g_powerAvg.saveIfDue();                 // averages to flash once a minute
     g_probeAvg.saveIfDue();

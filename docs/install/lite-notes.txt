@@ -1,3 +1,8 @@
+== 2.0.49 ==
+- Tidier settings page: a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate Save settings buttons are replaced by one Save bar at the bottom that appears when something has changed (2 unsaved changes · Pages, Wi-Fi), with Undo. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.
+- Feeder alarm shows the Feeder page: a Feeder empty alarm (or a feeder warning) stops the rotation on the Feeder page instead of the System page.
+- Fix: Dosing 2 and Feeder pages unticked after a restart. On units first set up with version 1.9, an old page setting was read again on every start, switching the Dosing 2 and Feeder pages off after each update or power cut. If they are off after this update, tick them once more and they stay ticked.
+
 == 2.0.45 ==
 - Clearer ReefDose dials: each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The pages are titled by size – REEFDOSE 4, REEFDOSE 2 – and a 2-head ReefDose gets its own page layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).
 - Switched-off heads: a ReefDose head switched off in ReefBeat (its schedule off) shows off in amber where its days left would be, and never counts as empty – before, it raised a false empty alarm.
@@ -102,6 +107,3 @@
 
 == 2.0.11 ==
 - Graphs. Tap the Temperature, pH, Salinity, ORP or Power page for the last 24 hours (tap again for 7 days, again to close). The settings page has a Graphs page with 24 h / 7 days / 30 days for every reading plus daily top-up and dosing. History is one fixed ~30 KB file, saved every 30 minutes.
-
-== 2.0.10 ==
-- Event log: entries made just after a restart, before the clock is set, now get their real time instead of "--".

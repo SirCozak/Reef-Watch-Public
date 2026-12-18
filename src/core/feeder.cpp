@@ -16,6 +16,9 @@
 
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
 static String s_pending;                          // command waiting for the poller task
+// After a command the feeder needs a few seconds to settle (a zero or refill changes its weight and level a
+// little later), so it is read again 5 s, 20 s and 60 s after it: alerts clear without waiting for the 5-min poll.
+static uint8_t s_follow = 0; static uint32_t s_followAt = 0;
 static int s_schN = 0; static int16_t s_schMin[4]; static uint8_t s_schTurns[4]; static uint8_t s_schDays = 0x7F;
 static String s_err;
 const String& feederLastError() { return s_err; }
@@ -202,7 +205,10 @@ void feederPoll() {
     reefStateUpdate([](ReefState& s, void* p) { s.feeder.configured = true; s.feeder.online = false; s.feeder.error = ((E*)p)->e; }, &x);
   }
   reefStateUpdate([](ReefState& s, void*) { s.feeder.configured = true; s.feeder.busy = false; }, nullptr);
+  if (title.length()) { s_follow = 3; s_followAt = millis() + 5000; }
+  else if (s_follow) { s_follow--; s_followAt = millis() + (s_follow == 2 ? 15000 : 40000); }
 }
+bool feederFollowDue() { return s_follow && (int32_t)(millis() - s_followAt) >= 0; }
 
 bool feederCommand(const String& what) {
   if (settingsGetIps().feeder.isEmpty()) return false;

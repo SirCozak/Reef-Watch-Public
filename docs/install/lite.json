@@ -1,8 +1,8 @@
 {
   "name": "Reef Watch Lite",
-  "version": "2.0.45",
+  "version": "2.0.49",
   "new_install_prompt_erase": true,
   "builds": [
-    { "chipFamily": "ESP32-S3", "parts": [ { "path": "reefwatch-lite-2.0.45-full.bin", "offset": 0 } ] }
+    { "chipFamily": "ESP32-S3", "parts": [ { "path": "reefwatch-lite-2.0.49-full.bin", "offset": 0 } ] }
   ]
 }

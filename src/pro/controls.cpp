@@ -298,10 +298,13 @@ void controlsStart() { g_offByReefWatch = offByUs; xTaskCreatePinnedToCore(doseR
 // minutes of an item coming back online or its ReefBeat cloud connection changing, an off that neither Reef
 // Watch nor a routine made is put back the way it was. At most twice per item an hour; after that it is left
 // off with its red alarm. Settings page: autoRestore (on by default).
-struct Guard { bool seen = false, online = false, cloudKnown = false, cloud = false, wasOff = false, pending = false;
+struct Guard { bool seen = false, online = false, cloudKnown = false, cloud = false, wasOff = false, pending = false, decided = false;
                String mode; uint32_t backAt = 0, t1 = 0, t2 = 0, noteUntil = 0, offAt = 0; uint8_t page = 0; String name; };
 static std::map<String, Guard> s_guard;
 static const uint32_t GUARD_WIN = 600000UL, NOTE_MS = 600000UL;
+// Any item dropping off or coming back counts as a network drop for all of them: a device can switch itself off
+// after a short Wi-Fi blip that happened between two polls, so it never looked offline itself (seen 1.0.67).
+static uint32_t s_blipAt = 0;
 static void guardStep(const String& key, const String& name, uint8_t page, bool online, int cloudBit, const ReefState& s,
                       bool off, const String& mode, std::function<bool(int&)> restore) {
   Guard& g = s_guard[key];
@@ -309,20 +312,23 @@ static void guardStep(const String& key, const String& name, uint8_t page, bool 
   bool known = cloudBit >= 0 && (((s.cloudOn | s.cloudOff) >> cloudBit) & 1);
   bool cloud = cloudBit >= 0 && ((s.cloudOn >> cloudBit) & 1);
   g.name = name; g.page = page;
-  if (!g.seen) { g.seen = true; g.online = online; g.cloudKnown = known; g.cloud = cloud; g.wasOff = off; if (!off) g.mode = mode; return; }
-  if (online && !g.online) g.backAt = now;                         // back on the network
+  if (!g.seen) { g.seen = true; g.online = online; g.cloudKnown = known; g.cloud = cloud; g.wasOff = off; g.decided = true; if (!off) g.mode = mode; return; }
+  if (online != g.online) { s_blipAt = now; if (online) g.backAt = now; }   // dropped off / back on the network
   if (known && g.cloudKnown && cloud != g.cloud) g.backAt = now;   // ReefBeat cloud connection changed
   g.online = online; if (known) { g.cloudKnown = true; g.cloud = cloud; }
   if (!online) return;
-  if (!off) { if (mode.length()) g.mode = mode; g.wasOff = false; g.pending = false; return; }
-  if (!g.wasOff) {                                                 // it has just gone off
-    g.wasOff = true; g.offAt = now;
-    bool recent = g.backAt && now - g.backAt < GUARD_WIN;
-    bool budget = !(g.t1 && g.t2 && now - g.t1 < 3600000UL && now - g.t2 < 3600000UL);
-    g.pending = recent && g_settings.autoRestore && !offByUs(key) && budget;
-    if (recent && !g.pending && !offByUs(key))
-      evLog(EV_COMMAND, name, g_settings.autoRestore ? String("switched off again after a network drop - left off (already put back twice this hour)")
-                                                     : String("switched off after a network drop - not put back (turned off on the settings page)"), 1, true);
+  if (!off) { if (mode.length()) g.mode = mode; g.wasOff = false; g.pending = false; g.decided = false; return; }
+  if (!g.wasOff) { g.wasOff = true; g.offAt = now; g.decided = false; }   // it has just gone off
+  if (!g.decided) {          // a drop up to 10 min before it went off, or one noticed up to 2 min after (same blip)
+    bool recent = (g.backAt && now - g.backAt < GUARD_WIN) || (s_blipAt && now - s_blipAt < GUARD_WIN && s_blipAt + GUARD_WIN > g.offAt);
+    if (recent || now - g.offAt > 120000UL) {
+      g.decided = true;
+      bool budget = !(g.t1 && g.t2 && now - g.t1 < 3600000UL && now - g.t2 < 3600000UL);
+      g.pending = recent && g_settings.autoRestore && !offByUs(key) && budget;
+      if (recent && !g.pending && !offByUs(key))
+        evLog(EV_COMMAND, name, g_settings.autoRestore ? String("switched off again after a network drop - left off (already put back twice this hour)")
+                                                       : String("switched off after a network drop - not put back (turned off on the settings page)"), 1, true);
+    }
   }
   if (!g.pending) return;
   if (now - g.offAt > GUARD_WIN || offByUs(key)) { g.pending = false; return; }   // too late, or Reef Watch is now in charge of it
@@ -869,7 +875,7 @@ int controlsRows(int page, const ReefState& s, CtlRow out[CTL_MAX]) {
       if (f.breakDay) row("fd:unskip", "Feed today after all", why.length() ? why : warn, "Hold 2 s", 2000, Tone::Info, true);
       else row("fd:skip", "Skip today", why.length() ? why : warn, "Hold 2 s", 2000, Tone::Info, true);
       row("fd:full", "Drum refilled", why.length() ? why : String("Sets the level to full"), "Hold 5 s", 5000, Tone::On);
-      row("fd:tara", "Drum empty \xE2\x80\x93 zero", why.length() ? why : String("Only with the drum empty"), "Hold 5 s", 5000, Tone::Warn, true);
+      row("fd:tara", "Drum empty \xE2\x80\x93 zero", why.length() ? why : String("Drum off the feeder"), "Hold 5 s", 5000, Tone::Warn, true);
       if (f.overfeeding) row("fd:ofoff", "Overfeed protection on", why.length() ? why : warn, "Turn off", 2000, Tone::Info, true);
       else row("fd:ofon", "Overfeed protection off", why.length() ? why : warn, "Turn on", 2000, Tone::On, true);
       break;

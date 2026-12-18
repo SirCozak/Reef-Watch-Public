@@ -5,6 +5,14 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.71 — 18 Dec 2026
+- **Tidier settings page:** a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate *Save settings* buttons are replaced by one Save bar at the bottom that appears when something has changed (*2 unsaved changes · Pages, Wi-Fi*), with **Undo**. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.
+- **Routine countdown stays on screen:** when a routine starts (from the Pro, the settings page or its schedule), the System view with the routine's countdown comes up and stays until the routine ends, instead of going back to the dials after a minute. You can still open another dial; after a minute without a touch the countdown comes back. 15 seconds after the routine ends, the dials return.
+- **Feeder on the Alarms screen:** a feeder alarm (*Feeder empty*) shows the feeder's own dial on the Alarms screen; tap it for the feeder view and its buttons.
+- **Feeder alerts clear straight away:** after a feeder button (zero, drum refilled, feed now and the others), the feeder is read again 5, 20 and 60 seconds later instead of at its next 5-minute check, so a cleared alert disappears within seconds. The zero button now says *Drum off the feeder*, as in EHEIM's instructions.
+- **Devices switched back on after short network drops too:** any device dropping off or coming back now counts as a network drop for all of them, so a device that switches itself off after a Wi-Fi blip too short for it to show as offline is put back on as well.
+- **Fix: Dosing 2 and Feeder pages unticked after a restart.** On units first set up with version 1.9, an old page setting was read again on every start, switching the Dosing 2 and Feeder pages off after each update or power cut. If they are off after this update, tick them once more and they stay ticked.
+
 ## Pro 1.0.65 — 16 Dec 2026
 - **Controls tidied:** after opening the Dosing dial, other dials' buttons could show a stray − / + amount (for example on *Skip today* or a routine); each dial now starts clean. Long titles in the full-size view no longer run under the Graph button (the Power dial is just *POWER*), and dosing rows use the head's short label from the settings page.
 - **Manual with pictures:** the user manual now has screenshots of the dashboard, the top bar and each dial's controls, with the long sections split into steps and lists. The web interface can open any dial or view for a screenshot, which is how the pictures were taken.
@@ -266,6 +274,11 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.49 — 18 Dec 2026
+- **Tidier settings page:** a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate *Save settings* buttons are replaced by one Save bar at the bottom that appears when something has changed (*2 unsaved changes · Pages, Wi-Fi*), with **Undo**. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.
+- **Feeder alarm shows the Feeder page:** a *Feeder empty* alarm (or a feeder warning) stops the rotation on the Feeder page instead of the System page.
+- **Fix: Dosing 2 and Feeder pages unticked after a restart.** On units first set up with version 1.9, an old page setting was read again on every start, switching the Dosing 2 and Feeder pages off after each update or power cut. If they are off after this update, tick them once more and they stay ticked.
 
 ## 2.0.45 — 15 Dec 2026
 - **Clearer ReefDose dials:** each head's name is centred with a longer bar under it for today's dosing (ml today on the left, days left on the right). The pages are titled by size – *REEFDOSE 4*, *REEFDOSE 2* – and a 2-head ReefDose gets its own page layout, with room for longer names and half the ring per head (head 1 the left half, head 2 the right, filling up from the bottom).

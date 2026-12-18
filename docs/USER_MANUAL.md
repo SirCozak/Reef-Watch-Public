@@ -52,7 +52,7 @@ On first start, Reef Watch creates its own Wi-Fi network and shows the details o
 
 1. On your phone or computer, join the Wi-Fi network **ReefWatch-Setup** (password **reefsetup**).
 2. A setup page should open by itself. If it does not, open a browser and go to **http://192.168.4.1**.
-3. Under Wi-Fi, enter your home network name and password, then press **Save settings**.
+3. Under Wi-Fi, enter your home network name and password, then press **Save changes** in the bar at the bottom.
 4. Reef Watch joins your network and the setup screen disappears. Reconnect your phone to your home Wi-Fi.
 
 If Reef Watch ever cannot reach your Wi-Fi for 45 seconds (for example after you change your router password), it opens the ReefWatch-Setup network again so you can enter the new details. If it loses a working connection (for example while the router restarts), it keeps trying to reconnect every 30 seconds, and after 10 minutes without Wi-Fi it restarts itself, just as unplugging it would.
@@ -63,7 +63,7 @@ With your phone or computer on your home Wi-Fi, open **http://reefwatch.local** 
 
 ### 4. Enter your device addresses
 
-In **Red Sea devices (local IP addresses)**, type the IP address of each Red Sea device you own and leave the others blank. Press **Save settings**.
+In **Red Sea devices (local IP addresses)**, type the IP address of each Red Sea device you own and leave the others blank. Press **Save changes**.
 
 Within a minute every page fills in. The System page and the device list at the top of the settings page show which devices are online.
 
@@ -184,7 +184,7 @@ Reef Watch can be used somewhere else, for example at work, and still show your 
 
 1. **On the router:** switch on the WireGuard server and add a client for Reef Watch. Switch on the pre-shared key if the router offers it; the router creates it for you. Export (download) the client's config file.
 2. **Second Wi-Fi:** on Reef Watch's settings page, under **Wi-Fi**, enter the other place's network as the **second network**. The first network is treated as home.
-3. **VPN:** in the **VPN** section, tick **Use the VPN when away from home**, open the config file in a text editor and paste all of it into the box. Fill in **Router port** only if it differs from the one in the config. Press **Save settings**.
+3. **VPN:** in the **VPN** section, tick **Use the VPN when away from home**, open the config file in a text editor and paste all of it into the box. Fill in **Router port** only if it differs from the one in the config. Press **Save changes**.
 4. **Check:** the status line under the box shows *on home Wi-Fi - not needed* at home. Away from home it shows *connected*, and the System page reads **VPN HOME**.
 
 The VPN is only used when Reef Watch is not on your home Wi-Fi. If the tunnel can't connect, the status line says why and Reef Watch tries again every minute. Connections and disconnections are also in the event log.
@@ -249,7 +249,14 @@ The ReefControl does not report past calibration dates over the local network, s
 
 ## The settings website
 
-Everything is configured from a web page built into Reef Watch: open **http://reefwatch.local** (or its IP address) on any phone or computer on the same Wi-Fi. No app or account is needed. Change what you need, then press **Save settings**; changes apply within a few seconds.
+Everything is configured from a web page built into Reef Watch: open **http://reefwatch.local** (or its IP address) on any phone or computer on the same Wi-Fi. No app or account is needed.
+
+<img src="images/settings_menu.png" alt="The settings page: the menu on the left and one section at a time" width="560">
+
+- **Menu:** the list on the left (a row of tabs on a phone) opens one section at a time, grouped as Setup, Screen, Alerts, System and Tools.
+- **Saving:** as soon as you change something, a bar appears at the bottom, for example *2 unsaved changes · Pages, Wi-Fi*. **Save changes** sends only what you changed, and it applies within a few seconds; **Undo** puts it all back.
+- **Changed but not saved** boxes, and their sections in the menu, are marked in amber, and the page asks before you leave with unsaved changes.
+- Buttons that do something straight away (Scan, Check now / Install, Download backup, Open graphs, Open event log) work on their own and don't need saving.
 
 **Status** at the top shows current alerts and whether each device is online.
 
@@ -283,11 +290,9 @@ Everything is configured from a web page built into Reef Watch: open **http://re
 
 **Pages** has a tick box for each page. Untick pages you do not need, for example the four probe pages if you have no ReefControl. Unticked pages are removed completely: they are skipped when you swipe and in the rotation, and the page dots close up. Home and System are always shown. Entering a device's address for the first time turns its page on, so the ticks are only for hiding one you don't want.
 
-**Passwords.** The **update password** protects firmware updates. Every unit starts with **reefota**, and the top of the settings page shows an amber warning until you change it: enter the current password and a new one (4 or more characters), then press Save settings. You can also set an optional **settings page password** (6 or more characters); your browser then asks for it, with the user name **reefwatch**, before showing any page. Tick *No settings page password* to remove it. Forgotten either? See Resetting Reef Watch.
+**Passwords.** The **update password** protects firmware updates. Every unit starts with **reefota**, and the top of the settings page shows an amber warning until you change it: enter the current password and a new one (4 or more characters), then press **Save changes**. You can also set an optional **settings page password** (6 or more characters); your browser then asks for it, with the user name **reefwatch**, before showing any page. Tick *No settings page password* to remove it. Forgotten either? See Resetting Reef Watch.
 
 **About** shows the licence (Reef Watch is free, open-source software under GPL-3.0, not affiliated with Red Sea), credits for the software it is built with, and links to the project and to support its development.
-
-<img src="images/settings.png" alt="The Pages and Update password sections of the settings page" width="480">
 
 **Firmware update** installs new software (see Updating the firmware).
 

@@ -773,7 +773,10 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
   s_zoom = (uint16_t)(d * 256 / PAGE);
   for (int p = 0; p < s_count; p++) {
     if (p != s_open) lv_obj_set_pos(pages[p], PARK_X, 0);
-    if (s_scr[p] < 0) { if (s_img[p]) lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); continue; }
+    // the feeder has no place in the grid (it has its button in the top bar), but its dial comes up on the
+    // Alarms screen when the feeder raises an alarm
+    bool almOnly = s_scr[p] < 0 && p == PG_FEED && ((mask >> p) & 1);
+    if (s_scr[p] < 0 && !almOnly) { if (s_img[p]) lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); continue; }
     if (!s_img[p]) {
       s_buf[p] = (uint8_t*)ps_malloc(PAGE * PAGE * LV_IMG_PX_SIZE_ALPHA_BYTE);
       s_img[p] = lv_img_create(grid);
@@ -784,6 +787,7 @@ void proLayout(lv_obj_t* const* pages, int count, uint32_t mask) {
       lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_EVENT_BUBBLE);
       lv_obj_add_event_cb(s_img[p], tapEvt, LV_EVENT_CLICKED, (void*)(intptr_t)p);
     }
+    if (almOnly) { lv_obj_set_size(s_img[p], PAGE, PAGE); lv_img_set_zoom(s_img[p], s_zoom); lv_obj_add_flag(s_img[p], LV_OBJ_FLAG_HIDDEN); continue; }
     // a short row (e.g. five dials: three on top, two below) is centred; three or fewer sit mid-screen
     int k = slotOf[p], n = perScr[s_scr[p]];
     int row = k / PRO_COLS, col = k % PRO_COLS, inRow = min(PRO_COLS, n - row * PRO_COLS);
@@ -1018,7 +1022,7 @@ static void almUpdate(const std::vector<Alert>& alerts) {
     if (a.level != Level::Alarm) continue;
     red++;
     int p = a.page;
-    bool has = p >= 0 && p < s_count && p < MAXP && s_img[p] && s_scr[p] >= 0;
+    bool has = p >= 0 && p < s_count && p < MAXP && s_img[p] && (s_scr[p] >= 0 || p == PG_FEED);
     if (!has) { if (hidden.isEmpty()) hidden = a.text; continue; }
     bool dup = false; for (int i = 0; i < n; i++) if (pg[i] == p) dup = true;
     if (!dup && n < PRO_COLS * PRO_ROWS) pg[n++] = (int8_t)p;
@@ -1067,7 +1071,27 @@ static void placePill() {
 
 void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alerts) {
   controlsGuard(s);                                // put back things that switched off after a network drop
-  if (s_open >= 0 && millis() - displayLastTouchMs() > UI_RETURN_HOME_MS) closeFull();   // back to the dials after a minute
+  // A routine running: its countdown is in the System view, so that view comes up when the routine starts
+  // and stays until it ends. Another dial can still be opened meanwhile; after a minute without a touch the
+  // System view comes back. 15 s after the routine ends, back to the dials as usual.
+  {
+    static bool wasActive = false;
+    static uint32_t endedMs = 0;
+    bool active = routineStatus().active;
+    bool idle = millis() - displayLastTouchMs() > UI_RETURN_HOME_MS;
+    bool inSys = s_open == PG_SYS_ && !s_evView && !s_wnView && !s_grView && !controlsRefill();
+    if (active && s_pages && PG_SYS_ < s_count && !fwInstalling() && !webUpdating()) {
+      if (!wasActive || (idle && !inSys)) {
+        if (s_open >= 0) closeFull();
+        openFull(PG_SYS_);
+        if (s_wnView) wnSetView(false);              // the routines, not What's new
+      }
+    } else {
+      if (wasActive) endedMs = millis();
+      if (s_open >= 0 && idle && (!endedMs || millis() - endedMs > 15000)) closeFull();   // back to the dials after a minute
+    }
+    wasActive = active;
+  }
   // refresh 4 dial images of the screen on show each second
   // while an update downloads or installs the pop-up covers everything: don't redraw the dials behind it
   // (it only loads the memory bus the 7" panel reads its picture from, which makes the picture flicker)

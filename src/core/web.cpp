@@ -51,7 +51,7 @@ static WebServer server(80);
 #else
   #define BK_ROUTINES ""
 #endif
-#define VPN_CARD "<div class=\"card\"><h2>VPN (use away from home)</h2><small>To use Reef Watch somewhere else, for example at work: create a WireGuard client on your home router, download its config file and paste the whole file below. The VPN is only used when Reef Watch is <b>not</b> on your home Wi-Fi (the first network above). The config contains a private key: it is kept on this unit and never shown again.</small><input type=\"hidden\" name=\"vpnSet\" value=\"1\"><label class=\"ck\"><input type=\"checkbox\" name=\"vpnOn\" id=\"vpnOn\"> Use the VPN when away from home</label><label>Router port <small>(blank = the port in the config, e.g. 51820)</small></label><input name=\"vpnPort\" type=\"number\" min=\"1\" max=\"65535\"><label>WireGuard config <small>(paste to replace; leave empty to keep the current one)</small></label><textarea name=\"vpnConf\" rows=\"7\" style=\"width:100%;font:12px monospace;background:#061A23;color:#E6F1F5;border:1px solid #1E4252;border-radius:8px;padding:8px\" placeholder=\"[Interface]&#10;PrivateKey = ...&#10;Address = 10.6.0.2/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = ...:51820\"></textarea><div class=\"mu\">Status: <span id=\"vpnStatus\">-</span> &middot; config: <span id=\"vpnHave\">-</span></div><button type=\"submit\">Save settings</button></div>"
+#define VPN_CARD "<div class=\"card\"><h2>VPN (use away from home)</h2><small>To use Reef Watch somewhere else, for example at work: create a WireGuard client on your home router, download its config file and paste the whole file below. The VPN is only used when Reef Watch is <b>not</b> on your home Wi-Fi (the first network above). The config contains a private key: it is kept on this unit and never shown again.</small><input type=\"hidden\" name=\"vpnSet\" value=\"1\"><label class=\"ck\"><input type=\"checkbox\" name=\"vpnOn\" id=\"vpnOn\"> Use the VPN when away from home</label><label>Router port <small>(blank = the port in the config, e.g. 51820)</small></label><input name=\"vpnPort\" type=\"number\" min=\"1\" max=\"65535\"><label>WireGuard config <small>(paste to replace; leave empty to keep the current one)</small></label><textarea name=\"vpnConf\" rows=\"7\" style=\"width:100%;font:12px monospace;background:#061A23;color:#E6F1F5;border:1px solid #1E4252;border-radius:8px;padding:8px\" placeholder=\"[Interface]&#10;PrivateKey = ...&#10;Address = 10.6.0.2/32&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = ...:51820\"></textarea><div class=\"mu\">Status: <span id=\"vpnStatus\">-</span> &middot; config: <span id=\"vpnHave\">-</span></div></div>"
 #ifdef REEF_PRO
   #define EV_CARD_PRO ", and every command Reef Watch Pro sent"
   #define RESTORE_FIELD "<div style=\"grid-column:1/-1\"><label>Switch devices back on after a network drop (1 = on, 0 = off) <small>(some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops; within 10 minutes of that, Reef Watch Pro puts them back the way they were, at most twice an hour)</small></label><input name=\"autoRestore\" type=\"number\" min=\"0\" max=\"1\"></div>"
@@ -68,7 +68,15 @@ static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head>
 <title>)HTML" PRODUCT_NAME R"HTML(</title><style>
 :root{--bg:#04121A;--card:#0B2430;--tx:#E6F1F5;--mu:#7F97A3;--ac:#2EC4B6;--ok:#3DDC97;--wa:#FFB020;--al:#FF4D4F}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:16px}h1{font-size:22px;margin:4px 0 2px}h2{font-size:15px;color:var(--ac);margin:0 0 10px}
+main{max-width:1040px;margin:auto;padding:16px 16px 90px}
+.lay{display:flex;gap:18px;align-items:flex-start}#ct{flex:1;min-width:0;max-width:680px}
+#nav{width:200px;flex:none;position:sticky;top:10px}#nav .g{color:var(--mu);font-size:11px;letter-spacing:1px;margin:14px 10px 4px}
+#nav a{display:block;padding:7px 10px;border-radius:8px;color:var(--tx);text-decoration:none;font-size:14px;cursor:pointer}
+#nav a.on{background:var(--card);color:var(--ac);font-weight:600}#nav a i{float:right;width:8px;height:8px;border-radius:4px;background:var(--wa);margin-top:7px;display:none}#nav a.ch i{display:block}
+input.ch,select.ch,textarea.ch{border-color:var(--wa)!important}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0B2430;border-top:2px solid var(--ac);padding:10px 18px;display:none;align-items:center;gap:12px;z-index:9}
+#bar span{flex:1;color:var(--wa)}#bar button{margin:0}#bar.ok span{color:var(--ok)}
+@media(max-width:760px){.lay{display:block}#nav{width:auto;position:sticky;top:0;z-index:8;background:var(--bg);display:flex;overflow-x:auto;gap:4px;padding:6px 0}#nav .g{display:none}#nav a{white-space:nowrap;background:var(--card)}}h1{font-size:22px;margin:4px 0 2px}h2{font-size:15px;color:var(--ac);margin:0 0 10px}
 .card{background:var(--card);border-radius:12px;padding:14px 16px;margin:14px 0}
 label{display:block;color:var(--mu);font-size:13px;margin-top:8px}
 select,input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #1E4252;background:#061A23;color:var(--tx);font:inherit}
@@ -81,8 +89,9 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 .al{color:var(--al)}.wa{color:var(--wa)}.ok{color:var(--ok)}td{padding:3px 8px 3px 0}.rg td,.rg th{padding:3px 4px 3px 0}.rg input{padding:6px 6px}
 </style></head><body><main>
 <h1>)HTML" PRODUCT_NAME R"HTML(</h1><div class="mu">Red Sea ReefBeat monitor &middot; v)HTML" FW_VERSION R"HTML(</div>
-<div id="otaWarn" class="card wa" style="display:none">The update password is still the default (<b>reefota</b>), so anyone on your network could install firmware on this unit. Set your own under <b>Passwords</b> below.</div>
+<div id="otaWarn" class="card wa" style="display:none">The update password is still the default (<b>reefota</b>), so anyone on your network could install firmware on this unit. Set your own under <a href="#pass" onclick="go('pass');return false" style="color:inherit"><b>Passwords</b></a>.</div>
 
+<div class="lay"><nav id="nav"></nav><div id="ct">
 <div class="card"><h2>Status</h2><div id="st" class="mu">Loading&hellip;</div></div>
 
 <form id="f">
@@ -152,7 +161,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 </div><input type="hidden" name="webPassSet" value="1"><small style="display:block;margin-top:12px"><b>Settings page password</b> (optional): when set, your browser asks for it before showing this page; user name <b>reefwatch</b>. Status: <span id="webPassState">-</span>. Holding the System page for 10 seconds and choosing <i>Reset password</i> removes it and puts the update password back to reefota.</small>
 <div class="row"><div><label>New settings page password (6+ characters)</label><input name="newWeb" type="password" autocomplete="new-password"></div><div><label class="ck" style="margin-top:30px"><input type="checkbox" name="webPassOff" value="1"> No settings page password</label></div></div>
 </div>
-<button>Save settings</button> <span id="msg" class="ok"></span>
+<span id="msg" class="ok" style="display:none"></span>
 </form>
 
 <div class="card"><h2>About</h2><small>Reef Watch is free, open-source software (GPL-3.0) and is not affiliated with or endorsed by Red Sea. If it's useful to you, you can support its development at <a href="https://github.com/sponsors/SirCozak" target="_blank" style="color:var(--ac)">github.com/sponsors/SirCozak</a>. Source, updates and print files: <a href="https://github.com/SirCozak/Reef-Watch-Public" target="_blank" style="color:var(--ac)">github.com/SirCozak/Reef-Watch-Public</a>.<br>Built with Arduino-ESP32 (LGPL-2.1), LVGL (MIT), LovyanGFX (FreeBSD), ArduinoJson (MIT), WireGuard-ESP32 (BSD-3-Clause) and the Barlow Condensed and Inter fonts (SIL Open Font Licence).</small></div>
@@ -176,15 +185,16 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <div class="row"><div><label>Device</label><input id="rd" value="ato" list="devs"></div><div><label>Path</label><input id="rp" value="/dashboard"></div></div>
 <datalist id="devs"><option>control<option>ato<option>dose<option>dose2<option>mat<option>run<option>power<option>led1<option>led2<option>wave1<option>wave2</datalist>
 <button type="button" class="sec" onclick="raw()">Fetch</button><pre id="raw"></pre></div>
-)HTML" PRO_CARD R"HTML(</main><script>
+)HTML" PRO_CARD R"HTML(</div></div>
+<div id="bar"><span id="barT"></span><button type="button" class="sec" onclick="undoAll()">Undo</button><button type="button" onclick="saveAll()">Save changes</button></div>
+</main><script>
 const f=document.getElementById('f');
-fetch('/api/settings').then(r=>r.json()).then(s=>{for(const k in s){if(k=='appRanges')continue;if(f[k]){if(f[k].type=='checkbox')f[k].checked=!!s[k];else f[k].value=s[k]}else{const e=document.getElementById(k);if(e)e.textContent=s[k]}}rgFill(s.appRanges);rgShow();document.getElementById('otaWarn').style.display=s.otaDefault?'':'none';document.getElementById('webPassState').textContent=s.webPassOn?'set':'none';f.webPassOff.checked=false});
+fetch('/api/settings').then(r=>r.json()).then(s=>{for(const k in s){if(k=='appRanges')continue;if(f[k]){if(f[k].type=='checkbox')f[k].checked=!!s[k];else f[k].value=s[k]}else{const e=document.getElementById(k);if(e)e.textContent=s[k]}}rgFill(s.appRanges);rgShow();document.getElementById('otaWarn').style.display=s.otaDefault?'':'none';document.getElementById('webPassState').textContent=s.webPassOn?'set':'none';f.webPassOff.checked=false;base()});
 function rgShow(){const a=f.useDeviceRanges.checked;document.getElementById('rgApp').style.display=a?'':'none';document.getElementById('rgOwn').style.display=a?'none':''}
 function rgFill(A){const t=document.getElementById('rgAppT');if(!A){t.innerHTML='<tr><td class="wa">Not read from the ReefControl yet - your own ranges below are used until it is.</td></tr>';document.getElementById('rgOwn').style.display='';return}
  const N=[['temp','Temp &deg;C'],['ph','pH'],['sal','Salinity'],['orp','ORP mV']];let h='<tr><th></th><th class="al">Critical below</th><th class="ok">Normal</th><th class="al">Critical above</th></tr>';
  for(const[k,l]of N){const r=A[k];if(!r)continue;h+=`<tr><td>${l}</td><td>${r[0]??'-'}</td><td>${r[1]} &ndash; ${r[2]}</td><td>${r[3]??'-'}</td></tr>`}t.innerHTML=h}
-f.onsubmit=e=>{e.preventDefault();fetch('/api/settings',{method:'POST',body:new URLSearchParams(new FormData(f))})
- .then(r=>r.text()).then(t=>{document.getElementById('msg').textContent=t;f.curOta.value='';f.newOta.value='';if(f.vpnConf)f.vpnConf.value='';setTimeout(()=>msg.textContent='',8000)})};
+f.onsubmit=e=>{e.preventDefault();saveAll()};
 function cls(l){return l==3?'al':l==2?'wa':'ok'}
 function bkDown(){location.href='/api/backup?vpn='+(document.getElementById('bkVpn').checked?1:0)}
 async function bkRestore(){const m=document.getElementById('bkmsg'),fl=document.getElementById('bkFile').files[0];
@@ -226,6 +236,46 @@ document.getElementById('up').onsubmit=e=>{e.preventDefault();const f=fw.files[0
  x.upload.onprogress=p=>upmsg.textContent='Uploading '+Math.round(100*p.loaded/p.total)+'%';
  x.onload=()=>{upmsg.textContent=x.responseText;if(x.status==200)setTimeout(()=>location.reload(),15000)};
  x.onerror=()=>upmsg.textContent='Upload failed';const d=new FormData();d.append('fw',f);x.send(d)};
+
+// ---- sections, and one Save bar that sends only what changed ----------------------------------------
+const SEC=[['Setup',[['status','Status'],['devices','Red Sea devices','Red Sea devices'],['wifi','Wi-Fi'],['vpn','VPN','VPN']]],
+ ['Screen',[['display','Display'],['pages','Pages'],['dosing','Dosing']]],
+ ['Alerts',[['ranges','Alarm ranges'],['warn','Warnings &amp; maintenance','Warnings'],['temp','Temperature source']]],
+ ['System',[['routines','Routines'],['pass','Passwords'],['fw','Firmware update'],['backup','Backup &amp; restore','Backup']]],
+ ['Tools',[['graphs','Graphs'],['events','Event log'],['raw','Raw device data'],['about','About']]]];
+const cards=[...document.querySelectorAll('#ct .card')];let cur='status';
+function secOf(c){const h=c.querySelector('h2');if(!h)return'';const t=h.textContent;
+ for(const[,L]of SEC)for(const[k,n,p]of L){const m=(p||n).replace('&amp;','&');if(t.startsWith(m))return k}return''}
+cards.forEach(c=>c.dataset.sec=secOf(c));
+(function(){let h='';for(const[g,L]of SEC){const have=L.filter(([k])=>cards.some(c=>c.dataset.sec==k));if(!have.length)continue;
+ h+=`<div class="g">${g.toUpperCase()}</div>`+have.map(([k,n])=>`<a data-k="${k}" onclick="go('${k}')">${n}<i></i></a>`).join('')}
+ document.getElementById('nav').innerHTML=h;go(location.hash.slice(1)||'status')})();
+function go(k){if(!cards.some(c=>c.dataset.sec==k))k='status';cur=k;cards.forEach(c=>c.style.display=c.dataset.sec==k?'':'none');
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k==k));history.replaceState(null,'','#'+k);window.scrollTo(0,0)}
+const els=()=>[...f.elements].filter(e=>e.name&&e.type!='hidden'&&e.type!='submit'&&e.type!='button'&&e.type!='file');
+let B={};const val=e=>e.type=='checkbox'?e.checked:e.value;
+function base(){B={};els().forEach(e=>B[e.name]=val(e));mark()}
+const secret=e=>e.type=='password'||e.name=='vpnConf';
+function changed(){return els().filter(e=>secret(e)?e.value!='':B[e.name]!==val(e))}
+function mark(){const c=changed();els().forEach(e=>e.classList.toggle('ch',c.includes(e)));
+ const s=new Set(c.map(e=>e.closest('.card')?.dataset.sec));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('ch',s.has(a.dataset.k)));
+ const bar=document.getElementById('bar');bar.classList.remove('ok');
+ if(c.length){const names=[...s].map(k=>{for(const[,L]of SEC)for(const[kk,n]of L)if(kk==k)return n.replace('&amp;','&');return k});
+  document.getElementById('barT').textContent=`\u25CF ${c.length} unsaved change${c.length>1?'s':''} \u00B7 ${names.join(', ')}`;bar.style.display='flex'}
+ else if(!bar.dataset.msg)bar.style.display='none'}
+f.addEventListener('input',mark);f.addEventListener('change',mark);
+// settings that only make sense together are always sent together (the unit reads the whole group)
+const GRP=[['pagesSet',n=>/^pg\d+$/.test(n)],['rangesSet',n=>n=='useDeviceRanges'],['doseSet',n=>/^d[lcb]\d$/.test(n)||n=='doseRedSea'],
+ ['vpnSet',n=>/^vpn/.test(n)],['webPassSet',n=>n=='newWeb'||n=='webPassOff'],['',n=>/^ts\d$/.test(n)],['',n=>n=='curOta'||n=='newOta']];
+function saveAll(){const c=changed();if(!c.length)return;const q=new URLSearchParams(),done=new Set();
+ const add=e=>{if(done.has(e.name))return;done.add(e.name);if(e.type=='checkbox'){if(e.checked)q.append(e.name,e.value||'1')}else q.append(e.name,e.value)};
+ for(const e of c){const g=GRP.find(([,t])=>t(e.name));if(g){if(g[0]&&!done.has(g[0])){q.append(g[0],'1');done.add(g[0])}els().filter(x=>g[1](x.name)).forEach(add)}else add(e)}
+ const bar=document.getElementById('bar');document.getElementById('barT').textContent='Saving\u2026';
+ fetch('/api/settings',{method:'POST',body:q}).then(r=>r.text()).then(t=>{els().filter(secret).forEach(e=>e.value='');base();
+  bar.classList.add('ok');bar.dataset.msg=1;document.getElementById('barT').textContent='\u2713 '+t;bar.style.display='flex';
+  setTimeout(()=>{delete bar.dataset.msg;mark()},6000)}).catch(()=>{document.getElementById('barT').textContent='Not saved - check the connection and try again'})}
+function undoAll(){els().forEach(e=>{if(secret(e))e.value='';else if(e.type=='checkbox')e.checked=B[e.name];else e.value=B[e.name]});if(f.useDeviceRanges)rgShow();mark()}
+window.addEventListener('beforeunload',e=>{if(changed().length){e.preventDefault();e.returnValue=''}});
 function raw(){document.getElementById('raw').textContent='Loading...';
  fetch(`/api/raw?dev=${rd.value}&path=${encodeURIComponent(rp.value)}`).then(r=>r.text()).then(t=>{
   try{t=JSON.stringify(JSON.parse(t),null,2)}catch(e){} document.getElementById('raw').textContent=t})}
