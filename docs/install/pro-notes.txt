@@ -1,3 +1,6 @@
+== 1.0.72 ==
+- Devices switched back on after a Wi-Fi restart: when the router or its Wi-Fi restarts, Reef Watch Pro drops off the network too, so it couldn't see the devices drop and left a device that switched itself off in that moment off, with its alarm. The Pro's own Wi-Fi coming back now counts as a network drop as well.
+
 == 1.0.71 ==
 - Tidier settings page: a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate Save settings buttons are replaced by one Save bar at the bottom that appears when something has changed (2 unsaved changes · Pages, Wi-Fi), with Undo. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.
 - Routine countdown stays on screen: when a routine starts (from the Pro, the settings page or its schedule), the System view with the routine's countdown comes up and stays until the routine ends, instead of going back to the dials after a minute. You can still open another dial; after a minute without a touch the countdown comes back. 15 seconds after the routine ends, the dials return.
@@ -127,8 +130,3 @@
 
 == 1.0.21 ==
 - System dial tidied: the firmware version is now directly under SYSTEM, and the line with the IP address is followed by MEM on its own line and then UPTIME (in days and hours after the first day). While a routine runs, the version line makes way for the countdowns.
-
-== 1.0.20 ==
-- Screen off at night: set Screen off at / Screen on at on the settings page. In between the screen is off; a touch turns it on for 15 minutes (that touch presses nothing). A problem that stops the page rotation (leak, empty ATO, skimmer cup full...) turns it on and keeps it on until cleared.
-- Night shade: the Pro's backlight can only be on or off, so at night a dark layer can be laid over the picture instead (Night shade %, 0 = off), from sunset to sunrise or between set hours. The brightness settings, which did nothing on the Pro, are gone from its settings page.
-- Sunset/sunrise timing (with the Lite): enter your latitude and longitude; there is no built-in location.

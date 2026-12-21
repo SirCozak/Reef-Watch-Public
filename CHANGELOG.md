@@ -5,6 +5,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.72 — 19 Dec 2026
+- **Devices switched back on after a Wi-Fi restart:** when the router or its Wi-Fi restarts, Reef Watch Pro drops off the network too, so it couldn't see the devices drop and left a device that switched itself off in that moment off, with its alarm. The Pro's own Wi-Fi coming back now counts as a network drop as well.
+
 ## Pro 1.0.71 — 18 Dec 2026
 - **Tidier settings page:** a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate *Save settings* buttons are replaced by one Save bar at the bottom that appears when something has changed (*2 unsaved changes · Pages, Wi-Fi*), with **Undo**. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.
 - **Routine countdown stays on screen:** when a routine starts (from the Pro, the settings page or its schedule), the System view with the routine's countdown comes up and stays until the routine ends, instead of going back to the dials after a minute. You can still open another dial; after a minute without a touch the countdown comes back. 15 seconds after the routine ends, the dials return.

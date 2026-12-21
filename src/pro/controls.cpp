@@ -12,6 +12,7 @@
 #include "fw_update.h"
 #include "feeder.h"
 #include <Preferences.h>
+#include <WiFi.h>
 #include <vector>
 #include <time.h>
 
@@ -337,6 +338,9 @@ static void guardStep(const String& key, const String& name, uint8_t page, bool 
   g.pending = false; g.t2 = g.t1; g.t1 = now; g.noteUntil = now + NOTE_MS;
 }
 void controlsGuard(const ReefState& s) {
+  // Reef Watch Pro's own Wi-Fi coming back counts as a network drop too: a router or Wi-Fi restart drops
+  // everything at once, and while the Pro itself is off the network it can't see the devices drop (1.0.71)
+  { static bool was = true; bool now = WiFi.isConnected(); if (now && !was) s_blipAt = millis(); was = now; }
   for (int i = 0; i < 2; i++) {
     const LedState& l = s.led[i];
     if (l.configured) { String ip = i ? g_settings.ipLed2 : g_settings.ipLed1;

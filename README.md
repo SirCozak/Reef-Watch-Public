@@ -28,7 +28,7 @@ Or download the firmware from the [latest releases](../../releases) and flash th
 | Product | Latest version | Firmware |
 |---|---|---|
 | **Reef Watch Lite** | [2.0.49](../../releases/tag/v2.0.49) | [update file](../../releases/download/v2.0.49/reefwatch-lite-2.0.49.bin) &middot; [full image](../../releases/download/v2.0.49/reefwatch-lite-2.0.49-full.bin) |
-| **Reef Watch Pro** | [1.0.71](../../releases/tag/pro-v1.0.71) | [update file](../../releases/download/pro-v1.0.71/reefwatch-pro-1.0.71.bin) &middot; [full image](../../releases/download/pro-v1.0.71/reefwatch-pro-1.0.71-full.bin) |
+| **Reef Watch Pro** | [1.0.72](../../releases/tag/pro-v1.0.72) | [update file](../../releases/download/pro-v1.0.72/reefwatch-pro-1.0.72.bin) &middot; [full image](../../releases/download/pro-v1.0.72/reefwatch-pro-1.0.72-full.bin) |
 <!-- downloads:end -->
 
 **Then:** join the setup Wi-Fi the screen shows – **ReefWatch-Setup** (Lite) or **ReefWatchPro-Setup** (Pro), password `reefsetup` – enter your home Wi-Fi, open `http://reefwatch.local/` (Lite) or `http://reefwatchpro.local/` (Pro), press **Scan network for devices** and save. **Set your own update password** under *Passwords* (every unit starts with `reefota`). Later updates install over Wi-Fi from the settings page.
