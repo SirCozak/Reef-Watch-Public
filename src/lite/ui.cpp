@@ -8,6 +8,9 @@
 // Fonts: Barlow Condensed (numbers/body) + Inter (small caps labels), converted
 // with lv_font_conv into src/fonts/.
 // ---------------------------------------------------------------------------
+#ifdef REEF_PRO
+#include "maint.h"
+#endif
 #include "feeder.h"
 #include <climits>
 #include "psram.h"
@@ -43,6 +46,9 @@ static const lv_color_t C_BG_TOP = HEX(0x1D2026), C_BG_BOT = HEX(0x121418);
 static const lv_color_t C_TEXT = HEX(0xF3F1EE), C_SUB = HEX(0xC9C5BE), C_LBL = HEX(0x9A9FA8);
 static const lv_color_t C_TRACK = HEX(0x2A2D33), C_TICK = HEX(0x4A4E56), C_IDLE = HEX(0x6E737C);
 static const lv_color_t C_OK = HEX(0x3DDC97), C_WARN = HEX(0xFFB020), C_ALARM = HEX(0xFF4D4F);
+#ifdef REEF_PRO
+static const lv_color_t C_MAINT = HEX(0xFFE04D);    // maintenance reminders (Pro): yellow, not a warning
+#endif
 // one colour per subject
 static const lv_color_t C_TEMP = HEX(0xFF7A59), C_PH = HEX(0xA89BFF), C_SAL = HEX(0x38D6E8), C_ORP = HEX(0xB6E35A);
 static const lv_color_t C_ATO = HEX(0x5B8CFF), C_MAT = HEX(0xE8C07A), C_RUN = HEX(0x2EC4B6), C_PWR = HEX(0xFFC145);
@@ -1903,7 +1909,19 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     {
       uint32_t h = millis() / 3600000UL;
       setTxt(sysL4, "UPTIME " + (h >= 24 ? String(h / 24) + "D " + String(h % 24) + "H" : String(h) + "H"));
+      setCol(sysL4, C_LBL);
     }
+#ifdef REEF_PRO
+    // (Pro) a maintenance reminder due: its name and MAINTENANCE DUE in yellow, in place of memory and uptime
+    if (!bad.length()) {
+      std::vector<MaintItem> mv = maintSorted();
+      int due = 0; for (const MaintItem& mi : mv) if (mi.dueIn <= 0) due++;
+      if (due && maintClockOk()) {
+        setTxt(sysL3, upper(mv[0].name)); setCol(sysL3, C_MAINT);
+        setTxt(sysL4, due > 1 ? String(due) + " MAINTENANCE DUE" : String("MAINTENANCE DUE")); setCol(sysL4, C_MAINT);
+      }
+    }
+#endif
 #ifdef REEF_PRO
     {   // a routine is running: its countdowns take the place of the device count (back once it has ended)
       RoutineStatus rs = routineStatus();

@@ -5,6 +5,10 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.75 — 23 Dec 2026
+- **Maintenance reminders:** your own cleaning and replacement jobs (a pump every 6 months, the UV bulb every year…), each with its interval in days, weeks or months and the date it was last done. Set them up on the settings page under Alerts · Maintenance reminders (up to 12). When one is due, the top bar says **MAINTENANCE DUE** in yellow – tap it, or SYSTEM then **Maintenance**, for the list, soonest due first, and hold a row for 2 seconds once the job is done to start its countdown again. A reminder never stops the screens rotating, and anything more serious still takes the top bar. Due reminders and resets are written to the event log, and the list is part of backups.
+- **Gentler on the autofeeder:** Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
+
 ## Pro 1.0.72 — 19 Dec 2026
 - **Devices switched back on after a Wi-Fi restart:** when the router or its Wi-Fi restarts, Reef Watch Pro drops off the network too, so it couldn't see the devices drop and left a device that switched itself off in that moment off, with its alarm. The Pro's own Wi-Fi coming back now counts as a network drop as well.
 
@@ -277,6 +281,9 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.52 — 23 Dec 2026
+- **Gentler on the autofeeder:** Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
 
 ## 2.0.49 — 18 Dec 2026
 - **Tidier settings page:** a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate *Save settings* buttons are replaced by one Save bar at the bottom that appears when something has changed (*2 unsaved changes · Pages, Wi-Fi*), with **Undo**. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.

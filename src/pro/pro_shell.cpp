@@ -1,6 +1,7 @@
 // Reef Watch Pro shell: header, dial screens and full-size view around the Lite pages (see src/lite/ui.cpp).
 // The Lite pages stay parked just off-screen (they keep updating there). Each dial is an image of its page,
 // refreshed with lv_snapshot and drawn scaled with lv_img. The round buttons at the screen edges change dial screen (no swiping).
+#include "maint.h"
 #include "pro_shell.h"
 #include "config.h"
 #include "display.h"
@@ -20,6 +21,7 @@ bool webUpdating();
 LV_FONT_DECLARE(font_bc24);
 LV_FONT_DECLARE(font_bc17);
 LV_FONT_DECLARE(font_inter10);
+LV_FONT_DECLARE(font_bc44);
 
 #define HEX(h) lv_color_hex(h)
 static const lv_color_t C_BG = HEX(0x0E1013), C_TEXT = HEX(0xF3F1EE), C_SUB = HEX(0xC9C5BE), C_LBL = HEX(0x9A9FA8);
@@ -47,6 +49,12 @@ static lv_obj_t *backdrop, *fvTitle, *fvNote, *fvClose;
 static lv_obj_t *evBtn, *evBtnTxt, *evBox;      // System view: Event log button and the list it shows
 static lv_obj_t *refBtn;                        // ReefDose view: Refill button (4-part kits)
 static bool s_evView = false;
+// System view: Maintenance (the owner's reminders): button beside Event log, a scrolling list, a dial on the left
+static lv_obj_t *mtBtn, *mtBtnTxt, *mtBox, *mtDial, *mtArc, *mtTop, *mtBig, *mtL1, *mtL2, *mtL3;
+static bool s_mtView = false, s_pillMaint = false, s_mtFired = false;
+static int s_mtHold = -1; static uint32_t s_mtHoldMs = 0, s_mtFilled = 0; static String s_mtSig;
+static const lv_color_t C_MAINT = HEX(0xFFE04D);   // maintenance: yellow, so it isn't taken for a warning
+static void mtSetView(bool on);
 static lv_obj_t *wnBtn, *wnBox, *wnLbl;          // System view: What's new (release notes of a waiting update)
 static bool s_wnView = false;
 // Feeder (EHEIM autofeeder+): FEEDER button in the top bar, and its schedule view (days, up to 4 feeds, save)
@@ -143,7 +151,7 @@ static void refreshRows() {
   if (s_open < 0 || !s_lastState) return;
   s_nRows = controlsRows(s_open, *s_lastState, s_rows);
   for (int i = 0; i < CTL_MAX; i++) {
-    if (i < (s_wnView ? min(s_nRows, 1) : s_nRows) && !s_evView && !s_grView && !s_schView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
+    if (i < (s_wnView ? min(s_nRows, 1) : s_nRows) && !s_evView && !s_grView && !s_schView && !s_mtView) { lv_obj_clear_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN); drawRow(i); }
     else lv_obj_add_flag(s_row[i].box, LV_OBJ_FLAG_HIDDEN);
   }
 }
@@ -195,6 +203,7 @@ static void evFillPro() {
   s_evFilled = millis();
 }
 static void evSetView(bool on) {
+  if (on && s_mtView) mtSetView(false);
   s_evView = on;
   if (on && s_wnView) { s_wnView = false; lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN); }
   setTxt(evBtnTxt, on ? "Controls" : "Event log");
@@ -232,13 +241,171 @@ static void wnSetView(bool on) {
 static void wnBtnEvt(lv_event_t*) { if (s_holdRow < 0) wnSetView(true); }
 // System view header: title and buttons for the view showing (What's new / controls / event log)
 static void sysHdr() {
-  if (s_open != PG_SYS_) { lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN); return; }
+  if (s_open != PG_SYS_) { lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(mtBtn, LV_OBJ_FLAG_HIDDEN); lv_obj_set_width(fvTitle, 196); return; }
   bool upd = fwUpdateAvailable() || fwInfo().state == FwState::Downloading || fwInfo().state == FwState::Preparing;
-  setTxt(fvTitle, s_wnView ? "WHAT'S NEW" : s_evView ? "EVENT LOG" : "SYSTEM");
-  if (s_wnView || s_evView || !upd) lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(wnBtn, LV_OBJ_FLAG_HIDDEN);
-  bool shortLog = !s_wnView && !s_evView && upd;   // room for What's new beside it
-  setTxt(evBtnTxt, s_wnView ? "Routines" : s_evView ? "Controls" : shortLog ? "Log" : "Event log");
+  setTxt(fvTitle, s_wnView ? "WHAT'S NEW" : s_evView ? "EVENT LOG" : s_mtView ? "MAINTENANCE" : "SYSTEM");
+  if (s_wnView || s_evView || s_mtView || !upd) lv_obj_add_flag(wnBtn, LV_OBJ_FLAG_HIDDEN); else lv_obj_clear_flag(wnBtn, LV_OBJ_FLAG_HIDDEN);
+  bool shortLog = !s_wnView && !s_evView && !s_mtView && upd;   // room for What's new beside it
+  // Maintenance button: on the routines page only, and not while What's new needs the room
+  bool mt = !s_wnView && !s_evView && !s_mtView && !upd;
+  if (mt) {
+    int due = maintDueCount();
+    lv_color_t c = due ? C_MAINT : HEX(0x5B8CFF);
+    setTxt(mtBtnTxt, due ? "Maintenance \xC2\xB7 " + String(due) : String("Maintenance"));
+    lv_obj_set_style_text_color(mtBtnTxt, c, 0); lv_obj_set_style_border_color(mtBtn, c, 0);
+    lv_obj_clear_flag(mtBtn, LV_OBJ_FLAG_HIDDEN);
+  } else lv_obj_add_flag(mtBtn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_width(fvTitle, mt ? 72 : 196);
+  setTxt(evBtnTxt, s_wnView ? "Routines" : (s_evView || s_mtView) ? "Controls" : shortLog ? "Log" : "Event log");
   lv_obj_set_width(evBtn, shortLog ? 64 : 104); lv_obj_set_x(evBtn, shortLog ? 660 : 620);
+}
+
+
+// ---- Maintenance view (System): the reminders, soonest due first; hold a row 2 s when the job is done ----
+static std::vector<int> s_mtIdx;                 // row -> stored index
+static void mtRowEvt(lv_event_t* e) {
+  int row = (int)(intptr_t)lv_event_get_user_data(e);
+  lv_obj_t* box = lv_event_get_current_target(e);
+  lv_obj_t* fill = lv_obj_get_child(box, 0);
+  lv_obj_t* state = lv_obj_get_child(box, 2);
+  lv_event_code_t code = lv_event_get_code(e);
+  if (code == LV_EVENT_PRESSED) {
+    if (!maintClockOk()) { setTxt(state, "Clock not set yet - try again shortly"); return; }
+    s_mtHold = row; s_mtFired = false; s_mtHoldMs = millis();
+    setTxt(state, "Keep holding \xC2\xB7 release to cancel");
+  } else if (code == LV_EVENT_PRESSING && s_mtHold == row && !s_mtFired) {
+    uint32_t t = millis() - s_mtHoldMs;
+    lv_obj_set_width(fill, (lv_coord_t)min<uint32_t>(ROW_W - 8, (ROW_W - 8) * t / 2000));
+    if (t >= 2000) {
+      s_mtFired = true;
+      bool ok = row < (int)s_mtIdx.size() && maintDone(s_mtIdx[row]);
+      setTxt(state, ok ? String("Done \xC2\xB7 countdown restarted") : String("Not saved"));
+    }
+  } else if ((code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) && s_mtHold == row) {
+    s_mtHold = -1;
+    lv_obj_set_width(fill, 0);
+    if (s_mtFired) s_mtSig = "";                  // re-sort on the next refresh (it has moved down the list)
+    s_mtFilled = s_mtFired ? millis() - 58000 : 0; // refresh in 2 s so "Done" can be read, or now
+  }
+}
+static void mtFill() {
+  if (s_mtHold >= 0) return;                       // never rebuild under a finger
+  std::vector<int> idx; std::vector<MaintItem> v = maintSorted(&idx);
+  bool clk = maintClockOk();
+  int due = 0; for (const MaintItem& m : v) if (clk && m.dueIn <= 0) due++;
+  // the dial on the left
+  lv_color_t dc = due ? C_MAINT : v.empty() ? C_LBL : C_OK;
+  lv_obj_set_style_arc_color(mtArc, dc, LV_PART_INDICATOR);
+  lv_arc_set_value(mtArc, v.empty() ? 0 : 1000);
+  lv_obj_set_style_text_color(mtTop, dc, 0);
+  if (v.empty())   { setTxt(mtBig, "--"); setTxt(mtL1, "no reminders yet"); setTxt(mtL2, "add them on the settings page"); }
+  else if (!clk)   { setTxt(mtBig, "--"); setTxt(mtL1, "clock not set yet"); setTxt(mtL2, ""); }
+  else if (due)    { setTxt(mtBig, String(due) + " due"); setTxt(mtL1, v[0].name);
+                     setTxt(mtL2, due < (int)v.size() ? "next: " + v[due].name + " \xC2\xB7 " + String(v[due].dueIn) + " d" : String("")); }
+  else             { setTxt(mtBig, String(v[0].dueIn) + " d"); setTxt(mtL1, "next: " + v[0].name); setTxt(mtL2, "nothing due"); }
+  setTxt(mtL3, String(v.size()) + (v.size() == 1 ? " REMINDER" : " REMINDERS"));
+  // the list: rebuilt when something changed, otherwise just the texts
+  String sig; for (size_t k = 0; k < v.size(); k++) sig += String(idx[k]) + v[k].name + "|" + String(v[k].dueIn) + "|" + maintEveryText(v[k]) + ";";
+  s_mtFilled = millis();
+  if (sig == s_mtSig) return;
+  s_mtSig = sig; s_mtIdx = idx;
+  lv_obj_clean(mtBox);
+  if (v.empty()) {
+    lv_obj_t* l = mkLabel(mtBox, &font_bc17, C_LBL, "No maintenance reminders yet.\nAdd your own on the settings page\n(Alerts \xC2\xB7 Maintenance reminders), for example\ncleaning a pump every 6 months.");
+    lv_obj_set_width(l, ROW_W - 8); lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    return;
+  }
+  for (size_t k = 0; k < v.size(); k++) {
+    bool isDue = clk && v[k].dueIn <= 0;
+    lv_color_t c = isDue ? C_MAINT : C_OK;
+    lv_obj_t* b = lv_obj_create(mtBox);
+    lv_obj_remove_style_all(b);
+    lv_obj_set_size(b, ROW_W - 8, ROW_H);
+    lv_obj_set_style_radius(b, 10, 0);
+    lv_obj_set_style_bg_color(b, HEX(0x1D2026), 0); lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(b, 1, 0); lv_obj_set_style_border_color(b, HEX(0x2A2D33), 0);
+    lv_obj_set_style_clip_corner(b, true, 0);
+    lv_obj_clear_flag(b, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(b, mtRowEvt, LV_EVENT_ALL, (void*)(intptr_t)k);
+    lv_obj_t* fill = lv_obj_create(b);            // child 0: the hold progress
+    lv_obj_remove_style_all(fill);
+    lv_obj_set_size(fill, 0, ROW_H);
+    lv_obj_set_style_bg_opa(fill, LV_OPA_COVER, 0); lv_obj_set_style_bg_color(fill, lv_color_mix(c, HEX(0x1D2026), 90), 0);
+    lv_obj_clear_flag(fill, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_t* nm = mkLabel(b, &font_bc24, C_TEXT, v[k].name.c_str());   // child 1
+    lv_obj_set_width(nm, ROW_W - 150); lv_label_set_long_mode(nm, LV_LABEL_LONG_DOT); lv_obj_set_pos(nm, 14, 2);
+    String st = clk ? maintDueText(v[k].dueIn) + " \xC2\xB7 " + maintEveryText(v[k]) : maintEveryText(v[k]);
+    lv_obj_t* sl = mkLabel(b, &font_bc17, isDue ? C_MAINT : C_LBL, st.c_str());   // child 2
+    lv_obj_set_width(sl, ROW_W - 150); lv_label_set_long_mode(sl, LV_LABEL_LONG_DOT); lv_obj_set_pos(sl, 14, 31);
+    lv_obj_t* pl = lv_obj_create(b);
+    lv_obj_remove_style_all(pl);
+    lv_obj_set_size(pl, 120, 30); lv_obj_align(pl, LV_ALIGN_RIGHT_MID, -10, 0);
+    lv_obj_set_style_radius(pl, 15, 0); lv_obj_set_style_border_width(pl, 2, 0); lv_obj_set_style_border_color(pl, c, 0);
+    lv_obj_clear_flag(pl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_t* pt = mkLabel(pl, &font_bc17, c, "Hold to reset"); lv_obj_center(pt);
+  }
+}
+static void mtSetView(bool on) {
+  s_mtView = on;
+  if (on) {
+    s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
+    s_wnView = false; lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN);
+    s_mtSig = ""; mtFill();
+    lv_obj_clear_flag(mtBox, LV_OBJ_FLAG_HIDDEN); lv_obj_scroll_to_y(mtBox, 0, LV_ANIM_OFF);
+    lv_obj_clear_flag(mtDial, LV_OBJ_FLAG_HIDDEN); lv_obj_move_foreground(mtDial);
+    setTxt(actMsg, "");
+    setTxt(fvNote, "Hold a row 2 s once the job is done \xC2\xB7 swipe up for more");
+  } else {
+    lv_obj_add_flag(mtBox, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(mtDial, LV_OBJ_FLAG_HIDDEN);
+    s_mtHold = -1;
+    setTxt(fvNote, "Hold a button to confirm \xC2\xB7 tap outside to go back");
+  }
+  sysHdr(); refreshRows();
+}
+static void mtBtnEvt(lv_event_t*) { if (s_holdRow < 0) mtSetView(true); }
+static void mtBuild(lv_obj_t* par) {
+  mtBtn = lv_obj_create(par);                       // left of Event log, on the System view
+  lv_obj_remove_style_all(mtBtn);
+  lv_obj_set_size(mtBtn, 118, 30); lv_obj_set_pos(mtBtn, 498, 22);
+  lv_obj_set_style_radius(mtBtn, 15, 0);
+  lv_obj_set_style_border_width(mtBtn, 2, 0); lv_obj_set_style_border_color(mtBtn, HEX(0x5B8CFF), 0);
+  lv_obj_add_flag(mtBtn, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(mtBtn, mtBtnEvt, LV_EVENT_CLICKED, nullptr);
+  mtBtnTxt = mkLabel(mtBtn, &font_bc17, HEX(0x5B8CFF), "Maintenance"); lv_obj_center(mtBtnTxt);
+  lv_obj_add_flag(mtBtn, LV_OBJ_FLAG_HIDDEN);
+  mtBox = lv_obj_create(par);                       // the list: one row per reminder, scrolls
+  lv_obj_remove_style_all(mtBox);
+  lv_obj_set_size(mtBox, ROW_W + 6, 380); lv_obj_set_pos(mtBox, ROW_X, ROW_Y0);
+  lv_obj_set_flex_flow(mtBox, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_row(mtBox, ROW_GAP, 0);
+  lv_obj_set_scroll_dir(mtBox, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(mtBox, LV_SCROLLBAR_MODE_AUTO);
+  lv_obj_set_style_bg_color(mtBox, HEX(0x5A6268), LV_PART_SCROLLBAR); lv_obj_set_style_bg_opa(mtBox, LV_OPA_COVER, LV_PART_SCROLLBAR);
+  lv_obj_set_style_width(mtBox, 4, LV_PART_SCROLLBAR);
+  lv_obj_add_flag(mtBox, LV_OBJ_FLAG_HIDDEN);
+  // the dial: laid over the System dial while the list shows
+  mtDial = lv_obj_create(par);
+  lv_obj_remove_style_all(mtDial);
+  lv_obj_set_size(mtDial, PAGE, PAGE); lv_obj_set_pos(mtDial, 200 - PAGE / 2, HDR + (PRO_H - HDR) / 2 - PAGE / 2);
+  lv_obj_set_style_radius(mtDial, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(mtDial, HEX(0x16191D), 0); lv_obj_set_style_bg_opa(mtDial, LV_OPA_COVER, 0);
+  lv_obj_clear_flag(mtDial, LV_OBJ_FLAG_SCROLLABLE); lv_obj_clear_flag(mtDial, LV_OBJ_FLAG_CLICKABLE);
+  mtArc = lv_arc_create(mtDial);
+  lv_obj_set_size(mtArc, PAGE - 24, PAGE - 24); lv_obj_center(mtArc);
+  lv_arc_set_bg_angles(mtArc, 135, 45); lv_arc_set_range(mtArc, 0, 1000); lv_arc_set_value(mtArc, 0);
+  lv_obj_remove_style(mtArc, nullptr, LV_PART_KNOB); lv_obj_clear_flag(mtArc, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_arc_width(mtArc, 12, LV_PART_MAIN); lv_obj_set_style_arc_width(mtArc, 12, LV_PART_INDICATOR);
+  lv_obj_set_style_arc_color(mtArc, HEX(0x2A2D33), LV_PART_MAIN);
+  auto lbl = [&](const lv_font_t* f, lv_color_t c, int y) { lv_obj_t* l = mkLabel(mtDial, f, c, "");
+    lv_obj_set_width(l, PAGE - 50); lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0); lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y); return l; };
+  mtTop = lbl(&font_inter10, C_MAINT, 64); lv_obj_set_style_text_letter_space(mtTop, 1, 0); setTxt(mtTop, "MAINTENANCE");
+  mtBig = lbl(&font_bc44, C_TEXT, 82);
+  mtL1  = lbl(&font_bc17, C_SUB, 134);
+  mtL2  = lbl(&font_bc17, C_SUB, 156);
+  mtL3  = lbl(&font_inter10, C_LBL, 188); lv_obj_set_style_text_letter_space(mtL3, 1, 0);
+  lv_obj_add_flag(mtDial, LV_OBJ_FLAG_HIDDEN);
 }
 
 // ---- graph view: the dial's history next to it -------------------------------------------------------
@@ -365,7 +532,8 @@ static void refBtnEvt(lv_event_t*) { if (s_holdRow < 0) refSetView(true); }
 static void evBtnEvt(lv_event_t*) {
   if (controlsRefill()) { refSetView(false); return; }
   if (s_open == PG_FEED) { schSetView(!s_schView); return; }
-  if (s_open == PG_SYS_ && s_wnView) wnSetView(false);
+  if (s_open == PG_SYS_ && s_mtView) mtSetView(false);
+  else if (s_open == PG_SYS_ && s_wnView) wnSetView(false);
   else if (s_open == PG_SYS_) evSetView(!s_evView); else { grSetView(!s_grView); refShow(); }
 }
 
@@ -507,7 +675,10 @@ static void fdBtnEvt(lv_event_t*) { if (s_open < 0 && s_pages && PG_FEED < s_cou
 static void sysBtnEvt(lv_event_t*) {
   if (s_open < 0 && s_pages && PG_SYS_ < s_count) { openFull(PG_SYS_); if (fwUpdateAvailable()) wnSetView(true); }
 }
-static void pillEvt(lv_event_t*) { if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen); }
+static void pillEvt(lv_event_t*) {
+  if (s_pillMaint && s_open < 0 && s_pages && PG_SYS_ < s_count) { openFull(PG_SYS_); mtSetView(true); return; }
+  if (s_alertScreen >= 0 && s_alertScreen != s_screen && s_open < 0) showScreen(s_alertScreen);
+}
 
 // Alerts as the Pro shows them: Coral feeding hides the alerts it causes on purpose and adds its own
 const std::vector<Alert>& proAlerts(const std::vector<Alert>& in, Level& overall) {
@@ -686,6 +857,7 @@ lv_obj_t* proShellInit(lv_obj_t* scr) {
   lv_obj_set_width(wnLbl, ROW_W - 24); lv_label_set_long_mode(wnLbl, LV_LABEL_LONG_WRAP);
   lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN);
   schBuild(backdrop);
+  mtBuild(backdrop);
   refBtn = lv_obj_create(backdrop);                 // left of Graph, in amber like the other refill buttons
   lv_obj_remove_style_all(refBtn);
   lv_obj_set_size(refBtn, 88, 30); lv_obj_set_pos(refBtn, 520, 22);
@@ -963,6 +1135,7 @@ static void openFull(int p) {
   controlsSetRefill(false);
   s_evView = false; lv_obj_add_flag(evBox, LV_OBJ_FLAG_HIDDEN);
   s_wnView = false; lv_obj_add_flag(wnBox, LV_OBJ_FLAG_HIDDEN); lv_obj_set_width(evBtn, 104); lv_obj_set_x(evBtn, 620);
+  s_mtView = false; s_mtHold = -1; lv_obj_add_flag(mtBox, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(mtDial, LV_OBJ_FLAG_HIDDEN);
   s_schView = false; lv_obj_add_flag(schBox, LV_OBJ_FLAG_HIDDEN);
   s_grView = false; lv_obj_add_flag(grBox, LV_OBJ_FLAG_HIDDEN);
   setTxt(evBtnTxt, p == PG_SYS_ ? "Event log" : "Graph");
@@ -1009,6 +1182,7 @@ String proUiCommand(const String& cmd, int arg) {
   if (cmd == "sched")    { if (s_open != PG_FEED) return "feeder only"; schSetView(arg != 0); return "schedule"; }
   if (cmd == "refill")   { if (!s_lastState || !controlsHasRefill(s_open, *s_lastState)) return "no refill here"; refSetView(arg != 0); return "refill"; }
   if (cmd == "events")   { if (s_open != PG_SYS_) return "system only"; evSetView(arg != 0); return "events"; }
+  if (cmd == "maint")    { if (s_open != PG_SYS_) return "system only"; mtSetView(arg != 0); return "maintenance"; }
   if (cmd == "whatsnew") { if (s_open != PG_SYS_) return "system only"; wnSetView(arg != 0); return "whats new"; }
   if (cmd == "graph")    { grSetView(arg != 0); refShow(); return "graph"; }
   return "unknown";
@@ -1105,13 +1279,16 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
   if (s_open >= 0 && s_holdRow < 0) refreshRows();
   if (s_grView && s_open >= 0) {                  // graph: refresh every 30 s
     if (millis() - s_grFilled > 30000) grFill();
+  } else if (s_open == PG_SYS_ && s_mtView) {     // maintenance list: refresh each minute (days left, done)
+    if (millis() - s_mtFilled > 60000) mtFill();
   } else if (s_open == PG_SYS_ && s_evView) {     // event list: refresh every 5 s
     if (millis() - s_evFilled > 5000 && lv_obj_get_scroll_y(evBox) < 5) evFillPro();
   } else if (s_open == PG_SYS_ && s_wnView) {     // What's new: leave it once there is nothing to install
     if (!fwUpdateAvailable() && fwInfo().state != FwState::Downloading && fwInfo().state != FwState::Preparing) wnSetView(false);
     else wnFill();
   } else if (s_open == PG_SYS_) {                 // routine progress under the buttons
-    { static bool lastUpd = false; bool u = fwUpdateAvailable(); if (u != lastUpd) { lastUpd = u; sysHdr(); } }
+    { static bool lastUpd = false; static uint32_t lastHdr = 0; bool u = fwUpdateAvailable();
+      if (u != lastUpd || millis() - lastHdr > 30000) { lastUpd = u; lastHdr = millis(); sysHdr(); } }   // (also the Maintenance count)
     RoutineStatus r = routineStatus();
     String m = r.active ? (r.test ? String("TEST RUN\n") : String("")) + r.items
                         : (s_nRows <= 4 ? String("The return pump always comes back first; every other item waits its own time after it is running.\nRoutines are edited on the settings page.") : String(""));
@@ -1144,6 +1321,9 @@ void proShellUpdate(const ReefState& s, Level overall, const std::vector<Alert>&
   // nothing wrong but something was switched off from the Pro: say so, so it isn't forgotten
   String offList = controlsOffList(s);
   if (alerts.empty() && offList.length()) { pt = "SWITCHED OFF: " + upper(offList); pc = C_WARN; }
+  // nothing else: a maintenance reminder due shows in yellow (tap: the Maintenance list)
+  s_pillMaint = alerts.empty() && !offList.length() && maintDueCount() > 0;
+  if (s_pillMaint) { pt = "MAINTENANCE DUE"; pc = C_MAINT; }
   setTxt(pillTxt, pt);
   lv_obj_set_style_text_color(pillTxt, pc, 0);
   lv_obj_set_style_bg_color(pillDot, pc, 0);

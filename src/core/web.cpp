@@ -12,6 +12,9 @@
 #include <ArduinoOTA.h>
 #include "web.h"
 #include "eventlog.h"
+#ifdef REEF_PRO
+#include "maint.h"
+#endif
 #include "history.h"
 #include "vpn.h"
 #include "settings.h"
@@ -55,11 +58,13 @@ static WebServer server(80);
 #ifdef REEF_PRO
   #define EV_CARD_PRO ", and every command Reef Watch Pro sent"
   #define RESTORE_FIELD "<div style=\"grid-column:1/-1\"><label>Switch devices back on after a network drop (1 = on, 0 = off) <small>(some ReefBeat devices switch themselves off just after the Wi-Fi or ReefBeat cloud drops; within 10 minutes of that, Reef Watch Pro puts them back the way they were, at most twice an hour)</small></label><input name=\"autoRestore\" type=\"number\" min=\"0\" max=\"1\"></div>"
+  #define MAINT_CARD "<div class=\"card\"><h2>Maintenance reminders</h2><small>Your own cleaning and replacement jobs. When one is due it shows in yellow (MAINTENANCE DUE) on the screen; press <b>Done</b> here once it's done, or on the screen: SYSTEM, Maintenance, hold the row. Up to 12.</small>\n<textarea name=\"maint\" style=\"display:none\"></textarea>\n<table id=\"mt\" style=\"margin-top:10px\"><tr><th>Name</th><th>Every</th><th>Last done</th><th>Status</th><th></th></tr></table>\n<div style=\"margin-top:10px\"><button type=\"button\" class=\"sec\" onclick=\"mtAdd()\">+ Add reminder</button> <span id=\"mtMsg\" class=\"mu\"></span></div></div>\n"
   #define PRO_CARD "<div class=\"card\"><h2>Routines</h2><small>Coral feeding, Water change and your own routines (buttons in the System view: tap SYSTEM at the top right of the screen).</small><br><a href=\"/routines\"><button type=\"button\">Edit routines</button></a></div>"
   #define ATO_RES_LABEL "ATO reservoir size (litres)"
 #else
   #define EV_CARD_PRO ""
   #define PRO_CARD ""
+  #define MAINT_CARD ""
   #define RESTORE_FIELD ""
   #define ATO_RES_LABEL "ATO reservoir size (litres)"
 #endif
@@ -86,7 +91,7 @@ button.sec{background:#1E4252;color:var(--tx)}small,.mu{color:var(--mu)}
 pre{white-space:pre-wrap;word-break:break-all;background:#061A23;padding:10px;border-radius:8px;font-size:12px;max-height:300px;overflow:auto}
 .ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}.ck input{width:auto;margin:0}
 th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8px 3px 0}
-.al{color:var(--al)}.wa{color:var(--wa)}.ok{color:var(--ok)}td{padding:3px 8px 3px 0}.rg td,.rg th{padding:3px 4px 3px 0}.rg input{padding:6px 6px}
+.al{color:var(--al)}.wa{color:var(--wa)}.ok{color:var(--ok)}.due{color:#FFE04D;font-weight:600}#mt th{text-align:left;font-weight:500;color:var(--mu);font-size:12px}#mt td{padding:4px 6px 4px 0}#mt input,#mt select{margin:0}#mt select{width:auto}#mt .md{width:150px}#mt button{margin:0;padding:7px 12px}#mt button:disabled{opacity:.4;cursor:default}#mt .mst{white-space:nowrap}td{padding:3px 8px 3px 0}.rg td,.rg th{padding:3px 4px 3px 0}.rg input{padding:6px 6px}
 </style></head><body><main>
 <h1>)HTML" PRODUCT_NAME R"HTML(</h1><div class="mu">Red Sea ReefBeat monitor &middot; v)HTML" FW_VERSION R"HTML(</div>
 <div id="otaWarn" class="card wa" style="display:none">The update password is still the default (<b>reefota</b>), so anyone on your network could install firmware on this unit. Set your own under <a href="#pass" onclick="go('pass');return false" style="color:inherit"><b>Passwords</b></a>.</div>
@@ -150,7 +155,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <small style="grid-column:1/-1">Between these times the screen is off. Touch it to turn it on for 15 minutes; that first touch only wakes it. A problem that needs you (one that stops the page rotation, such as a leak or an empty ATO) turns the screen on and keeps it on until it is cleared.</small>
 )HTML" DIM_FIELDS R"HTML(
 </div></div>
-<div class="card"><h2>Temperature source</h2><small>The display shows the first source in this list that is fitted, switched on and giving a sensible reading; if it drops out, the next one takes over.</small><div class="row"><div><label>1st choice</label><select name="ts0"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div><div><label>2nd choice</label><select name="ts1"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div><div><label>3rd choice</label><select name="ts2"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div><div><label>4th choice</label><select name="ts3"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div></div></div>
+)HTML" MAINT_CARD R"HTML(<div class="card"><h2>Temperature source</h2><small>The display shows the first source in this list that is fitted, switched on and giving a sensible reading; if it drops out, the next one takes over.</small><div class="row"><div><label>1st choice</label><select name="ts0"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div><div><label>2nd choice</label><select name="ts1"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div><div><label>3rd choice</label><select name="ts2"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div><div><label>4th choice</label><select name="ts3"><option value="ph">pH/Temp probe (ReefControl)</option><option value="ec">Salinity/Temp probe (ReefControl)</option><option value="ato">ATO sensor (ReefATO+)</option><option value="power">Probe on ReefControl Power</option><option value="none">(none)</option></select></div></div></div>
 <div class="card"><h2>Dosing</h2><input type="hidden" name="doseSet" value="1"><label class="ck" style="margin-top:0"><input type="checkbox" name="doseRedSea" value="1"> Use Red Sea bottle colours (Part 1&ndash;4 from the supplement names)</label>
 <small>Untick to choose your own colour for each head. Short label is optional: leave it blank and long names are shortened automatically. Bottle is the full container size for that head: the ring on the Dosing dial shows how much is left in it (Red Sea 4-part Large: 2000 / 2000 / 1000 / 1000 - Part 2 comes as two 2 L bottles).</small>
 <table style="margin-top:8px;width:100%"><tr><th>Head &middot; name in ReefBeat</th><th>Short label</th><th>Colour</th><th>Bottle (ml)</th></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 1<br><span id="dn0" style="color:var(--tx)"></span></td><td><input name="dl0" maxlength="12" style="width:120px"></td><td><input type="color" name="dc0" style="width:46px;height:34px;padding:2px"></td><td><input name="db0" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 2<br><span id="dn1" style="color:var(--tx)"></span></td><td><input name="dl1" maxlength="12" style="width:120px"></td><td><input type="color" name="dc1" style="width:46px;height:34px;padding:2px"></td><td><input name="db1" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 3<br><span id="dn2" style="color:var(--tx)"></span></td><td><input name="dl2" maxlength="12" style="width:120px"></td><td><input type="color" name="dc2" style="width:46px;height:34px;padding:2px"></td><td><input name="db2" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 1 &middot; head 4<br><span id="dn3" style="color:var(--tx)"></span></td><td><input name="dl3" maxlength="12" style="width:120px"></td><td><input type="color" name="dc3" style="width:46px;height:34px;padding:2px"></td><td><input name="db3" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 1<br><span id="dn4" style="color:var(--tx)"></span></td><td><input name="dl4" maxlength="12" style="width:120px"></td><td><input type="color" name="dc4" style="width:46px;height:34px;padding:2px"></td><td><input name="db4" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 2<br><span id="dn5" style="color:var(--tx)"></span></td><td><input name="dl5" maxlength="12" style="width:120px"></td><td><input type="color" name="dc5" style="width:46px;height:34px;padding:2px"></td><td><input name="db5" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 3<br><span id="dn6" style="color:var(--tx)"></span></td><td><input name="dl6" maxlength="12" style="width:120px"></td><td><input type="color" name="dc6" style="width:46px;height:34px;padding:2px"></td><td><input name="db6" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr><tr><td class="mu" style="white-space:nowrap">ReefDose 2 &middot; head 4<br><span id="dn7" style="color:var(--tx)"></span></td><td><input name="dl7" maxlength="12" style="width:120px"></td><td><input type="color" name="dc7" style="width:46px;height:34px;padding:2px"></td><td><input name="db7" type="number" min="10" max="20000" step="10" style="width:84px"></td></tr></table></div>
@@ -189,7 +194,7 @@ th{text-align:left;color:var(--mu);font-weight:500;font-size:13px;padding:3px 8p
 <div id="bar"><span id="barT"></span><button type="button" class="sec" onclick="undoAll()">Undo</button><button type="button" onclick="saveAll()">Save changes</button></div>
 </main><script>
 const f=document.getElementById('f');
-fetch('/api/settings').then(r=>r.json()).then(s=>{for(const k in s){if(k=='appRanges')continue;if(f[k]){if(f[k].type=='checkbox')f[k].checked=!!s[k];else f[k].value=s[k]}else{const e=document.getElementById(k);if(e)e.textContent=s[k]}}rgFill(s.appRanges);rgShow();document.getElementById('otaWarn').style.display=s.otaDefault?'':'none';document.getElementById('webPassState').textContent=s.webPassOn?'set':'none';f.webPassOff.checked=false;base()});
+fetch('/api/settings').then(r=>r.json()).then(s=>{for(const k in s){if(k=='appRanges')continue;if(f[k]){if(f[k].type=='checkbox')f[k].checked=!!s[k];else f[k].value=s[k]}else{const e=document.getElementById(k);if(e)e.textContent=s[k]}}rgFill(s.appRanges);rgShow();document.getElementById('otaWarn').style.display=s.otaDefault?'':'none';document.getElementById('webPassState').textContent=s.webPassOn?'set':'none';f.webPassOff.checked=false;base();mtLoad()});
 function rgShow(){const a=f.useDeviceRanges.checked;document.getElementById('rgApp').style.display=a?'':'none';document.getElementById('rgOwn').style.display=a?'none':''}
 function rgFill(A){const t=document.getElementById('rgAppT');if(!A){t.innerHTML='<tr><td class="wa">Not read from the ReefControl yet - your own ranges below are used until it is.</td></tr>';document.getElementById('rgOwn').style.display='';return}
  const N=[['temp','Temp &deg;C'],['ph','pH'],['sal','Salinity'],['orp','ORP mV']];let h='<tr><th></th><th class="al">Critical below</th><th class="ok">Normal</th><th class="al">Critical above</th></tr>';
@@ -240,7 +245,7 @@ document.getElementById('up').onsubmit=e=>{e.preventDefault();const f=fw.files[0
 // ---- sections, and one Save bar that sends only what changed ----------------------------------------
 const SEC=[['Setup',[['status','Status'],['devices','Red Sea devices','Red Sea devices'],['wifi','Wi-Fi'],['vpn','VPN','VPN']]],
  ['Screen',[['display','Display'],['pages','Pages'],['dosing','Dosing']]],
- ['Alerts',[['ranges','Alarm ranges'],['warn','Warnings &amp; maintenance','Warnings'],['temp','Temperature source']]],
+ ['Alerts',[['ranges','Alarm ranges'],['warn','Warnings &amp; maintenance','Warnings'],['maint','Maintenance reminders','Maintenance reminders'],['temp','Temperature source']]],
  ['System',[['routines','Routines'],['pass','Passwords'],['fw','Firmware update'],['backup','Backup &amp; restore','Backup']]],
  ['Tools',[['graphs','Graphs'],['events','Event log'],['raw','Raw device data'],['about','About']]]];
 const cards=[...document.querySelectorAll('#ct .card')];let cur='status';
@@ -271,11 +276,37 @@ function saveAll(){const c=changed();if(!c.length)return;const q=new URLSearchPa
  const add=e=>{if(done.has(e.name))return;done.add(e.name);if(e.type=='checkbox'){if(e.checked)q.append(e.name,e.value||'1')}else q.append(e.name,e.value)};
  for(const e of c){const g=GRP.find(([,t])=>t(e.name));if(g){if(g[0]&&!done.has(g[0])){q.append(g[0],'1');done.add(g[0])}els().filter(x=>g[1](x.name)).forEach(add)}else add(e)}
  const bar=document.getElementById('bar');document.getElementById('barT').textContent='Saving\u2026';
- fetch('/api/settings',{method:'POST',body:q}).then(r=>r.text()).then(t=>{els().filter(secret).forEach(e=>e.value='');base();
+ fetch('/api/settings',{method:'POST',body:q}).then(r=>r.text()).then(t=>{els().filter(secret).forEach(e=>e.value='');base();if(q.has('maint'))mtLoad();
   bar.classList.add('ok');bar.dataset.msg=1;document.getElementById('barT').textContent='\u2713 '+t;bar.style.display='flex';
   setTimeout(()=>{delete bar.dataset.msg;mark()},6000)}).catch(()=>{document.getElementById('barT').textContent='Not saved - check the connection and try again'})}
-function undoAll(){els().forEach(e=>{if(secret(e))e.value='';else if(e.type=='checkbox')e.checked=B[e.name];else e.value=B[e.name]});if(f.useDeviceRanges)rgShow();mark()}
+function undoAll(){if(f.maint&&B.maint!==undefined&&f.maint.value!==B.maint)setTimeout(mtLoad,0);els().forEach(e=>{if(secret(e))e.value='';else if(e.type=='checkbox')e.checked=B[e.name];else e.value=B[e.name]});if(f.useDeviceRanges)rgShow();mark()}
 window.addEventListener('beforeunload',e=>{if(changed().length){e.preventDefault();e.returnValue=''}});
+
+// ---- maintenance reminders: a table kept in step with the hidden "maint" field (saved with the Save bar) ----
+let MT=[];
+const mtEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mtDue(r){if(!r.d)return 0;const p=r.d.split('-').map(Number);let d=new Date(p[0],p[1]-1,p[2]);
+ if(r.u=='m'){const day=p[2];d=new Date(p[0],p[1]-1+r.k,1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}else d.setDate(d.getDate()+r.k*(r.u=='w'?7:1));
+ const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/86400000)}
+function mtTxt(n){return n<0?`Overdue ${-n} day${n==-1?'':'s'}`:n==0?'Due today':`In ${n} day${n==1?'':'s'}`}
+function mtRead(){return [...document.querySelectorAll('#mt tr[data-i]')].map(tr=>{const q=c=>tr.querySelector(c);return {n:q('.mn').value.trim(),k:Math.max(1,parseInt(q('.mk').value)||1),u:q('.mu2').value,d:q('.md').value,i:+tr.dataset.i}}).filter(r=>r.n)}
+function mtSync(){f.maint.value=JSON.stringify(mtRead().map(r=>({n:r.n,k:r.k,u:r.u,d:r.d})));
+ document.querySelectorAll('#mt tr[data-i]').forEach(tr=>{const r={k:Math.max(1,parseInt(tr.querySelector('.mk').value)||1),u:tr.querySelector('.mu2').value,d:tr.querySelector('.md').value};
+  const n=mtDue(r),st=tr.querySelector('.mst');st.textContent=mtTxt(n);st.className='mst '+(n<=0?'due':'mu')});
+ const dirty=B.maint!==undefined&&f.maint.value!==B.maint;document.querySelectorAll('#mt .mdone').forEach(b=>{b.disabled=dirty||b.dataset.i<0;b.title=dirty?'Save your changes first':''});
+ document.getElementById('mtMsg').textContent=dirty?'Save to keep the changes; Done works again after saving.':'';mark()}
+function mtRow(r,i){const tr=document.createElement('tr');tr.dataset.i=i;
+ tr.innerHTML=`<td><input class="mn" maxlength="32" style="width:170px" value="${mtEsc(r.n)}"></td><td style="white-space:nowrap"><input class="mk" type="number" min="1" max="999" style="width:56px" value="${r.k}"> <select class="mu2"><option value="d">days</option><option value="w">weeks</option><option value="m">months</option></select></td><td><input class="md" type="date" value="${r.d||''}"></td><td class="mst"></td><td style="white-space:nowrap"><button type="button" class="mdone" data-i="${i}">Done</button> <button type="button" class="sec" title="Remove" onclick="this.closest('tr').remove();mtSync()">&times;</button></td>`;
+ tr.querySelector('.mu2').value=r.u||'m';tr.querySelector('.mdone').onclick=()=>mtDone(i);
+ tr.querySelectorAll('input,select').forEach(e=>{e.removeAttribute('name');e.addEventListener('input',mtSync);e.addEventListener('change',mtSync)});
+ document.getElementById('mt').appendChild(tr)}
+function mtLoad(){if(!document.getElementById('mt'))return;fetch('/api/maint').then(r=>r.json()).then(j=>{MT=j.items||[];document.querySelectorAll('#mt tr[data-i]').forEach(t=>t.remove());
+ MT.map((r,i)=>({r,i,n:mtDue(r)})).sort((a,b)=>a.n-b.n).forEach(x=>mtRow(x.r,x.i));
+ mtSync();B.maint=f.maint.value;mtSync()}).catch(()=>{})}
+function mtAdd(){if(document.querySelectorAll('#mt tr[data-i]').length>=12){document.getElementById('mtMsg').textContent='12 reminders at most.';return}
+ const t=new Date(),d=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+ mtRow({n:'',k:3,u:'m',d},-1);document.querySelector('#mt tr:last-child .mn').focus();mtSync()}
+function mtDone(i){fetch('/api/maint/done?i='+i,{method:'POST'}).then(r=>r.text()).then(t=>{document.getElementById('mtMsg').textContent=t;mtLoad()})}
 function raw(){document.getElementById('raw').textContent='Loading...';
  fetch(`/api/raw?dev=${rd.value}&path=${encodeURIComponent(rp.value)}`).then(r=>r.text()).then(t=>{
   try{t=JSON.stringify(JSON.parse(t),null,2)}catch(e){} document.getElementById('raw').textContent=t})}
@@ -363,6 +394,9 @@ static void settingsToJson(JsonDocument& d) {
     while (i < 4) d["ts" + String(i++)] = "none";
   }
   d["ipFeeder"] = s.ipFeeder;
+#ifdef REEF_PRO
+  d["maint"] = maintJson();
+#endif
   d["ipDose2"] = s.ipDose2; d["doseRedSea"] = s.doseRedSea ? 1 : 0;
   for (int i = 0; i < 8; i++) {
     char hx[8]; snprintf(hx, sizeof hx, "#%06X", (unsigned)(s.doseColor[i] & 0xFFFFFF));
@@ -558,6 +592,9 @@ load();loadDaily();
 </script></body></html>)HTML";
 
 static void handlePostSettings() {
+#ifdef REEF_PRO
+  if (server.hasArg("maint")) maintSetJson(server.arg("maint"));   // maintenance reminders (Pro): the whole list
+#endif
   Settings& s = g_settings;
   auto argS = [](const char* k, String& v) { if (server.hasArg(k)) { v = server.arg(k); v.trim(); } };
   auto argF = [](const char* k, float& v) { if (server.hasArg(k) && server.arg(k).length()) v = server.arg(k).toFloat(); };
@@ -837,6 +874,16 @@ void webStart() {
     bool ok = fwInstall(server.arg("force") == "1");
     server.send(ok ? 202 : 409, "text/plain", ok ? "Installing - the unit restarts by itself when it is done (about a minute)." : "Nothing to install, or an update is already running."); }));
   server.on("/api/settings", HTTP_POST, A(handlePostSettings));
+#ifdef REEF_PRO
+  server.on("/api/maint", HTTP_GET, A([]() {          // maintenance reminders, stored order
+    String out = "{\"clock\":" + String(maintClockOk() ? "true" : "false") + ",\"items\":" + maintJson() + "}";
+    server.send(200, "application/json", out); }));
+  server.on("/api/maint/done", HTTP_POST, A([]() {    // Done: last done = today
+    int i = server.arg("i").toInt();
+    if (!maintClockOk()) { server.send(409, "text/plain", "The clock isn't set yet - try again in a minute."); return; }
+    bool ok = maintDone(i);
+    server.send(ok ? 200 : 400, "text/plain", ok ? "Done - countdown restarted." : "That reminder no longer exists - reload the page."); }));
+#endif
   server.on("/api/state", HTTP_GET, A(handleState));
   server.on("/api/screenshot", HTTP_GET, A(handleScreenshot));
 #ifdef REEF_PRO

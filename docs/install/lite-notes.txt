@@ -1,3 +1,6 @@
+== 2.0.52 ==
+- Gentler on the autofeeder: Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
+
 == 2.0.49 ==
 - Tidier settings page: a menu down the side (Setup, Screen, Alerts, System, Tools; a row of tabs on a phone) shows one section at a time instead of one long page, and the separate Save settings buttons are replaced by one Save bar at the bottom that appears when something has changed (2 unsaved changes · Pages, Wi-Fi), with Undo. Changed boxes and sections are marked in amber, and the page warns before you leave with unsaved changes. Only what you changed is sent, so saving one setting can no longer switch pages or other settings back as a side effect.
 - Feeder alarm shows the Feeder page: a Feeder empty alarm (or a feeder warning) stops the rotation on the Feeder page instead of the System page.
@@ -104,6 +107,3 @@
 == 2.0.12 ==
 - VPN (WireGuard) for using the Lite away from home, e.g. at work: paste the home router's WireGuard client config into the new VPN section of the settings page (pre-shared key supported, router port editable). Only used when not on the home Wi-Fi; status on the settings page and the System page (VPN HOME); connections in the event log.
 - Second Wi-Fi network (e.g. work): the Lite joins whichever of the two is in range; the first is home.
-
-== 2.0.11 ==
-- Graphs. Tap the Temperature, pH, Salinity, ORP or Power page for the last 24 hours (tap again for 7 days, again to close). The settings page has a Graphs page with 24 h / 7 days / 30 days for every reading plus daily top-up and dosing. History is one fixed ~30 KB file, saved every 30 minutes.

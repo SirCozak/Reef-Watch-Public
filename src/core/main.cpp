@@ -6,6 +6,9 @@
 //  on your LAN, draws the UI with LVGL, and serves its own settings page.
 //  No cloud services, no Home Assistant, no external server required.
 // ===========================================================================
+#ifdef REEF_PRO
+#include "maint.h"
+#endif
 #include "psram.h"
 #include <Arduino.h>
 #include "esp_heap_caps.h"
@@ -256,6 +259,9 @@ void setup() {
   safebootBegin();                     // goes back to the previous firmware if this one keeps failing to start
 
   settingsLoad();
+#ifdef REEF_PRO
+  maintBegin();                          // maintenance reminders (Pro)
+#endif
 #if defined(WIFI_HOME_OVERRIDE) && defined(WIFI_PASS_OVERRIDE)
   g_settings.wifiSsid = WIFI_HOME_OVERRIDE; g_settings.wifiPass = WIFI_PASS_OVERRIDE;   // test build: in RAM only, not saved
 #endif
@@ -299,6 +305,9 @@ void loop() {
     static std::vector<Alert> alerts;
     Level lvl = evaluateAlerts(s, alerts);
     evWatch(s, alerts);                  // event log: what changed since last second
+#ifdef REEF_PRO
+    maintTick();                         // event log: a maintenance reminder has come due
+#endif
     { std::vector<Alert> wake = alerts;   // screen-off period: alerts that stop the rotation turn the screen on
 #ifdef REEF_PRO
       routinesFilterAlerts(wake);         // (not the ones a running routine causes on purpose)

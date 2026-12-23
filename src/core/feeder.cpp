@@ -76,7 +76,13 @@ static bool wsRecv(WiFiClient& c, String& out, uint32_t until) {   // one whole 
     if (len && !readN(c, (uint8_t*)p.get(), len, until)) return false;
     p[len] = 0;
     if (op == 8) return false;                    // closed
-    if (op == 9 || op == 10) continue;            // ping / pong
+    if (op == 9) {                                // ping: answer with a pong carrying the same data
+      uint32_t m = esp_random(); uint8_t mk[4] = {(uint8_t)m, (uint8_t)(m >> 8), (uint8_t)(m >> 16), (uint8_t)(m >> 24)};
+      size_t n = len < 126 ? len : 0; uint8_t f[6 + 125]; f[0] = 0x8A; f[1] = 0x80 | n; memcpy(f + 2, mk, 4);
+      for (size_t i = 0; i < n; i++) f[6 + i] = (uint8_t)p[i] ^ mk[i & 3];
+      c.write(f, 6 + n); continue;
+    }
+    if (op == 10) continue;                       // pong
     out += p.get();
     if (fin) return true;
   }
@@ -86,20 +92,36 @@ static bool wsRecv(WiFiClient& c, String& out, uint32_t until) {   // one whole 
 static String packet(const String& title, const String& mac, const String& extra = "") {
   return "{\"title\":\"" + title + "\",\"to\":\"" + mac + "\",\"from\":\"USER\"" + extra + "}";
 }
-// cmd: a function that builds the command packet once the MAC is known ("" = just read)
-static bool exchange(const String& ip, String& mac, const String& cmdTitle, const String& cmdExtra, JsonDocument& fd, String& err) {
-  WiFiClient c;
-  if (!wsOpen(c, ip)) { err = "no reply"; return false; }
+// One connection kept open, as the EHEIM web page does, instead of a new one for every read: the feeder is a
+// small device, and a fresh connection every few minutes (two Reef Watch units: ~580 a day) seems to wear its
+// network side down until it stops taking in the router's replies and drops off the network (1.0.73 / 2.0.50).
+// It is reopened only when the feeder closes it or doesn't answer.
+static WiFiClient& wsc() { static WiFiClient* c = new WiFiClient(); return *c; }
+static String s_wsIp;
+static void wsDrop() { WiFiClient& c = wsc(); if (c.connected()) wsClose(c); c.stop(); s_wsIp = ""; }
+// sent: the command went out (so a retry must not send it again); fresh: this exchange opened the connection
+static bool exchangeOnce(const String& ip, String& mac, const String& cmdTitle, const String& cmdExtra, JsonDocument& fd,
+                         String& err, bool& sent, bool& fresh) {
+  WiFiClient& c = wsc();
+  fresh = false;
+  if (!c.connected() || s_wsIp != ip) {
+    wsDrop();
+    if (!wsOpen(c, ip)) { err = "no reply"; c.stop(); return false; }
+    s_wsIp = ip; fresh = true;
+  } else {                                        // reused: first take in anything the feeder sent meanwhile
+    String m;
+    for (int i = 0; i < 20 && c.available() > 0; i++) if (!wsRecv(c, m, millis() + 300)) { err = "no reply"; wsDrop(); return false; }
+  }
   bool asked = false, got = false;
   uint32_t until = millis() + 6000;
   String msg;
-  for (int guard = 0; guard < 20 && !got; guard++) {
+  for (int guard = 0; guard < 30 && !got; guard++) {
     if (mac.length() && !asked) {
-      if (cmdTitle.length() && !wsSend(c, packet(cmdTitle, mac, cmdExtra))) { err = "send failed"; break; }
-      if (cmdTitle.length()) delay(300);
-      wsSend(c, packet("GET_FEEDER_DATA", mac));
+      if (cmdTitle.length()) { if (!wsSend(c, packet(cmdTitle, mac, cmdExtra))) { err = "send failed"; break; } sent = true; delay(300); }
+      if (!wsSend(c, packet("GET_FEEDER_DATA", mac))) { err = "send failed"; break; }
       asked = true;
     }
+    if (!mac.length() && !fresh) { err = "no MAC"; break; }   // the MAC comes with USRDTA when the connection opens
     if (!wsRecv(c, msg, until)) { err = asked ? "no feeder data" : "no reply"; break; }
     JsonDocument d;
     if (deserializeJson(d, msg)) continue;
@@ -111,9 +133,28 @@ static bool exchange(const String& ip, String& mac, const String& cmdTitle, cons
     if (d.is<JsonArray>()) { for (JsonObjectConst o : d.as<JsonArrayConst>()) look(o); }
     else look(d.as<JsonObjectConst>());
   }
-  wsClose(c);
-  c.stop();
+  if (!got) wsDrop();
   return got;
+}
+static bool exchange(const String& ip, String& mac, const String& cmdTitle, const String& cmdExtra, JsonDocument& fd, String& err) {
+  bool sent = false, fresh = false;
+  if (exchangeOnce(ip, mac, cmdTitle, cmdExtra, fd, err, sent, fresh)) return true;
+  if (fresh) return false;                        // a new connection failed: the feeder isn't answering
+  // the kept connection had gone stale: once more on a new one (without the command if it already went out)
+  bool sent2 = false;
+  return exchangeOnce(ip, mac, sent ? String("") : cmdTitle, cmdExtra, fd, err, sent2, fresh);
+}
+// From the poller task between reads: take in what the feeder sends on its own (and answer its pings) so
+// nothing piles up on either side; drop the connection when the feeder is removed from the settings.
+void feederIdle() {
+  static uint32_t last = 0;
+  if (millis() - last < 1000) return;
+  last = millis();
+  WiFiClient& c = wsc();
+  if (!s_wsIp.length()) return;
+  if (settingsGetIps().feeder != s_wsIp || !c.connected()) { wsDrop(); return; }
+  String m;
+  for (int i = 0; i < 8 && c.available() > 0; i++) if (!wsRecv(c, m, millis() + 300)) { wsDrop(); return; }
 }
 
 // The feeder keeps 8 entries [[minutes..],[turns..]]: 1-7 are Monday to Sunday, 8 is the feeding plan its

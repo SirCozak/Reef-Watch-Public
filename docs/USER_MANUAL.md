@@ -207,7 +207,13 @@ To restore, choose the file under **Restore from a backup file** and press **Res
 
 If you have an EHEIM autofeeder+, enter its IP address under *EHEIM autofeeder+* on the settings page (leave it blank if you don't have one: nothing changes). Reef Watch then reads the feeder over your home Wi-Fi every 5 minutes (every minute while it isn't answering), the same way the EHEIM web page does, and adds the Feeder page (see The pages). An amber *Feeder food low* or *Autofeeder offline* warning and a red *Feeder empty* alarm appear like any other alert.
 
-**Food level:** the feeder weighs its drum. For the level to mean anything it needs its zero point, set once with the drum empty, and *drum full* each time you refill it; both can be done from the feeder's web page or from a Reef Watch Pro. If the level never moves, the zero point was probably never set.
+**Food level:** the feeder weighs its drum. For the level to mean anything it needs its zero point, set with the drum taken off the feeder, and *drum full* each time you refill it; both can be done from the feeder's web page or from a Reef Watch Pro. If the level never moves, the zero point was probably never set.
+
+**If the feeder keeps going offline:** some routers and the feeder don't get on, and it can stay connected to the Wi-Fi but lose its network address. Its own feeding schedule carries on meanwhile.
+
+- Unplug the feeder for 30 seconds and plug it back in. If it still doesn't come back, restart the router's 2.4 GHz Wi-Fi.
+- If it keeps happening, try turning these off for the router's 2.4 GHz network, where it has them: Wi-Fi 6 (802.11ax) mode, Target Wake Time, Wi-Fi Agile Multiband and Protected Management Frames. The 5 GHz network can stay as it is. Turning off Protected Management Frames slightly lowers protection against someone nearby forcing devices off the Wi-Fi.
+- The feeder has no setting for a fixed address. Reserving one for it on the router keeps the address the same, but doesn't cure the drop-outs.
 
 ## ReefBeat cloud status
 

@@ -299,6 +299,39 @@ Optional. Enter the feeder's IP address under *EHEIM autofeeder+* on the setting
 
 The touch area on the feeder itself can't be switched off; overfeed protection is the only limit on it. The random fasting day stays as set in the feeder.
 
+**If the feeder keeps going offline:** some routers and the feeder don't get on, and it can stay connected to the Wi-Fi but lose its network address. Its own feeding schedule carries on meanwhile.
+
+- Unplug the feeder for 30 seconds and plug it back in. If it still doesn't come back, restart the router's 2.4 GHz Wi-Fi.
+- If it keeps happening, try turning these off for the router's 2.4 GHz network, where it has them: Wi-Fi 6 (802.11ax) mode, Target Wake Time, Wi-Fi Agile Multiband and Protected Management Frames. The 5 GHz network can stay as it is. Turning off Protected Management Frames slightly lowers protection against someone nearby forcing devices off the Wi-Fi.
+- The feeder has no setting for a fixed address. Reserving one for it on the router keeps the address the same, but doesn't cure the drop-outs.
+
+
+## Maintenance reminders
+
+Reef Watch Pro can remind you of your own cleaning and replacement jobs, such as cleaning a pump every 6 months or replacing a UV bulb every year. Nothing is sent to any device: each reminder simply counts down from the date the job was last done.
+
+**Setting them up:** on the settings page, open **Alerts · Maintenance reminders**.
+
+<img src="images/maint_web.png" alt="Maintenance reminders on the settings page" width="560">
+
+- Give each job a name, how often it's due (in days, weeks or months) and the date it was last done. The status column shows when it's next due.
+- **+ Add reminder** adds a job, up to 12; **×** removes one. Press **Save changes** in the bar at the bottom.
+- **Done** marks a job as done today and starts its countdown again. If you have unsaved changes to the list, save them first.
+- A job you've never done (or don't know when you last did) can be given a rough date: the countdown runs from whatever date you enter.
+
+**When a job is due:** the top bar says **MAINTENANCE DUE** in yellow, as long as nothing more serious needs showing there. Yellow is used for maintenance throughout, so it isn't confused with an amber warning. A reminder never stops the screens rotating.
+
+**The Maintenance list:** tap MAINTENANCE DUE, or SYSTEM and then **Maintenance** (yellow with a count while something is due).
+
+<img src="images/maint.png" alt="The Maintenance list: soonest due first, with Hold to reset on each row" width="560">
+
+- The jobs are listed soonest due first, with how many days are left (or how overdue it is) and how often it's due. With more than fit, swipe the list up.
+- The dial on the left shows how many are due and what comes next.
+- Once you've done a job, **hold its row for 2 seconds**: the countdown starts again from today.
+- **Controls** goes back to the routines.
+
+Due jobs and resets are written to the event log, and the list is included in backups.
+
 ## ReefBeat cloud status
 
 Each Red Sea device reports whether it is connected to the ReefBeat cloud, and Reef Watch Pro asks every one of them every couple of minutes. When some are not connected (for example during ReefBeat maintenance), the SYSTEM button shows **REEFBEAT OFFLINE** in amber with how many are still connected (**7/10**), and the System view shows how many are off (**REEFBEAT 4 OFF**, or the device's name if it fits: **REEFBEAT OFF: WAVE 1**; **REEFBEAT CLOUD OFFLINE** when none are connected). The event log names the devices that dropped off and when they came back. A device only counts as off after two readings in a row, so a brief blip doesn't raise a warning. This only affects the ReefBeat app – Reef Watch Pro always talks to your devices directly, so everything on it keeps working.
@@ -372,6 +405,7 @@ Everything about Reef Watch Pro is set on its settings page at `http://reefwatch
 | Alarm ranges | Tick *Use the ranges set in the ReefBeat app* (recommended) to use, and see, the normal / warning / critical bands from your ReefControl; untick to enter your own (critical below, normal from, normal to, critical above per probe); SG or ppt |
 | Warnings & maintenance | ATO reservoir size in litres (used by the ATO ring and Reservoir refilled); switch devices back on after a network drop; check for firmware updates once a day; ATO, dosing and fleece warning levels; probe calibration interval and dates; ReefMat new roll length (replaced by the length your last roll really gave once a roll has run out) |
 | Display | Auto-rotate on/off and seconds per screen (20 by default); brightness; night hours |
+| Maintenance reminders | Your own cleaning and replacement jobs: name, how often, last done (see Maintenance reminders) |
 | Temperature source | The order of probes the water temperature is taken from (pH/Temp, Salinity/Temp, ATO, Power), if the first is off or faulty |
 | Dosing | Red Sea bottle colours or your own; short labels per head; a second ReefDose |
 | Pages | Which dials are shown |

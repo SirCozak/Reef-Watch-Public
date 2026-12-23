@@ -1,3 +1,7 @@
+== 1.0.75 ==
+- Maintenance reminders: your own cleaning and replacement jobs (a pump every 6 months, the UV bulb every year…), each with its interval in days, weeks or months and the date it was last done. Set them up on the settings page under Alerts · Maintenance reminders (up to 12). When one is due, the top bar says MAINTENANCE DUE in yellow – tap it, or SYSTEM then Maintenance, for the list, soonest due first, and hold a row for 2 seconds once the job is done to start its countdown again. A reminder never stops the screens rotating, and anything more serious still takes the top bar. Due reminders and resets are written to the event log, and the list is part of backups.
+- Gentler on the autofeeder: Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
+
 == 1.0.72 ==
 - Devices switched back on after a Wi-Fi restart: when the router or its Wi-Fi restarts, Reef Watch Pro drops off the network too, so it couldn't see the devices drop and left a device that switched itself off in that moment off, with its alarm. The Pro's own Wi-Fi coming back now counts as a network drop as well.
 
@@ -127,6 +131,3 @@
 == 1.0.22 ==
 - ReefBeat status per device: the Pro now asks each Red Sea device whether it is connected to the ReefBeat cloud (all of them every couple of minutes). Before, it relied on the devices' "internet connected" flag, which stays on during a ReefBeat outage or maintenance, so the warning never showed. When some devices are off the cloud the top bar shows REEFBEAT: 4 OFFLINE and the System dial the count (or the name, if it fits); when all are off, REEFBEAT CLOUD OFFLINE as before. The event log names the devices that dropped off and came back. A device counts as off after two readings in a row.
 - Alarm ranges on the settings page: a tick box for Use the ranges set in the ReefBeat app; when ticked, the page shows the normal / warning / critical bands it reads from the ReefControl. Your own ranges now have the same four numbers per probe (critical below, normal from, normal to, critical above) instead of min/max with a 10 % warning band; existing settings carry over unchanged. Salinity unit is a drop-down. ATO, dosing, fleece and calibration settings moved to their own Warnings & maintenance card.
-
-== 1.0.21 ==
-- System dial tidied: the firmware version is now directly under SYSTEM, and the line with the IP address is followed by MEM on its own line and then UPTIME (in days and hours after the first day). While a routine runs, the version line makes way for the countdowns.
