@@ -1,3 +1,13 @@
+== 1.0.79 ==
+- ReefMat and ReefATO+ dials always show their name, with the status on its own line below it: REEFMAT – NEARLY FINISHED, ROLL JAMMED, ROLL FINISHED, SWITCHED OFF; REEFATO+ – LEVEL · DESIRED, 3 DAYS LEFT, PUMP BLOCKED. An alert used to take the name's place.
+- ReefMat dial: shows the average fleece used per day as well as today's, and today's figure stays when the roll counter is at 0. The counter's message is on two lines (COUNTER AT 0, 0.3 M PAST), clear of the ring.
+- Clearer ReefMat alarms: in red, the status says what is wrong and the bottom line what to do: ROLL FINISHED – FIT A NEW ROLL; ROLL JAMMED – ROLL MAY BE OUT near the end of a roll, or CHECK THE FLEECE part-way through one.
+- Fix: a ReefMat jam with the roll counter at 0 raised no alarm. The amber Fleece nearly finished warning hid it. A jam now always raises the red alarm.
+- Bigger water-level icon on the ReefATO+ dial, beside the days left. It uses the ATO's own three levels, with the target marked on both sides of the tank: BELOW (amber), DESIRED (green) and ABOVE (amber; it wasn't recognised before). When the reservoir is empty the tank is empty too, and red.
+- ReefDose dials: each head's ml dosed today is beside its name, in the head's colour, over a longer bar with the days left at its end. The bottom figure used to run into the ring once that head had finished its day's dosing.
+- Autofeeder: it is now counted in the devices online on the System page, and the event log records it going offline and coming back. The manual's note on a feeder that keeps going offline has been rewritten with the cause and what cures it.
+- Manual: new pictures of the dials, and why a ReefMat can jam at the end of a roll before it reports the roll finished.
+
 == 1.0.75 ==
 - Maintenance reminders: your own cleaning and replacement jobs (a pump every 6 months, the UV bulb every year…), each with its interval in days, weeks or months and the date it was last done. Set them up on the settings page under Alerts · Maintenance reminders (up to 12). When one is due, the top bar says MAINTENANCE DUE in yellow – tap it, or SYSTEM then Maintenance, for the list, soonest due first, and hold a row for 2 seconds once the job is done to start its countdown again. A reminder never stops the screens rotating, and anything more serious still takes the top bar. Due reminders and resets are written to the event log, and the list is part of backups.
 - Gentler on the autofeeder: Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
@@ -127,7 +137,3 @@
 - About card: licence (GPL-3.0, free and open source), credits for the libraries and fonts used, and links to the project and to GitHub Sponsors. Reef Watch is not affiliated with Red Sea.
 - The settings page's raw device data no longer shows a device's ReefBeat cloud key.
 - Fix: screenshots from `/api/screenshot` were cut short.
-
-== 1.0.22 ==
-- ReefBeat status per device: the Pro now asks each Red Sea device whether it is connected to the ReefBeat cloud (all of them every couple of minutes). Before, it relied on the devices' "internet connected" flag, which stays on during a ReefBeat outage or maintenance, so the warning never showed. When some devices are off the cloud the top bar shows REEFBEAT: 4 OFFLINE and the System dial the count (or the name, if it fits); when all are off, REEFBEAT CLOUD OFFLINE as before. The event log names the devices that dropped off and came back. A device counts as off after two readings in a row.
-- Alarm ranges on the settings page: a tick box for Use the ranges set in the ReefBeat app; when ticked, the page shows the normal / warning / critical bands it reads from the ReefControl. Your own ranges now have the same four numbers per probe (critical below, normal from, normal to, critical above) instead of min/max with a 10 % warning band; existing settings carry over unchanged. Salinity unit is a drop-down. ATO, dosing, fleece and calibration settings moved to their own Warnings & maintenance card.

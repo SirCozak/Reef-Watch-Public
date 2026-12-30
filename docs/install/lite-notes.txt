@@ -1,3 +1,13 @@
+== 2.0.56 ==
+- ReefMat and ReefATO+ dials always show their name, with the status on its own line below it: REEFMAT – NEARLY FINISHED, ROLL JAMMED, ROLL FINISHED, SWITCHED OFF; REEFATO+ – LEVEL · DESIRED, 3 DAYS LEFT, PUMP BLOCKED. An alert used to take the name's place.
+- ReefMat dial: shows the average fleece used per day as well as today's, and today's figure stays when the roll counter is at 0. The counter's message is on two lines (COUNTER AT 0, 0.3 M PAST), clear of the ring.
+- Clearer ReefMat alarms: in red, the status says what is wrong and the bottom line what to do: ROLL FINISHED – FIT A NEW ROLL; ROLL JAMMED – ROLL MAY BE OUT near the end of a roll, or CHECK THE FLEECE part-way through one.
+- Fix: a ReefMat jam with the roll counter at 0 raised no alarm. The amber Fleece nearly finished warning hid it. A jam now always raises the red alarm.
+- Bigger water-level icon on the ReefATO+ dial, beside the days left. It uses the ATO's own three levels, with the target marked on both sides of the tank: BELOW (amber), DESIRED (green) and ABOVE (amber; it wasn't recognised before). When the reservoir is empty the tank is empty too, and red.
+- ReefDose dials: each head's ml dosed today is beside its name, in the head's colour, over a longer bar with the days left at its end. The bottom figure used to run into the ring once that head had finished its day's dosing.
+- Autofeeder: it is now counted in the devices online on the System page, and the event log records it going offline and coming back. The manual's note on a feeder that keeps going offline has been rewritten with the cause and what cures it.
+- Manual: new pictures of the dials, and why a ReefMat can jam at the end of a roll before it reports the roll finished.
+
 == 2.0.52 ==
 - Gentler on the autofeeder: Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
 
@@ -103,7 +113,3 @@
 == 2.0.13 ==
 - ATO days left estimate: right after a reservoir reset the ReefATO+ has no days-left figure (it restarts its averages). The ATO page now shows "estimated days" from Reef Watch's own record of daily top-ups until the ATO's figure returns.
 - Wi-Fi: restarts itself after 10 minutes without Wi-Fi; reconnects retried every 30 s; moves to a much stronger access point of the same network when the signal is weak.
-
-== 2.0.12 ==
-- VPN (WireGuard) for using the Lite away from home, e.g. at work: paste the home router's WireGuard client config into the new VPN section of the settings page (pre-shared key supported, router port editable). Only used when not on the home Wi-Fi; status on the settings page and the System page (VPN HOME); connections in the event log.
-- Second Wi-Fi network (e.g. work): the Lite joins whichever of the two is in range; the first is home.

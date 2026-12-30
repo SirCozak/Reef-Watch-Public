@@ -909,6 +909,10 @@ void webStart() {
   }));
   proWebRoutes(server);                            // /routines editor page + /api/routines
 #endif
+  // 1 jammed (as the roll is now), 2 roll finished, 3 jammed part-way, 4 normal roll, 0 off. The dial only: no alarm, nothing sent.
+  server.on("/api/preview-mat", HTTP_GET, A([] { uiPreviewMat = constrain((int)server.arg("s").toInt(), 0, 4); uiPreviewMatUntil = millis() + 60000; server.send(200, "text/plain", "ReefMat preview " + String(uiPreviewMat)); }));
+  // 1 desired, 2 below, 3 above, 4 running out, 5 reservoir empty, 0 off. The dial only.
+  server.on("/api/preview-ato", HTTP_GET, A([] { uiPreviewAto = constrain((int)server.arg("s").toInt(), 0, 5); uiPreviewAtoUntil = millis() + 60000; server.send(200, "text/plain", "ReefATO preview " + String(uiPreviewAto)); }));
   server.on("/api/preview-moonlight", HTTP_GET, A([] { uiPreviewMoonlight = server.arg("on") == "1"; server.send(200, "text/plain", uiPreviewMoonlight ? "moonlight preview on" : "moonlight preview off"); }));
   server.on("/api/raw", HTTP_GET, A(handleRaw));
   server.on("/graphs", HTTP_GET, A([] { server.send_P(200, "text/html", PAGE_GR); }));

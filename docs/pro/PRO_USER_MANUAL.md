@@ -54,7 +54,7 @@ The dashboard shows up to six round dials per screen on two screens; each dial i
 - **Lights by day:** a sun above the title, or a light, medium or heavy cloud while the program's clouds are running (*LIGHTS · CLOUDS*), with today's cloud times along the bottom (*CLOUDS 14:30–17:30*, then *CLOUDS UNTIL 17:30*).
 - **Staggered sunrise and sunset:** *Sunrise* (amber) from the first light coming on, and *Sunset* (orange) up to the last light going off, each lasting twice the stagger set in ReefBeat. The ring fills over the sunrise and empties over the sunset, with *STAGGERED · 15 MIN* and each light's *on at* or *off* time below.
 - **Lights at night:** from sunset to sunrise, tonight's moon phase – *Moonlight* while the moon channel is on, then *Night*, or *New moon*. Lights switched off show *OFF BY REEF WATCH* or *OFF UNEXPECTEDLY* instead.
-- **Dosing:** each head's name, with a bar under it for today's dosing – ml dosed today on the left, days of supplement left on the right. The dial is titled by the ReefDose's size: *REEFDOSE 4* or *REEFDOSE 2*. A second ReefDose adds its own dial next to the first. On a 2-head ReefDose each head has half the ring (head 1 the left half, head 2 the right, filling up from the bottom). A head switched off in ReefBeat (its schedule off) shows *off* in amber and never counts as empty.
+- **Dosing:** each head's name with ml dosed today beside it, in the head's colour, and under them a bar for today's dosing with the days of supplement left at its end. The dial is titled by the ReefDose's size: *REEFDOSE 4* or *REEFDOSE 2*. A second ReefDose adds its own dial next to the first. On a 2-head ReefDose each head has half the ring (head 1 the left half, head 2 the right, filling up from the bottom). A head switched off in ReefBeat (its schedule off) shows *off* in amber and never counts as empty.
 - **Pages you've unticked** on the settings page are left out and the rest move up; a bottom row with fewer than three dials is centred.
 
 **Moving between screens:** tap the round arrow buttons at the left and right edges of the screen (‹ goes back, › goes forward; the one with nowhere to go is dimmed). The dots at the bottom show which screen you're on. Swiping doesn't change screen, so a finger dragged across a dial never opens it by mistake.
@@ -71,7 +71,7 @@ The dashboard shows up to six round dials per screen on two screens; each dial i
 
 **Alerts:**
 
-- A dial with a problem shows it in its title, in amber (warning) or red (alarm).
+- A dial with a problem shows it in its title, in amber (warning) or red (alarm). The ReefATO+ and ReefMat dials keep their name and show it on the line below.
 - The banner shows how serious the worst problem is; the details are on the alarms screen, the dials and the SYSTEM and FEEDER buttons. Tap the banner to jump to the screen with the problem. That screen's dot also turns amber or red.
 - **Alarms screen:** while there is a red alarm (a leak, an ATO stop, a reading outside its critical range, an empty container, a device off unexpectedly…), an extra screen appears after the others, shown by a red dot. It holds only the dials with a red alarm – one row for up to three, two rows for more – each with the reason in red as its title, and *ALARMS · 2 NEED YOU* along the bottom (an alarm whose dial is hidden in settings is named there). The Pro goes straight to it and stays there instead of rotating. The round buttons still take you to the other screens; after a minute without a touch it comes back. Tap a dial to open it and use its controls (Resume ATO, Turn on…). When every red alarm has cleared the screen disappears and auto-rotate carries on.
 - Amber problems that need you, such as a full skimmer cup, stop the auto-rotate on the screen that shows them. Ordinary warnings don't.
@@ -112,6 +112,7 @@ Tap any dial (on the round dial itself) to open it full size with its controls b
 - **Resume ATO** is only active when the ATO has stopped (reservoir empty, pump timeout, pump blocked and so on). The ReefATO+ row above it says why, for example *Stopped · pump timeout*, and the stop is also a red alarm that holds the screen. Fix the cause first, then hold the button.
 - **Reservoir refilled** (2-second hold) tells the ReefATO+ its reservoir is full again: the volume left is reset to the *ATO reservoir size* on the settings page, in litres (for example 60). Until a size is set the button stays grey. Setting it a little below the real capacity gives a safety margin.
 - **The ring** shows the water left as a share of that size: full when just refilled, shrinking as it empties.
+- **The water level** at the ATO's sensor is on the line under the name, and shown by the tank beside the days, with the target marked on both sides: *LEVEL · DESIRED* (green), *LEVEL · BELOW* or *LEVEL · ABOVE* (amber). A fault or a low reservoir takes that line instead; when the reservoir is empty the tank is empty too, and red.
 - **After a reset** the ReefATO+ starts its averages again and has no days-left figure for a while, so the dial shows estimated days from Reef Watch Pro's own record – its daily top-up totals for up to 14 days, the ATO's last daily average, or today's top-up so far. The *AVG* line shows the daily average used.
 
 ### ReefMat
@@ -121,9 +122,11 @@ Tap any dial (on the round dial itself) to open it full size with its controls b
 - **Resume ReefMat** lights up when the ReefMat reports a jam or a finished roll. Clear the jam (or fit the new roll) first.
 - **Advance fleece** moves the fleece on one step, so you can check it feeds.
 - **New roll fitted** (5-second hold) tells the ReefMat a fresh roll is in and resets its roll counter. Use it only after fitting a full roll.
+- **The dial** shows the days and metres of fleece left, the average used per day and the amount used today.
 - **The ring** shows the roll left as a share of a new roll. Set the roll length under *ReefMat new roll length* on the settings page (35 m for a ReefMat 1200, the default).
-- **Counter at 0:** the roll counter is only an estimate. When it reaches 0 while the ReefMat still runs, the dial shows *COUNTER AT 0* and how far past it you are, with an amber *Fleece nearly finished* warning. The red *Fleece roll finished* alarm comes only when the ReefMat itself says the roll has run out; Reef Watch Pro then records how much the roll really gave and uses it for the next roll.
-- **A jam near the end:** if the ReefMat jams with 90% or more of the roll used, the alarm reads *ReefMat jammed – the roll may have run out*. Fit a new roll and hold *New roll fitted*, and the old roll's real length is recorded.
+- **Counter at 0:** the roll counter is only an estimate. When it reaches 0 while the ReefMat still runs, the dial shows *COUNTER AT 0* and how far past it you are, with *NEARLY FINISHED* in amber under its name. The red *ROLL FINISHED* alarm (*FIT A NEW ROLL*) comes only when the ReefMat itself says the roll has run out; Reef Watch Pro then records how much the roll really gave and uses it for the next roll.
+- **A jam near the end:** if the ReefMat jams with 90% or more of the roll used, the dial turns red with *ROLL JAMMED* and *ROLL MAY BE OUT*. The end of the fleece can be glued to the cardboard tube, so the ReefMat may jam before it reports the end of the roll; if it breaks free later, the message changes to *ROLL FINISHED*. Fit a new roll and hold *New roll fitted*, and the old roll's real length is recorded.
+- **A jam part-way through a roll** shows *ROLL JAMMED* and *CHECK THE FLEECE*. Clear it, then use **Resume ReefMat**.
 
 If a button can't send its command, the row says why, for example *Not sent: Another command is still being sent* or *Not sent: No Wi-Fi connection right now*, and it is noted in the event log.
 
@@ -175,7 +178,7 @@ The top line shows what each head has left now. Refilling in ReefBeat instead st
 
 Routines switch a group of equipment off with one button and bring it back in a safe order; tap **SYSTEM** at the top right to find them.
 
-<img src="images/system.png" alt="The System view: your routines, each with Start, and the Event log button" width="560">
+<img src="images/system.png" alt="The System view: your routines, each with Start, and the Maintenance and Event log buttons" width="560">
 
 **One rule, always:** the return pump comes back first. Every other item waits its own number of minutes after the return pump has been confirmed running. This stops the sump overflowing and the skimmer flooding while the water level settles.
 
@@ -302,7 +305,10 @@ The touch area on the feeder itself can't be switched off; overfeed protection i
 **If the feeder keeps going offline:** some routers and the feeder don't get on, and it can stay connected to the Wi-Fi but lose its network address. Its own feeding schedule carries on meanwhile.
 
 - Unplug the feeder for 30 seconds and plug it back in. If it still doesn't come back, restart the router's 2.4 GHz Wi-Fi.
-- If it keeps happening, try turning these off for the router's 2.4 GHz network, where it has them: Wi-Fi 6 (802.11ax) mode, Target Wake Time, Wi-Fi Agile Multiband and Protected Management Frames. The 5 GHz network can stay as it is. Turning off Protected Management Frames slightly lowers protection against someone nearby forcing devices off the Wi-Fi.
+- The usual cause is the feeder missing the router's reply when it renews its network address. It then drops off when its DHCP lease runs out, often about 24 hours after it last connected. Setting a longer DHCP lease time on the router (7 days, for example) makes this come round less often.
+- On an ASUS router running Asuswrt-Merlin you can fix the cause, by having the router send the feeder's replies as broadcasts. Turn on *Enable JFFS custom scripts and configs*, add the two lines below to `/jffs/configs/dnsmasq.conf.add` with your feeder's MAC address, then restart the router. Other routers that use dnsmasq take the same lines. With this and a lease that never expires, our test feeder went from dropping off daily to staying online.
+  - `dhcp-mac=set:feeder,AA:BB:CC:DD:EE:FF`
+  - `dhcp-broadcast=tag:feeder`
 - The feeder has no setting for a fixed address. Reserving one for it on the router keeps the address the same, but doesn't cure the drop-outs.
 
 

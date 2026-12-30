@@ -5,6 +5,16 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 
 # Reef Watch Pro (7" display and control)
 
+## Pro 1.0.79 — 30 Dec 2026
+- **ReefMat and ReefATO+ dials always show their name,** with the status on its own line below it: *REEFMAT* – *NEARLY FINISHED*, *ROLL JAMMED*, *ROLL FINISHED*, *SWITCHED OFF*; *REEFATO+* – *LEVEL · DESIRED*, *3 DAYS LEFT*, *PUMP BLOCKED*. An alert used to take the name's place.
+- **ReefMat dial:** shows the average fleece used per day as well as today's, and today's figure stays when the roll counter is at 0. The counter's message is on two lines (*COUNTER AT 0*, *0.3 M PAST*), clear of the ring.
+- **Clearer ReefMat alarms:** in red, the status says what is wrong and the bottom line what to do: *ROLL FINISHED* – *FIT A NEW ROLL*; *ROLL JAMMED* – *ROLL MAY BE OUT* near the end of a roll, or *CHECK THE FLEECE* part-way through one.
+- **Fix: a ReefMat jam with the roll counter at 0 raised no alarm.** The amber *Fleece nearly finished* warning hid it. A jam now always raises the red alarm.
+- **Bigger water-level icon on the ReefATO+ dial,** beside the days left. It uses the ATO's own three levels, with the target marked on both sides of the tank: *BELOW* (amber), *DESIRED* (green) and *ABOVE* (amber; it wasn't recognised before). When the reservoir is empty the tank is empty too, and red.
+- **ReefDose dials:** each head's ml dosed today is beside its name, in the head's colour, over a longer bar with the days left at its end. The bottom figure used to run into the ring once that head had finished its day's dosing.
+- **Autofeeder:** it is now counted in the devices online on the System page, and the event log records it going offline and coming back. The manual's note on a feeder that keeps going offline has been rewritten with the cause and what cures it.
+- **Manual:** new pictures of the dials, and why a ReefMat can jam at the end of a roll before it reports the roll finished.
+
 ## Pro 1.0.75 — 23 Dec 2026
 - **Maintenance reminders:** your own cleaning and replacement jobs (a pump every 6 months, the UV bulb every year…), each with its interval in days, weeks or months and the date it was last done. Set them up on the settings page under Alerts · Maintenance reminders (up to 12). When one is due, the top bar says **MAINTENANCE DUE** in yellow – tap it, or SYSTEM then **Maintenance**, for the list, soonest due first, and hold a row for 2 seconds once the job is done to start its countdown again. A reminder never stops the screens rotating, and anything more serious still takes the top bar. Due reminders and resets are written to the event log, and the list is part of backups.
 - **Gentler on the autofeeder:** Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.
@@ -281,6 +291,16 @@ Dates are UK time. From 1.9.8 onwards every change is also a commit in this repo
 - Tap a dial for its full-size page. Pumps page: **Resume skimmer** (hold 2 s to confirm; only active while the skimmer is stopped, e.g. cup full).
 
 # Reef Watch Lite (1.28" round display)
+
+## 2.0.56 — 30 Dec 2026
+- **ReefMat and ReefATO+ dials always show their name,** with the status on its own line below it: *REEFMAT* – *NEARLY FINISHED*, *ROLL JAMMED*, *ROLL FINISHED*, *SWITCHED OFF*; *REEFATO+* – *LEVEL · DESIRED*, *3 DAYS LEFT*, *PUMP BLOCKED*. An alert used to take the name's place.
+- **ReefMat dial:** shows the average fleece used per day as well as today's, and today's figure stays when the roll counter is at 0. The counter's message is on two lines (*COUNTER AT 0*, *0.3 M PAST*), clear of the ring.
+- **Clearer ReefMat alarms:** in red, the status says what is wrong and the bottom line what to do: *ROLL FINISHED* – *FIT A NEW ROLL*; *ROLL JAMMED* – *ROLL MAY BE OUT* near the end of a roll, or *CHECK THE FLEECE* part-way through one.
+- **Fix: a ReefMat jam with the roll counter at 0 raised no alarm.** The amber *Fleece nearly finished* warning hid it. A jam now always raises the red alarm.
+- **Bigger water-level icon on the ReefATO+ dial,** beside the days left. It uses the ATO's own three levels, with the target marked on both sides of the tank: *BELOW* (amber), *DESIRED* (green) and *ABOVE* (amber; it wasn't recognised before). When the reservoir is empty the tank is empty too, and red.
+- **ReefDose dials:** each head's ml dosed today is beside its name, in the head's colour, over a longer bar with the days left at its end. The bottom figure used to run into the ring once that head had finished its day's dosing.
+- **Autofeeder:** it is now counted in the devices online on the System page, and the event log records it going offline and coming back. The manual's note on a feeder that keeps going offline has been rewritten with the cause and what cures it.
+- **Manual:** new pictures of the dials, and why a ReefMat can jam at the end of a roll before it reports the roll finished.
 
 ## 2.0.52 — 23 Dec 2026
 - **Gentler on the autofeeder:** Reef Watch keeps one connection to the feeder open and reads it over that, as the EHEIM web page does, instead of opening a new one for every read. The manual has a new note on what to try if the feeder keeps going offline.

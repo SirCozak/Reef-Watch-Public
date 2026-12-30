@@ -249,6 +249,7 @@ void evWatch(const ReefState& s, const std::vector<Alert>& alerts) {
   watchDev("ReefLED 2", s.led[1], s.led[1].mode, ip.led2);
   watchDev("ReefWave 1", s.wave[0], s.wave[0].mode, ip.wave1);
   watchDev("ReefWave 2", s.wave[1], s.wave[1].mode, ip.wave2);
+  watchDev("Autofeeder+", s.feeder, "", "");
   // pumps paused / running
   for (const RunPump& p : s.run.pumps) {
     if (!p.present) continue;

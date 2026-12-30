@@ -73,6 +73,17 @@ static String offTitle(const String& t) {
   if (t.endsWith("off unexpectedly"))  return "OFF UNEXPECTEDLY";
   return t;
 }
+// The ReefMat and ReefATO+ dials keep their name and show the alert on a line below it, so without the device's name
+static String statusOf(const String& t) {
+  if (t.endsWith(" offline"))          return "OFFLINE";
+  if (t == "Fleece nearly finished")   return "NEARLY FINISHED";
+  if (t == "Fleece roll finished")     return "ROLL FINISHED";
+  if (t.startsWith("ReefMat jammed"))  return "ROLL JAMMED";         // the bottom line says what to check
+  String o = offTitle(t);
+  if (o.startsWith("ATO "))            o = o.substring(4);           // "ATO reservoir empty" -> "RESERVOIR EMPTY"
+  o.toUpperCase();
+  return o;
+}
 static String hexOf(lv_color_t c) {           // for "#RRGGBB text#" recolouring
   char b[8]; uint32_t v = lv_color_to32(c); snprintf(b, sizeof b, "%06X", (unsigned)(v & 0xFFFFFF)); return String(b);
 }
@@ -123,6 +134,21 @@ static lv_obj_t* mkTitle(int page, lv_color_t c, int y, const char* txt) {
   lv_obj_align(l, LV_ALIGN_CENTER, 0, y - 120);
   pageTitle[page] = l; pageTitleText[page] = txt; pageTitleColor[page] = c;
   return l;
+}
+
+// Second title line (ReefMat, ReefATO+): the name moves up to make room and is never replaced
+static lv_obj_t* pageStatus[P_COUNT];
+static void mkStatus(int page) {
+  lv_obj_t* l = mkLbl(tiles[page], &font_inter10, C_LBL, 66, "");
+  lv_obj_set_width(l, 134);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_SCROLL_CIRCULAR);
+  lv_obj_align(l, LV_ALIGN_CENTER, 0, 66 - 120);
+  pageStatus[page] = l;
+}
+static void setStatus(int page, const String& t, lv_color_t c) {
+  static bool up[P_COUNT];
+  setTxt(pageStatus[page], t); setCol(pageStatus[page], c);
+  if (up[page] != (t.length() > 0)) { up[page] = t.length() > 0; lv_obj_align(pageTitle[page], LV_ALIGN_CENTER, 0, (up[page] ? 50 : 64) - 120); }
 }
 
 // Meter used as a ring: arcs drawn at an outer radius of 112 + r_mod (ticks at 104..112)
@@ -189,11 +215,43 @@ struct Gauge {
 };
 static Gauge gTemp, gPh, gSal, gOrp, gAto, gMat, gPwr, gLed, gWave, gFeed;
 static lv_obj_t* atoAvg;                          // ATO page: average top-up per day (above the TODAY line)
+static lv_obj_t *matPast, *matAvg;                // ReefMat page: metres past the counter's 0, average fleece per day
 static lv_meter_indicator_t* waveRev;            // flow ring: reverse share (red)
 static lv_obj_t* waveArrow[3];                   // direction arrows on the flow ring
 static lv_obj_t *waveTiming, *waveRow;
 static const lv_color_t C_FWD = HEX(0x3DDC97), C_REV = HEX(0xFF5A5F);
-static lv_obj_t *atoTankWater, *atoTank;      // ATO water-level icon
+// ATO water-level icon, right of the days: an open tank with the target level marked on both sides.
+// The water is under, at or over the marks (below / desired / above); no water at all when the reservoir is empty.
+static lv_obj_t* atoTank;
+static const int TK_W = 54, TK_H = 48;
+static lv_color_t* tkBuf = nullptr;
+static constexpr size_t TK_BUF_N = LV_CANVAS_BUF_SIZE_TRUE_COLOR_ALPHA(TK_W, TK_H) / sizeof(lv_color_t) + 1;
+enum TankLevel { TK_BELOW, TK_DESIRED, TK_ABOVE, TK_EMPTY };
+static bool inBox(float x, float y, float x0, float x1, float y1, float r) {       // round bottom corners, open at the top
+  if (x < x0 || x > x1 || y > y1) return false;
+  if (y < y1 - r) return true;
+  float dx = x < x0 + r ? x0 + r - x : x > x1 - r ? x - (x1 - r) : 0, dy = y - (y1 - r);
+  return dx * dx + dy * dy <= r * r;
+}
+static void drawTank(TankLevel lv, lv_color_t water) {
+  const float X0 = 9, X1 = 45, Y0 = 1, Y1 = 47, MARK = 18;
+  const float top = lv == TK_BELOW ? Y1 - 12 : lv == TK_ABOVE ? Y0 + 6 : MARK;
+  const lv_color_t glass = lv == TK_EMPTY ? C_ALARM : C_SUB;
+  for (int py = 0; py < TK_H; py++) for (int px = 0; px < TK_W; px++) {
+    int g = 0, w = 0, m = 0;
+    for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) {
+      float x = px + (sx + .5f) / 4, y = py + (sy + .5f) / 4;
+      if (y >= Y0 && inBox(x, y, X0, X1, Y1, 6) && !inBox(x, y, X0 + 2.5f, X1 - 2.5f, Y1 - 2.5f, 3.5f)) g++;
+      else if (lv != TK_EMPTY && inBox(x, y, X0 + 4, X1 - 4, Y1 - 4, 3) && y >= top + 1.3f * sinf((x - X0 - 4) / (X1 - X0 - 8) * 3 * PI)) w++;
+      else if (fabsf(y - MARK) <= 1.25f && ((x >= 2 && x <= 7) || (x >= 47 && x <= 52))) m++;
+    }
+    int n = g + w + m;
+    lv_color_t c = g >= w && g >= m ? glass : w >= m ? water : C_OK;
+    lv_canvas_set_px_color(atoTank, px, py, c);
+    lv_canvas_set_px_opa(atoTank, px, py, (lv_opa_t)(255 * n / 16));
+  }
+  lv_obj_invalidate(atoTank);
+}
 static lv_obj_t *pwOn1, *pwOn2;
 static lv_obj_t *ledL2, *moonGlow, *moonA, *stars[6];
 static const int MOON_D = 26;
@@ -318,6 +376,8 @@ static lv_color_t kelvinColor(int k) {
   }
   return lv_color_make(C[5][0], C[5][1], C[5][2]);
 }
+int uiPreviewMat = 0; uint32_t uiPreviewMatUntil = 0;   // /api/preview-mat?s=1..4: ReefMat dial states, for a minute
+int uiPreviewAto = 0; uint32_t uiPreviewAtoUntil = 0;   // /api/preview-ato?s=1..5: ReefATO+ dial states, for a minute
 bool uiPreviewMoonlight = false;              // /api/preview-moonlight?on=1 shows the night look by day
 // dose
 // Dosing pages: [0] = ReefDose, [1] = optional second ReefDose
@@ -334,7 +394,7 @@ static const lv_color_t C_DOSE_NEUTRAL[4] = {HEX(0xFF9F43), HEX(0xFACC15), HEX(0
 static Ring runRing; static lv_meter_indicator_t *runArc[2];
 static lv_obj_t *runVal[2], *runLbl[2], *runLine, *runFoot;
 // system
-static Ring sysRing; static lv_meter_indicator_t* sysSeg[11];
+static Ring sysRing; static lv_meter_indicator_t* sysSeg[12];
 static lv_obj_t *sysCount, *sysL1, *sysL2, *sysL3, *sysL4, *sysVer;
 static lv_obj_t* sysRt = nullptr;                 // Pro: routine countdowns (replace the device count while a routine runs)
 static lv_obj_t *sysRtTitle, *sysRtName[3], *sysRtTime[3], *sysRtMore;
@@ -870,35 +930,18 @@ void uiInit() {
   lv_obj_add_event_cb(tiles[P_PH],   onProbeLongPress, LV_EVENT_LONG_PRESSED, (void*)kPh);
   lv_obj_add_event_cb(tiles[P_SAL],  onProbeLongPress, LV_EVENT_LONG_PRESSED, (void*)kEc);
 
-  // 6 ATO: tank icon (water level) + title, days of top-off on the arc
+  // 6 ATO: days left with the water-level tank beside them, days of top-off on the arc
   mkGauge(gAto, P_ATO, C_ATO, "REEFATO+", false, false, 12, &font_bc72, 116);
-  lv_obj_align(pageTitle[P_ATO], LV_ALIGN_CENTER, 0, 74 - 120);
-  lv_obj_set_width(pageTitle[P_ATO], 150);
-  lv_label_set_recolor(pageTitle[P_ATO], true);
+  mkStatus(P_ATO);
   lv_obj_align(gAto.line1, LV_ALIGN_CENTER, 0, 156 - 120);
   lv_obj_align(gAto.line2, LV_ALIGN_CENTER, 0, 176 - 120);
   atoAvg = mkLbl(tiles[P_ATO], &font_inter10, C_LBL, 195, "");
   lv_obj_align(gAto.gap, LV_ALIGN_CENTER, 0, 212 - 120);
-  atoTank = lv_obj_create(tiles[P_ATO]);
-  lv_obj_remove_style_all(atoTank);
-  lv_obj_set_size(atoTank, 28, 22);
-  lv_obj_set_style_border_color(atoTank, C_LBL, 0);
-  lv_obj_set_style_border_width(atoTank, 2, 0);
-  lv_obj_set_style_border_side(atoTank, (lv_border_side_t)(LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT | LV_BORDER_SIDE_BOTTOM), 0);
-  lv_obj_set_style_radius(atoTank, 3, 0);
-  lv_obj_align(atoTank, LV_ALIGN_CENTER, 0, 45 - 120);
-  atoTankWater = lv_obj_create(atoTank);
-  lv_obj_remove_style_all(atoTankWater);
-  lv_obj_set_style_bg_color(atoTankWater, C_OK, 0);
-  lv_obj_set_style_bg_opa(atoTankWater, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(atoTankWater, 2, 0);
-  lv_obj_set_size(atoTankWater, 22, 12);
-  lv_obj_align(atoTankWater, LV_ALIGN_BOTTOM_MID, 0, -1);
-  for (int sx : {-17, 17}) {                    // target-level marks either side of the tank
-    lv_obj_t* mk = lv_obj_create(tiles[P_ATO]); lv_obj_remove_style_all(mk);
-    lv_obj_set_size(mk, 4, 2); lv_obj_set_style_bg_color(mk, C_OK, 0); lv_obj_set_style_bg_opa(mk, LV_OPA_COVER, 0);
-    lv_obj_align(mk, LV_ALIGN_CENTER, sx, 44 - 120);
-  }
+  atoTank = lv_canvas_create(tiles[P_ATO]);
+  if (!tkBuf) tkBuf = (lv_color_t*)psAlloc(TK_BUF_N * sizeof(lv_color_t));
+  lv_canvas_set_buffer(atoTank, tkBuf, TK_W, TK_H, LV_IMG_CF_TRUE_COLOR_ALPHA);
+  drawTank(TK_DESIRED, C_LBL);
+  show(atoTank, false);
 
   // 7 / 8 Dose: ring in the heads' colours, one row per head (second page = optional second ReefDose)
   for (int k = 0; k < 2; k++) {
@@ -913,7 +956,7 @@ void uiInit() {
     mkTitle(pg, C_TEXT, 46, k ? "REEFDOSE 2" : "REEFDOSE");
     for (int i = 0; i < 4; i++) {
       int y = 80 + i * 26;
-      doseName[k][i] = mkLblW(t, &font_bc17, C_PART[i], y, 0, 150, LV_TEXT_ALIGN_CENTER);
+      doseName[k][i] = mkLblW(t, &font_bc17, C_PART[i], y, 0, 150, LV_TEXT_ALIGN_LEFT);
       lv_obj_t* bar = doseBar[k][i] = lv_bar_create(t);
       lv_obj_set_size(bar, 86, 8);
       lv_obj_align(bar, LV_ALIGN_CENTER, -15, y - 120);
@@ -924,13 +967,16 @@ void uiInit() {
       lv_obj_set_style_radius(bar, 4, LV_PART_MAIN);
       lv_obj_set_style_radius(bar, 4, LV_PART_INDICATOR);
       doseMl[k][i]   = mkLblW(t, &font_bc17, C_SUB, y, -71, 44, LV_TEXT_ALIGN_RIGHT);    // placed by the update
-      doseDays[k][i] = mkLblW(t, &font_bc17, C_TEXT, y, 69, 40, LV_TEXT_ALIGN_LEFT);
+      doseDays[k][i] = mkLblW(t, &font_bc17, C_TEXT, y, 69, 40, LV_TEXT_ALIGN_RIGHT);
     }
     doseFoot[k] = mkLbl(t, &font_inter10, C_LBL, 186, "");      // only for OFFLINE / SET IP / NO HEAD DATA
   }
 
   // 8 Mat
   mkGauge(gMat, P_MAT, C_MAT, "REEFMAT", false, false, 12);
+  mkStatus(P_MAT);
+  matPast = mkLbl(tiles[P_MAT], &font_inter10, C_LBL, 187, "");
+  matAvg  = mkLbl(tiles[P_MAT], &font_inter10, C_LBL, 195, "");
 
   // 14 Feeder (EHEIM autofeeder+, optional): ring = food level, next feed big, icon in a circle like the lights'
   mkGauge(gFeed, P_FEED, C_OK, "FEEDER", false, false, 12, &font_bc44, 122);
@@ -1042,7 +1088,7 @@ void uiInit() {
   // 13 System: one ring segment per device
   t = tiles[P_SYS];
   sysRing = mkRing(t, 360, 270, 0);
-  for (int i = 0; i < 11; i++) sysSeg[i] = addArc(sysRing, 10, C_TRACK, -3, 0, 0);   // laid out per configured device
+  for (int i = 0; i < 12; i++) sysSeg[i] = addArc(sysRing, 10, C_TRACK, -3, 0, 0);   // laid out per configured device
   mkTitle(P_SYS, C_LBL, 60, "SYSTEM");
   sysVer = mkLbl(t, &font_inter10, C_LBL, 76, "V" FW_VERSION);        // firmware version, under the title
   sysCount = mkLbl(t, &font_bc44, C_TEXT, 106, "--");
@@ -1283,6 +1329,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     if (!pageTitle[p]) continue;
     const Alert* here = nullptr;
     for (const Alert& a : alerts) if (a.page == p) { here = &a; break; }
+    if (p == P_MAT) { setStatus(p, here ? statusOf(here->text) : String(""), here ? levelColor(here->level, C_WARN) : C_LBL); continue; }
     if (here && p != P_ATO) {
       setTxt(pageTitle[p], upper(offTitle(here->text))); setCol(pageTitle[p], levelColor(here->level, C_WARN));
     }
@@ -1383,20 +1430,31 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
   }
 
   // ---- 6 ATO -----------------------------------------------------------------
-  const AtoState& a = s.ato;
+  AtoState a = s.ato;
+  const int aPrev = (int32_t)(uiPreviewAtoUntil - millis()) > 0 ? uiPreviewAto : 0;    // /api/preview-ato: the dial only, no alarm
+  if (aPrev == 1) a.waterLevel = "desired";
+  if (aPrev == 2) a.waterLevel = "below";
+  if (aPrev == 3) a.waterLevel = "above";
+  if (aPrev == 4) { a.daysLeft = 3; a.volumeLeftMl = 7500; }
+  if (aPrev == 5) { a.mode = "empty"; a.daysLeft = 0; a.volumeLeftMl = 0; }
   {
+    // the ATO's own three levels: below ("low" in it too), desired, above
     String wl = a.waterLevel; wl.toLowerCase();
-    bool low = wl.indexOf("low") >= 0, high = wl.indexOf("high") >= 0, ok = wl.indexOf("desired") >= 0;
+    bool low = wl.indexOf("low") >= 0, high = wl.indexOf("above") >= 0 || wl.indexOf("high") >= 0, ok = wl.indexOf("desired") >= 0;
     lv_color_t lc = ok ? C_OK : (low || high) ? C_WARN : C_LBL;
-    String lvTxt = !a.online ? String("") : ok ? String("LEVEL OK") : low ? String("LEVEL LOW") : high ? String("LEVEL HIGH")
-                 : a.waterLevel.length() ? upper(a.waterLevel) : String("");
+    String lvTxt = !a.online || !wl.length() ? String("") : "LEVEL" + String(DOT) + (ok ? String("DESIRED") : low ? String("BELOW") : high ? String("ABOVE") : upper(wl));
     const Alert* here = nullptr;
     for (const Alert& al : alerts) if (al.page == P_ATO) { here = &al; break; }
-    if (here) setTxt(pageTitle[P_ATO], "#" + hexOf(levelColor(here->level, C_WARN)) + " " + upper(offTitle(here->text)) + "#");
-    else      setTxt(pageTitle[P_ATO], "#" + hexOf(C_ATO) + " REEFATO+#" + (lvTxt.length() ? String(DOT) + "#" + hexOf(lc) + " " + lvTxt + "#" : String("")));
-    lv_obj_set_style_bg_color(atoTankWater, lc, 0);
-    lv_obj_set_height(atoTankWater, low ? 5 : high ? 18 : 11);
-    lv_obj_align(atoTankWater, LV_ALIGN_BOTTOM_MID, 0, -1);
+    if (here) setStatus(P_ATO, statusOf(here->text), levelColor(here->level, C_WARN));
+    else      setStatus(P_ATO, a.configured ? lvTxt : String(""), lc);
+    if (aPrev) setStatus(P_ATO, aPrev == 4 ? String("3 DAYS LEFT") : aPrev == 5 ? String("RESERVOIR EMPTY") : lvTxt, aPrev == 4 ? C_WARN : aPrev == 5 ? C_ALARM : lc);
+    {
+      String md = a.mode; md.toLowerCase();
+      TankLevel tl = md.indexOf("empty") >= 0 ? TK_EMPTY : low ? TK_BELOW : high ? TK_ABOVE : TK_DESIRED;
+      static int drawn = -1;
+      int key = tl * 4 + (ok ? 1 : (low || high) ? 2 : 0);
+      if (key != drawn) { drawn = key; drawTank(tl, lc); }
+    }
     // Days left: the ATO's own figure; just after a reservoir reset the ATO has none (it restarts its
     // averages), so estimate it from Reef Watch's own record of daily top-ups.
     float days = a.daysLeft; bool est = false;
@@ -1423,6 +1481,16 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       setTxt(gAto.line1, a.configured ? (a.online ? "no data" : "ReefATO offline") : "set ReefATO IP");
       setTxt(gAto.line2, ""); setTxt(gAto.gap, "");
     }
+    // the figure and the tank are centred together; no reading, no tank
+    bool tank = a.configured && a.online && (!isnan(days) || !isnan(a.volumeLeftMl));
+    lv_point_t sz; lv_txt_get_size(&sz, lv_label_get_text(gAto.value), &font_bc72, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    static int lastW = -1; int w = tank ? sz.x : 0;
+    if (w != lastW) {
+      lastW = w; show(atoTank, tank);
+      const int GAP = 12, ICON = 50;               // the canvas is 2 px wider on each side
+      lv_obj_align(gAto.value, LV_ALIGN_CENTER, tank ? -(GAP + ICON) / 2 : 0, 116 - 120);
+      lv_obj_align(atoTank, LV_ALIGN_CENTER, (w + GAP) / 2, 116 - 120);
+    }
   }
 
   // ---- 7 / 8 Dose -------------------------------------------------------------
@@ -1430,7 +1498,7 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     if (isnan(v)) return "--";
     return (fabsf(v - roundf(v)) < 0.05f) ? String((int)roundf(v)) : String(v, 1);
   };
-  // Shorten a name to fit the name column (56 px; 76 px on a 2-head ReefDose), ending in an ellipsis
+  // Shorten a name to fit beside the dose figures, ending in an ellipsis
   auto fitName = [](String nm, int W) -> String {
     lv_point_t sz; lv_txt_get_size(&sz, nm.c_str(), &font_bc17, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     if (sz.x <= W) return nm;
@@ -1444,25 +1512,25 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
   };
   for (int k = 0; k < 2; k++) {
     const DoseState& d = k ? s.dose2 : s.dose;
-    // Each head: its name centred, and under it a bar for today's dosing with ml today on the left and
-    // days left on the right. A 2-head ReefDose: the two heads sit in the middle with longer bars, and each
+    // Each head, in its colour: name on the left and ml today on the right, and under them a bar for today's
+    // dosing with the days left beside it. A 2-head ReefDose: the two heads sit in the middle with longer bars, and each
     // has half the ring (head 1 the left half, head 2 the right, filling up from the bottom). 4 heads: a
     // quarter each.
     bool two = d.online && d.headCount == 2;
-    int nameW = two ? 170 : 150;
+    const int bw = two ? 130 : 118, rowW = bw + 6 + 26;    // bar, gap, days ("102d"); narrow enough for the lowest row
     {
       static int8_t lastTwo[2] = {-1, -1};
       if (lastTwo[k] != (int8_t)two) {
         lastTwo[k] = two;
         int pg = k ? P_DOSE2 : P_DOSE;
         lv_obj_align(pageTitle[pg], LV_ALIGN_CENTER, 0, (two ? 66 : 42) - 120);
-        int bw = two ? 110 : 86;
+        const int L = -rowW / 2, Rt = rowW / 2;              // left and right edges, from the centre
         for (int i = 0; i < 4; i++) {
           int yn = two ? 100 + i * 48 : 64 + i * 34, yb = yn + 17;
-          lv_obj_set_width(doseName[k][i], nameW); lv_obj_align(doseName[k][i], LV_ALIGN_CENTER, 0, yn - 120);
-          lv_obj_set_width(doseBar[k][i], bw);     lv_obj_align(doseBar[k][i], LV_ALIGN_CENTER, 0, yb - 120);
-          lv_obj_set_width(doseMl[k][i], 44);      lv_obj_align(doseMl[k][i], LV_ALIGN_CENTER, -(bw / 2 + 6 + 22), yb - 120);
-          lv_obj_set_width(doseDays[k][i], 40);    lv_obj_align(doseDays[k][i], LV_ALIGN_CENTER, bw / 2 + 6 + 20, yb - 120);
+          lv_obj_set_width(doseName[k][i], rowW);  lv_obj_align(doseName[k][i], LV_ALIGN_CENTER, 0, yn - 120);
+          lv_obj_set_width(doseMl[k][i], 70);      lv_obj_align(doseMl[k][i], LV_ALIGN_CENTER, Rt - 35, yn - 120);
+          lv_obj_set_width(doseBar[k][i], bw);     lv_obj_align(doseBar[k][i], LV_ALIGN_CENTER, L + bw / 2, yb - 120);
+          lv_obj_set_width(doseDays[k][i], 40);    lv_obj_align(doseDays[k][i], LV_ALIGN_CENTER, Rt - 20, yb - 120);
           int q = DOSE_QUARTER[i];
           if (two) arcSet(doseRing[k], doseTrk[k][i], i == 0 ? 500 : 0, i == 0 ? 983 : i == 1 ? 483 : 0, C_TRACK);
           else     arcSet(doseRing[k], doseTrk[k][i], q * 250, q * 250 + 233, C_TRACK);
@@ -1495,6 +1563,10 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
         else                  arcSet(doseRing[k], doseArc[k][i], a0, a0 + len, vis ? col : C_TRACK);
       }
       if (!vis) continue;
+      const String dosed = ml(h.dosedTodayMl) + "/" + ml(h.dailyMl);
+      setTxt(doseMl[k][i], dosed); setCol(doseMl[k][i], col);
+      lv_point_t ds; lv_txt_get_size(&ds, dosed.c_str(), &font_bc17, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      const int nameW = rowW - ds.x - 8;                     // what the figures leave for the name
       const String& lbl = cfg.doseLabel[k * 4 + i];
       if (lbl.length()) setTxt(doseName[k][i], fitName(lbl, nameW));
       else { int pi = nm.indexOf(":"); setTxt(doseName[k][i], fitName(pi > 0 ? nm.substring(0, pi) : nm, nameW)); }
@@ -1502,7 +1574,6 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
       lv_obj_set_style_bg_color(doseBar[k][i], col, LV_PART_INDICATOR);
       float pct = (!isnan(h.dosedTodayMl) && !isnan(h.dailyMl) && h.dailyMl > 0) ? 100.f * h.dosedTodayMl / h.dailyMl : 0;
       lv_bar_set_value(doseBar[k][i], (int)constrain(pct, 0.f, 100.f), LV_ANIM_OFF);
-      setTxt(doseMl[k][i], ml(h.dosedTodayMl) + "/" + ml(h.dailyMl));
       float days = h.remainingDays;
       // head switched off in ReefBeat: its schedule is off, which the dashboard reports as "no_auto_dose"
       if ((h.state.length() && h.state != "on") || h.stockLevel == "no_auto_dose") { setTxt(doseDays[k][i], "off"); setCol(doseDays[k][i], C_WARN); continue; }
@@ -1524,7 +1595,15 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
   }
 
   // ---- 8 Mat -------------------------------------------------------------------
-  const MatState& m = s.mat;
+  MatState m = s.mat;
+  int mPrev = (int32_t)(uiPreviewMatUntil - millis()) > 0 ? uiPreviewMat : 0;     // /api/preview-mat: the dial only, no alarm
+  if (mPrev == 1) m.jammed = m.nearEnd = true;
+  if (mPrev == 2) { m.finished = true; m.jammed = m.nearlyEmpty = false; }
+  if (mPrev == 3) { m.jammed = true; m.finished = m.nearEnd = m.nearlyEmpty = false; m.estRemainingM = 11.f; m.estDaysLeft = 14; }
+  if (mPrev == 4) { m.jammed = m.finished = m.nearEnd = m.nearlyEmpty = false; m.estRemainingM = 11.f; m.estDaysLeft = 14; }
+  if (mPrev) {
+    setStatus(P_MAT, mPrev == 2 ? "ROLL FINISHED" : mPrev == 4 ? "" : "ROLL JAMMED", C_ALARM);
+  }
   if (m.configured && m.online && !isnan(m.estDaysLeft)) {
     // red only when the ReefMat itself says the roll has run out; the counter at 0 is amber (an estimate)
     Level l = (m.finished || m.jammed) ? Level::Alarm : (m.nearlyEmpty || m.estDaysLeft < cfg.matWarnDays) ? Level::Warn : Level::Ok;
@@ -1533,16 +1612,31 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
     gaugeValue(gMat, !isnan(m.estRemainingM) && full > 0 ? frac1000(m.estRemainingM, 0, full) : frac1000(m.estDaysLeft, 0, 60), levelColor(l, C_MAT));
     setTxt(gMat.value, fmt(m.estDaysLeft, 0));
     setTxt(gMat.line1, "days of fleece");
-    setTxt(gMat.line2, m.nearlyEmpty ? (m.overrunM >= 0.05f ? "COUNTER AT 0" + String(DOT) + "+" + fmt(m.overrunM, 1) + " M PAST" : String("COUNTER AT 0"))
-                                     : fmt(m.estRemainingM, 1) + " M OF ROLL LEFT");
-    bool fault = m.mode.length() && m.mode != "auto";
-    setTxt(gMat.gap, m.finished ? String("ROLL FINISHED") : (m.jammed && m.nearEnd) ? String("ROLL MAY BE OUT")
-                   : fault ? upper(m.mode) : m.nearlyEmpty ? String("NEARLY FINISHED") : fmt(m.todayCm, 0) + " CM TODAY");
-    setCol(gMat.gap, (m.finished || fault) ? C_ALARM : m.nearlyEmpty ? C_WARN : C_LBL);
+    bool counter0 = m.nearlyEmpty && !m.finished, past = counter0 && m.overrunM >= 0.05f;
+    bool fault = m.mode.length() && m.mode != "auto" && m.mode != "off", red = m.finished || m.jammed || fault;
+    setTxt(gMat.line2, m.finished ? (isnan(m.totalUsedM) ? String("") : fmt(m.totalUsedM, 1) + " M USED")
+                     : counter0 ? String("COUNTER AT 0") : fmt(m.estRemainingM, 1) + " M OF ROLL LEFT");
+    setTxt(matPast, past ? fmt(m.overrunM, 1) + " M PAST" : String(""));
+    // no room for the average when a red message shares the bottom with the two counter lines
+    setTxt(matAvg, isnan(m.dailyAvgCm) || m.dailyAvgCm <= 0 || (past && red) ? String("") : "AVG " + fmt(m.dailyAvgCm, 0) + " CM/DAY");
+    setTxt(gMat.gap, m.finished ? String("FIT A NEW ROLL")
+                   : m.jammed ? String(m.nearEnd || m.nearlyEmpty ? "ROLL MAY BE OUT" : "CHECK THE FLEECE")
+                   : fault ? upper(m.mode) : isnan(m.todayCm) ? String("") : fmt(m.todayCm, 0) + " CM TODAY");
+    setCol(gMat.gap, red ? C_ALARM : C_LBL);
+    // line positions: closer together while the counter is past 0; red text sits higher, clear of the Lite's red ring
+    static int layout = -1;
+    int want = (past ? 1 : 0) + (red ? 2 : 0);
+    if (want != layout) {
+      layout = want;
+      auto at = [](lv_obj_t* l, int y) { lv_obj_align(l, LV_ALIGN_CENTER, 0, y - 120); };
+      at(gMat.line2, past ? 174 : 175);
+      at(matAvg, past ? 203 : red ? 193 : 195);
+      at(gMat.gap, past ? (red ? 208 : 216) : red ? 210 : 213);
+    }
   } else {
     gaugeValue(gMat, 0, C_MAT); setTxt(gMat.value, "--");
     setTxt(gMat.line1, m.configured ? (m.online ? "no roll data" : "ReefMat offline") : "set ReefMat IP");
-    setTxt(gMat.line2, ""); setTxt(gMat.gap, "");
+    setTxt(gMat.line2, ""); setTxt(gMat.gap, ""); setTxt(matPast, ""); setTxt(matAvg, "");
   }
 
   // ---- 9 Pumps -------------------------------------------------------------------
@@ -1877,12 +1971,13 @@ void uiUpdate(const ReefState& s, Level overall, const std::vector<Alert>& alert
 
   // ---- 13 System ----------------------------------------------------------------------
   {
-    const DeviceMeta* devs[] = {&c, &a, &s.dose, &s.dose2, &m, &s.run, &s.power, &s.led[0], &s.led[1], &s.wave[0], &s.wave[1]};
-    const char* names[] = {"CONTROL", "ATO", "DOSE", "DOSE 2", "MAT", "RUN", "POWER", "LED 1", "LED 2", "WAVE 1", "WAVE 2"};
+    const DeviceMeta* devs[] = {&c, &a, &s.dose, &s.dose2, &m, &s.run, &s.power, &s.led[0], &s.led[1], &s.wave[0], &s.wave[1], &s.feeder};
+    const char* names[] = {"CONTROL", "ATO", "DOSE", "DOSE 2", "MAT", "RUN", "POWER", "LED 1", "LED 2", "WAVE 1", "WAVE 2", "FEEDER"};
+    const int ND = sizeof devs / sizeof devs[0];
     int cfgN = 0, onN = 0; String bad;
-    for (int i = 0; i < 11; i++) if (devs[i]->configured) cfgN++;
+    for (int i = 0; i < ND; i++) if (devs[i]->configured) cfgN++;
     int segW = cfgN ? 1000 / cfgN : 1000, k = 0;
-    for (int i = 0; i < 11; i++) {               // one ring segment per configured device
+    for (int i = 0; i < ND; i++) {               // one ring segment per configured device
       bool cf = devs[i]->configured, on = devs[i]->online;
       if (!cf) { arcSet(sysRing, sysSeg[i], 0, 0, C_TRACK); continue; }
       arcSet(sysRing, sysSeg[i], k * segW + 6, (k + 1) * segW - 6, on ? C_OK : C_ALARM); k++;

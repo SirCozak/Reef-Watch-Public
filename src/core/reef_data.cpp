@@ -229,12 +229,11 @@ Level evaluateAlerts(const ReefState& s, std::vector<Alert>& out) {
     // The roll counter reaching 0 is only an estimate: a warning. The alarm is the ReefMat's own end-of-roll report.
     String m = mt.mode;
     bool finished = mt.finished;
-    bool jammed   = m.indexOf("jam") >= 0 || m.indexOf("stuck") >= 0 || m.indexOf("error") >= 0 || m.indexOf("fault") >= 0
-                 || m.indexOf("block") >= 0 || m.indexOf("motor") >= 0;
     if (!stale(mt) && m == "off") addOff(out, "dev:mat", "ReefMat");
     if (finished)    add(out, Level::Alarm, "Fleece roll finished");
+    // a jam comes before the counter's warning: with the counter at 0 is when one is most likely
+    else if (mt.jammed) add(out, Level::Alarm, mt.nearEnd || mt.nearlyEmpty ? String("ReefMat jammed - the roll may have run out") : "ReefMat jammed: " + m);
     else if (mt.nearlyEmpty && !stale(mt)) add(out, Level::Warn, "Fleece nearly finished");
-    else if (jammed) add(out, Level::Alarm, mt.nearEnd ? String("ReefMat jammed - the roll may have run out") : "ReefMat jammed: " + m);
     (void)cfg.matWarnDays;
   }
 

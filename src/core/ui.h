@@ -11,6 +11,8 @@ void uiShowPage(int page);
 int  uiCurrentPage();
 void uiAutoTick(const ReefState& s, Level overall, const std::vector<Alert>& alerts);
 bool uiOnHome();
+extern int uiPreviewMat; extern uint32_t uiPreviewMatUntil;   // preview the ReefMat dial states (drawing only)
+extern int uiPreviewAto; extern uint32_t uiPreviewAtoUntil;   // same for the ReefATO+ dial
 extern bool uiPreviewMoonlight;   // preview the Lights page moonlight look (from the settings site)
 #ifdef REEF_PRO
   #define UI_W 800
